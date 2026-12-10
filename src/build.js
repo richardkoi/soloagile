@@ -2,6 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readArchive } from './archive.js';
+import { readAway } from './away.js';
 import { readPictures } from './design.js';
 import { readCardPages } from './pictures.js';
 import { writeRunPages } from './fleet.js';
@@ -57,7 +58,7 @@ export function buildProject(repoPath, builtAt = new Date()) {
   const out = join(dir, 'index.html');
   // Each fleet run's page (#241), keyed "run-<n>" beside the picture pages.
   const runs = Object.fromEntries(writeRunPages(dir, block).map((id) => [`run-${id}`, true]));
-  const page = renderPage({ name, md, builtAt, template, pictures: { ...readPictures(dir), ...cardPages(dir), ...runs }, stampUrl: stampOf(out).url, habits: habitStates(repo) });
+  const page = renderPage({ name, md, builtAt, template, pictures: { ...readPictures(dir), ...cardPages(dir), ...runs }, stampUrl: stampOf(out).url, habits: habitStates(repo), away: readAway(repo) });
   writeFileSync(out, page.html);
   const mb = Buffer.byteLength(page.html) / 1024 / 1024;
   if (mb > PAGE_WARN_MB) problems.push(`index.html is ${mb.toFixed(1)} MB: a page over ${PAGE_WARN_MB} MB is slow to open; look for what is filling it, such as a long decisions.md`);

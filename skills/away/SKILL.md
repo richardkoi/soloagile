@@ -2,7 +2,7 @@
 name: away
 description: Away mode — ask every waiting question first, then build the board's Up next cards one after another while the user is gone, and save at the end. Use when the user says they are leaving for a while — "I'm off to bed", "going to lunch", "I'll be out", "work while I'm away", "keep going while I'm gone".
 argument-hint: "[optional: how long, or which cards, e.g. \"back at 9\" or \"only M16\"]"
-allowed-tools: Read, Write, Edit, Glob, Grep, AskUserQuestion, Agent, Skill, Bash(soloagile fleet:*), Bash(git worktree:*), Bash(git branch:*), Bash(soloagile board:*), Bash(soloagile card:*), Bash(soloagile usage:*), Bash(soloagile set:*), Bash(soloagile build:*), Bash(git status:*), Bash(git log:*), Bash(git diff:*), Bash(git add:*), Bash(git commit:*), Bash(echo:*), Bash(${CLAUDE_PLUGIN_ROOT}/bin/soloagile:*)
+allowed-tools: Read, Write, Edit, Glob, Grep, AskUserQuestion, Agent, Skill, Bash(soloagile fleet:*), Bash(git worktree:*), Bash(git branch:*), Bash(soloagile board:*), Bash(soloagile card:*), Bash(soloagile usage:*), Bash(soloagile away:*), Bash(soloagile guess:*), Bash(soloagile set:*), Bash(soloagile build:*), Bash(git status:*), Bash(git log:*), Bash(git diff:*), Bash(git add:*), Bash(git commit:*), Bash(echo:*), Bash(${CLAUDE_PLUGIN_ROOT}/bin/soloagile:*)
 ---
 
 The user is going away. What they said about it: **$ARGUMENTS**
@@ -39,7 +39,8 @@ the user leaves stays in Up next with its options, as a design card, and is skip
 
 **2. Say the plan in one line**: the cards you will build, in board order, how long they
 should take against the time away (`soloagile guess --batch <n>`, n the number of cards:
-"likely 3 h (by 16:30) · surely 5 h (by 18:00), of about 9 h away"), and when you will stop. Then work without asking anything more.
+"likely 3 h (by 16:30) · surely 5 h (by 18:00), of about 9 h away"), and when you will stop.
+Run `soloagile away start`, so the page shows the run as it goes. Then work without asking anything more.
 
 **3. Build Up next in order**, one card at a time, round the whole wheel: move it to
 Doing, build it, run the project's checks, write its `tested:` line and a `to look:` line,
@@ -64,7 +65,8 @@ command that says a card has run past its range prints it too: say it then as we
   has reached its stop (98% unless set).
 
 **4. Stop** when Up next has nothing left you can build, when `soloagile usage` says stop,
-or at the time the user gave. Finish the card in hand first. Then run the save skill
+or at the time the user gave. Finish the card in hand first. Run `soloagile away end`, which
+takes the run off the page, then the save skill
 (`/soloagile:save`), so the board, the handoff note and the commits are left in order.
 
 Finish with what the user will want first when they are back: how many cards are waiting

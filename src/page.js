@@ -7,6 +7,7 @@ import { archivedDetails, doneCutoff } from './archive.js';
 import { COLUMNS, SCALE, SHORT_LINE, STAGES, isDesign, isLater, msClass, parseBoard, parsePlan, stageOf } from './board.js';
 import { icon } from './icons.js';
 import { parseHistory } from './history.js';
+import { awaySays } from './away.js';
 import { renderSettings } from './habits.js';
 import { buildTimes, renderReports } from './reports.js';
 import { VERSION } from './version.js';
@@ -439,6 +440,9 @@ function renderReleases(md) {
   );
 }
 
+// The away strip (#330): a live run's card in hand, cards done and likely finish, or nothing.
+const awayStrip = (says) => (says ? `<p class="away-strip" role="status">${icon('hammer')}${esc(says)}</p>` : '');
+
 const OVERVIEW_ICONS = { 'What it is': 'info', 'How to run it': 'terminal', "How it's built": 'wrench', Checks: 'list-todo' };
 const LINK_SECTION_ICONS = {
   'This page': 'layout-dashboard', Live: 'globe', Local: 'server', Code: 'git-branch',
@@ -473,7 +477,8 @@ function renderLinks(md) {
 // pictures: design cards' option pictures, keyed "<card>-<letter>" (src/design.js).
 // stampUrl: where the build leaves the page's stamp, for a page opened as a file (src/settings.js).
 // habits: the project's habit states (src/habits.js), for the Settings tab.
-export function renderPage({ name, md, builtAt, template, pictures = {}, stampUrl = '', habits = [] }) {
+// away: a live away run from pm/away.json (src/away.js), shown as a strip under the title (#330).
+export function renderPage({ name, md, builtAt, template, pictures = {}, stampUrl = '', habits = [], away = null }) {
   const board = parseBoard(md.board);
   const plan = parsePlan(md.plan);
   const now = renderMilestones(plan, board);
@@ -487,6 +492,7 @@ export function renderPage({ name, md, builtAt, template, pictures = {}, stampUr
     name: esc(plan.title ?? name),
     now,
     nav: renderNav(waiting),
+    away: awayStrip(awaySays(away, board, events, builtAt)),
     built: `${icon('clock')}<span class="updated-word">Updated </span>${esc(stamp(builtAt))}`, // a phone leaves out the word (#227)
     stamp: builtAt.toISOString(),
     stampUrl,

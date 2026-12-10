@@ -1,0 +1,100 @@
+// #330: a live away run on the page, a strip under the title with the card in hand, the
+// cards done this run and the likely finish; gone once the run ends.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import './isolate.js';
+import { awaySays, endAway, readAway, startAway } from '../src/away.js';
+import { parseBoard } from '../src/board.js';
+import { buildProject } from '../src/build.js';
+import { parseHistory } from '../src/history.js';
+
+const PM = fileURLToPath(new URL('../bin/soloagile', import.meta.url));
+const BOARD = `# Board
+<!-- next-id: 20 -->
+## Ideas
+## Up next
+- #12 Next one · M1 · 1 pt
+- #13 Next two · M1 · 2 pts
+## Doing
+- #11 In hand · M1 · 1 pt · develop
+## Needs your look
+- #10 Built this run · M1 · 1 pt
+- #9 Built before · M1 · 1 pt
+## Needs your decision
+## Done
+`;
+// Busy days of past cards, so a batch guess can be made, then this run's moves.
+const past = [];
+for (const day of ['2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06']) {
+  for (let i = 0; i < 5; i++) {
+    const id = 100 + past.length;
+    past.push(`- ${day} 1${i}:00 · Doing · #${id} Old · M1 · 1 pt · develop`, `- ${day} 1${i}:20 · Needs your look · #${id} Old · M1 · 1 pt`);
+  }
+}
+const HISTORY = `# History\n\n${past.join('\n')}
+- 2026-12-10 08:00 · Needs your look · #9 Built before · M1 · 1 pt
+- 2026-12-10 09:05 · Doing · #10 Built this run · M1 · 1 pt · develop
+- 2026-12-10 09:30 · Needs your look · #10 Built this run · M1 · 1 pt
+- 2026-12-10 09:31 · Doing · #11 In hand · M1 · 1 pt · develop
+`;
+
+test('the strip says the card in hand, the cards done since the run began and the likely finish (#330)', () => {
+  const says = awaySays({ started: new Date('2026-12-10T09:00:00') }, parseBoard(BOARD), parseHistory(HISTORY), new Date('2026-12-10T09:40:00'));
+  assert.match(says, /^Away · #11 in hand · 1 done · likely \d\d:\d\d$/);
+  assert.equal(awaySays(null, parseBoard(BOARD), parseHistory(HISTORY)), null, 'no run, no strip');
+});
+
+test('between cards and with Up next empty, the strip says so (#330)', () => {
+  const empty = BOARD.replace(/## Up next[\s\S]*?## Needs your look/, '## Up next\n## Doing\n## Needs your look');
+  const says = awaySays({ started: new Date('2026-12-10T08:00:00') }, parseBoard(empty), parseHistory(HISTORY));
+  assert.equal(says, 'Away · between cards · 2 done · Up next is empty');
+});
+
+function project() {
+  const repo = mkdtempSync(join(tmpdir(), 'pm-away-'));
+  mkdirSync(join(repo, 'pm'));
+  writeFileSync(join(repo, 'pm', 'board.md'), BOARD);
+  writeFileSync(join(repo, 'pm', 'plan.md'), '# Plan\n### M1 — Start · in progress\n');
+  return repo;
+}
+
+test('start leaves pm/away.json, the page shows the strip under the title, and end takes both away (#330)', () => {
+  const repo = project();
+  startAway(repo, new Date('2026-12-10T09:00:00'));
+  assert.equal(readAway(repo).started.toISOString(), new Date('2026-12-10T09:00:00').toISOString());
+  let html = readFileSync(buildProject(repo).out, 'utf8');
+  assert.match(html, /<p class="header-subtitle">[\s\S]*?<\/div>\s*<p class="away-strip" role="status">[\s\S]*?Away · #11 in hand · \d+ done/);
+  assert.equal(endAway(repo), true);
+  assert.equal(endAway(repo), false, 'nothing left to end');
+  html = readFileSync(buildProject(repo).out, 'utf8');
+  assert.doesNotMatch(html, /class="away-strip"/);
+});
+
+test('soloagile away start and end rebuild the page with and without the strip (#330)', () => {
+  const repo = project();
+  const run = (what) => spawnSync(process.execPath, [PM, 'away', what], { cwd: repo, encoding: 'utf8' });
+  assert.match(run('start').stdout, /away run started/);
+  assert.ok(existsSync(join(repo, 'pm', 'away.json')));
+  assert.match(readFileSync(join(repo, 'pm', 'index.html'), 'utf8'), /class="away-strip"/);
+  assert.match(run('end').stdout, /away run ended/);
+  assert.ok(!existsSync(join(repo, 'pm', 'away.json')));
+  assert.doesNotMatch(readFileSync(join(repo, 'pm', 'index.html'), 'utf8'), /class="away-strip"/);
+  assert.equal(run('nope').status, 1);
+});
+
+test('the desktop header gives the strip its own row under the title only while a run is on (#330)', () => {
+  const head = readFileSync(fileURLToPath(new URL('../template/head.html', import.meta.url)), 'utf8');
+  assert.match(head, /\.header:has\(\.away-strip\)\s*\{\s*grid-template-areas:\s*"title right"\s*"away right"\s*"nav right"/);
+});
+
+test('the away skill starts the strip after its plan line and ends it before saving (#330)', () => {
+  const skill = readFileSync(fileURLToPath(new URL('../skills/away/SKILL.md', import.meta.url)), 'utf8');
+  assert.ok(skill.indexOf('**2. Say the plan') < skill.indexOf('`soloagile away start`'));
+  assert.ok(skill.indexOf('`soloagile away end`') < skill.indexOf('the save skill'));
+  assert.match(skill, /Bash\(soloagile away:\*\)/);
+});

@@ -39,6 +39,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { archiveProject, finishedCards, openBoard, readArchive } from '../src/archive.js';
 import { buildProject } from '../src/build.js';
+import { endAway, startAway } from '../src/away.js';
 import { boardJson, cardPictures } from '../src/json.js';
 import { CARD_USAGE, MILESTONE_CARDS, MILESTONE_USAGE, Refused, addDecision, cardCommits, milestoneCount, moveMilestone, runCard } from '../src/card.js';
 import { addPicture } from '../src/design.js';
@@ -101,6 +102,7 @@ const COMMANDS = [
   ['sizes [repo]', "each size's usual build time, with finished cards as examples"],
   ['guess [repo] [--replay]', "a new card's time range from the finished cards; --replay checks it on the past"],
   ['guess --batch next|M3|<n>', 'a batch of cards: likely and surely, and when it would end'],
+  ['away start|end', 'a live away run on the page: the card in hand, cards done and the likely finish, until end'],
   ['link [repo]', "print the address of the project's page"],
   ['shots <url> [dir] | shots --card <n> [dir] [--click …] [--type …] [--press …] [--wait …]', "four screenshots: desktop and phone, dark and light; --card builds the page from card-<n>'s copy first"],
   ['design <card> <letter> <mock-up> [width]', "a mock-up's picture, under an option of a waiting card"],
@@ -174,6 +176,21 @@ if (cmd === 'design') {
     console.error(`soloagile: ${err.message}`);
     process.exit(1);
   }
+  process.exit(0);
+}
+
+if (cmd === 'away') {
+  // A live away run on the page (#330): start leaves pm/away.json, end takes it away; each rebuilds the page.
+  const [what] = process.argv.slice(3);
+  const dir = process.cwd();
+  if (!['start', 'end'].includes(what) || !existsSync(resolve(dir, 'pm'))) {
+    console.error('soloagile: away start|end, run in a project with pm/');
+    process.exit(1);
+  }
+  if (what === 'start') startAway(dir);
+  const ended = what === 'end' ? endAway(dir) : true;
+  buildProject(dir);
+  console.log(what === 'start' ? 'soloagile: away run started; the page shows it' : ended ? 'soloagile: away run ended' : 'soloagile: no away run to end');
   process.exit(0);
 }
 
