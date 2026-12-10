@@ -225,3 +225,8 @@ test('soloagile rules prints the rules in full and each habit\'s rule; catchup a
   assert.match(context, /"I'm off to bed" or "I'm off to work" away/);
   assert.match(context, /run the soloagile:catchup skill/);
 });
+
+test('the session text tells a compaction to keep the card in hand, failing tests and decisions (#319)', () => {
+  const { context } = startSummary(pmProject());
+  assert.match(context, /^## Compact instructions\nWhen this conversation is compacted, keep: the card in hand \(its number, stage and done when\), the names of failing tests and what they said, and each decision the user made this session\.$/m);
+});

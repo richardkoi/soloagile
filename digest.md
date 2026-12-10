@@ -11,4 +11,7 @@ This project's page (board, plan, reports, releases, docs, links) is kept in `pm
 - Card notes are one short line. Every address you create goes in `pm/links.md`, never as `file://`.
 - Plain words run the skills: "catch me up" catchup, "commit" commit, "what needs me" needs, "done for today" save, "retro" retro, "I'm off to bed" or "I'm off to work" away, "build these in parallel" parallel, "what order" order.
 
+## Compact instructions
+When this conversation is compacted, keep: the card in hand (its number, stage and done when), the names of failing tests and what they said, and each decision the user made this session.
+
 The rules in full and what each habit asks: run `soloagile rules` before planning, testing or releasing a card if they aren't in this conversation yet.
