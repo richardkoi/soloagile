@@ -34,12 +34,18 @@ function driver(page) {
     }
     return run(STATE);
   };
+  // After the load event, a busy machine can still be running the page's scripts (#333):
+  // wait until the document is complete and the button is there.
+  const ready = async () => {
+    for (let i = 0; i < 50 && !(await run("document.readyState === 'complete' && !!document.querySelector('.awake')")); i++) await new Promise((ok) => setTimeout(ok, 100));
+  };
   const reload = async () => {
     const loaded = page.once('Page.loadEventFired');
     await page.send('Page.reload');
     await loaded;
+    await ready();
   };
-  return { run, until, reload, click: () => run("document.querySelector('.awake').click()") };
+  return { run, until, reload, ready, click: () => run("document.querySelector('.awake').click()") };
 }
 
 test('Awake holds a wake lock while the page shows, takes it again after a reload, and lets go when switched off', { skip }, async () => {
@@ -47,14 +53,15 @@ test('Awake holds a wake lock while the page shows, takes it again after a reloa
     // A browser run by DevTools refuses the lock unless told otherwise; a person's grants it.
     await page.send('Browser.grantPermissions', { permissions: ['wakeLockScreen'] });
     const p = driver(page);
+    await p.ready();
     assert.deepEqual(await p.run(STATE), { pressed: 'false', held: false, shown: true, title: 'Keep the screen awake while this page shows' }, 'off until this browser turns it on');
     await p.click();
-    assert.deepEqual(await p.until(true), { pressed: 'true', held: true, shown: true, title: 'Keeping the screen awake while this page shows' });
+    assert.deepEqual(await p.until(true), { pressed: 'true', held: true, shown: true, title: 'Keeping the screen awake while this page shows' }, 'step 1: switched on, the lock is held');
     // Each rebuild reloads the page, which lets the lock go; the page remembers and takes it again.
     await p.reload();
-    assert.deepEqual(await p.until(true), { pressed: 'true', held: true, shown: true, title: 'Keeping the screen awake while this page shows' });
+    assert.deepEqual(await p.until(true), { pressed: 'true', held: true, shown: true, title: 'Keeping the screen awake while this page shows' }, 'step 2: after a reload, on and held again');
     await p.click();
-    assert.deepEqual(await p.until(false), { pressed: 'false', held: false, shown: true, title: 'Keep the screen awake while this page shows' });
+    assert.deepEqual(await p.until(false), { pressed: 'false', held: false, shown: true, title: 'Keep the screen awake while this page shows' }, 'step 3: switched off, let go');
     await p.reload();
     assert.equal((await p.run(STATE)).pressed, 'false', 'off stays off');
   });
