@@ -69,8 +69,19 @@ command that says a card has run past its range prints it too: say it then as we
   when that is set, once a usage address is set. It exits 3 when the week or the 5 hours
   has reached its stop (98% unless set).
 
-**4. Stop** when Up next has nothing left you can build, when `soloagile usage` says stop,
-or at the time the user gave. Finish the card in hand first. Run `soloagile away end`, which
+**When Up next runs dry** (#329), with usage left and time before the user is back, get the
+next planning session ready instead of stopping. Build nothing more; leave notes for the
+user to approve:
+- each waiting card of 3 points or more with no chosen approach (in Up next or Needs your
+  decision) gets its options as notes (`soloagile card note <n> "a) …"`), the recommended
+  one first, with a picture of each for anything visual (`soloagile design`);
+- each Ideas card without a done when or points gets drafts:
+  `soloagile card note <n> "draft done when: …"` and `"draft points: 2"`.
+Run `soloagile usage` between cards as before, and stop at its stop. Say in the last message
+which cards got options or drafts.
+
+**4. Stop** when Up next has nothing left you can build and the planning notes are done,
+when `soloagile usage` says stop, or at the time the user gave. Finish the card in hand first. Run `soloagile away end`, which
 takes the run off the page, then the save skill
 (`/soloagile:save`), so the board, the handoff note and the commits are left in order.
 

@@ -152,3 +152,15 @@ test("parallel helpers run on a model that fits the card's size, said in the pla
   assert.match(choose, /Say in one line which cards go together, each helper's model/);
   assert.match(step(text, '**3. Start', '**4.'), /the model chosen in step 1/);
 });
+
+test('when Up next runs dry, away readies the next planning session as notes, builds nothing more, and still stops at the usage stop (#329)', () => {
+  const dry = step(away(), '**When Up next runs dry**', '**4. Stop');
+  assert.match(dry, /with usage left and time before the user is back/);
+  assert.match(dry, /Build nothing more; leave notes for the user to approve/);
+  assert.match(dry, /each waiting card of 3 points or more with no chosen approach[^;]*gets its options as notes/);
+  assert.match(dry, /a picture of each for anything visual \(`soloagile design`\)/);
+  assert.match(dry, /each Ideas card without a done when or points gets drafts/);
+  assert.match(dry, /"draft done when: …"/);
+  assert.match(dry, /stop at its stop/);
+  assert.match(step(away(), '**4. Stop', 'Finish with'), /the planning notes are done/);
+});
