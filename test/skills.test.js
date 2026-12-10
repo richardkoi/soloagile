@@ -114,3 +114,17 @@ test('the fleet skill runs in an inner claude -p session; the outer one starts s
   assert.match(text, /Only an inner session \(Session says `1`\) runs the steps/);
   assert.ok(raw.indexOf('**Outer or inner session**') < raw.indexOf('**1. Preflight'), 'before the steps');
 });
+
+const away = () => read('away').replace(/\n\s*/g, ' ');
+
+test('away weighs Up next against the time away and offers Ideas to move up when under half (#328)', () => {
+  const raw = read('away');
+  assert.match(raw, /!`"\$\{CLAUDE_PLUGIN_ROOT\}\/bin\/soloagile" guess --batch/);
+  const ask = step(away(), '**1. Ask', '**2.');
+  assert.match(ask, /how long the user will be gone comes from what they said/);
+  assert.match(ask, /else take 8 hours/);
+  assert.match(ask, /under half the time away, which Ideas cards to move up/);
+  assert.match(ask, /Ideas cards that have a done when/);
+  assert.match(ask, /`soloagile card move <n> next`/);
+  assert.match(step(away(), '**2.', '**3.'), /against the time away/);
+});

@@ -15,23 +15,31 @@ Usage, the week and the 5 hours: !`"${CLAUDE_PLUGIN_ROOT}/bin/soloagile" usage 2
 
 Page: !`"${CLAUDE_PLUGIN_ROOT}/bin/soloagile" link 2>/dev/null || echo "-"`
 
+Up next's time guess: !`"${CLAUDE_PLUGIN_ROOT}/bin/soloagile" guess --batch 2>/dev/null || echo "-"`
+
 If there is no board, say so in one line and stop. If the habits above list `away-mode`
 as `off`, say that away mode is switched off (`soloagile set away-mode on` turns it on) and
 stop. The format and rules are in `${CLAUDE_PLUGIN_ROOT}/SPEC.md`.
 
-**1. Ask everything now, while the user is still here.** One round, four questions to an
-AskUserQuestion call, before any building:
+**1. Ask everything now, while the user is still here.** First weigh the work against the
+time away: how long the user will be gone comes from what they said ("back at 9", bed until
+about 07:00, a work day about 9 hours), else take 8 hours. Compare it with Up next's time
+guess above, the surely figure, leaving out cards that wait on the user. Then one round,
+four questions to an AskUserQuestion call, before any building:
 - every Needs your decision card, as the needs skill asks them (`/soloagile:needs`);
 - every Needs your look card, with "Yes, done", "Needs a change" and "Not looked yet";
 - the design of every Up next card of 3 points or more that has no chosen approach: write
   its options on the card first (`soloagile card note <n> "a) …"`), with a picture of
-  each for anything visual (`soloagile design`), then ask it like a design card.
+  each for anything visual (`soloagile design`), then ask it like a design card;
+- when the buildable work is under half the time away, which Ideas cards to move up: offer
+  the Ideas cards that have a done when (multiSelect, the ones that fit the time first) and
+  move each one picked into Up next (`soloagile card move <n> next`).
 Record each answer as the needs skill does. A card whose design is still unanswered when
 the user leaves stays in Up next with its options, as a design card, and is skipped.
 
 **2. Say the plan in one line**: the cards you will build, in board order, how long they
-should take (`soloagile guess --batch <n>`, n the number of cards: "likely 3 h (by 16:30) ·
-surely 5 h (by 18:00)"), and when you will stop. Then work without asking anything more.
+should take against the time away (`soloagile guess --batch <n>`, n the number of cards:
+"likely 3 h (by 16:30) · surely 5 h (by 18:00), of about 9 h away"), and when you will stop. Then work without asking anything more.
 
 **3. Build Up next in order**, one card at a time, round the whole wheel: move it to
 Doing, build it, run the project's checks, write its `tested:` line and a `to look:` line,
