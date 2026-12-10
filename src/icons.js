@@ -48,5 +48,14 @@ export const ICONS = {
 };
 
 // icon('eye') -> an inline SVG that takes the surrounding text colour and size.
+// Each icon is drawn once (#345, Fable's finding 11): iconSheet() is one hidden <svg> of
+// <symbol>s at the top of each page, and icon() points at its symbol. Weatherglider's page
+// drew 3,900 icons in full, about half its size. The stroke settings sit on each symbol,
+// and currentColor follows the colour where the icon is used.
 export const icon = (name, cls = '') =>
-  `<svg class="i${cls ? ` ${cls}` : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
+  `<svg class="i${cls ? ` ${cls}` : ''}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+
+export const iconSheet = () =>
+  `<svg class="icon-sheet" width="0" height="0" style="position:absolute" aria-hidden="true">${Object.entries(ICONS)
+    .map(([name, shape]) => `<symbol id="i-${name}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${shape}</symbol>`)
+    .join('')}</svg>`;

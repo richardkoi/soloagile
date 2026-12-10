@@ -314,6 +314,26 @@ function burnupTable(steps) {
 <tbody>${rows.join('')}</tbody></table></details>`;
 }
 
+// A path through points, drawn the same with fewer of them (#345): weatherglider's Flow
+// chart was 600 KB, mostly repeated points and straight runs drawn point by point. A point
+// is left out when it repeats the last one, or lies between its neighbours on one straight
+// level or upright run; level and upright moves are written H and V.
+export function stepPath(pts) {
+  const kept = [];
+  for (const p of pts) {
+    const a = kept.at(-2);
+    const b = kept.at(-1);
+    if (b && b[0] === p[0] && b[1] === p[1]) continue;
+    const between = (u, v, w) => (u <= v && v <= w) || (u >= v && v >= w);
+    if (a && b && ((a[1] === b[1] && b[1] === p[1] && between(a[0], b[0], p[0])) || (a[0] === b[0] && b[0] === p[0] && between(a[1], b[1], p[1])))) kept[kept.length - 1] = p;
+    else kept.push(p);
+  }
+  return kept.map(([px, py], i) => {
+    const b = kept[i - 1];
+    return !i ? `M${px} ${py}` : b[0] === px ? `V${py}` : b[1] === py ? `H${px}` : `L${px} ${py}`;
+  }).join('');
+}
+
 // The bands are stacked in flow order, with a thin gap in the surface colour between
 // them so neighbours never touch. Done is left out of the bands: it only grows, and soon
 // dwarfs the lanes where work can pile up. The burn-up shows it, and the table keeps it.
@@ -328,7 +348,7 @@ function flowReport(events, builtAt) {
   const y = (v) => round(100 - (v / top) * 100);
   // A stepped outline: each value holds until the next moment, then the last holds to the edge.
   const outline = (values) => values.flatMap((v, i) => [[x(when(steps[i].at)), v], [i + 1 < steps.length ? x(when(steps[i + 1].at)) : 100, v]]);
-  const path = (pts) => pts.map(([px, v], i) => `${i ? 'L' : 'M'}${px} ${y(v)}`).join('');
+  const path = (pts) => stepPath(pts.map(([px, v]) => [px, y(v)]));
   let base = steps.map(() => 0);
   let shapes = '';
   for (const [k] of STACKED) {

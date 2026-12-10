@@ -322,3 +322,16 @@ test("burn-up milestone labels never overlap: two rows, the newest first, and wh
   assert.match(html, /class="chart-mark mark-wide[^"]*"/);
   assert.match(html, /class="chart-mark mark-narrow[^"]*"/);
 });
+
+test('icons are drawn once in a symbol sheet and charts leave out points that draw nothing (#345)', async () => {
+  const { icon, iconSheet, ICONS } = await import('../src/icons.js');
+  const { stepPath } = await import('../src/reports.js');
+  const { readTemplate } = await import('../src/build.js');
+  assert.equal(icon('clock'), '<svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>');
+  const sheet = iconSheet();
+  assert.equal((sheet.match(/<symbol /g) ?? []).length, Object.keys(ICONS).length);
+  assert.match(sheet, /<symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor"/);
+  for (const t of ['page.html', 'home.html']) assert.equal(readTemplate(t).split('class="icon-sheet"').length, 2, `${t} has the sheet once`);
+  // Repeats, level runs and upright runs keep only their ends; a turn back is kept.
+  assert.equal(stepPath([[0, 50], [0, 50], [10, 50], [20, 50], [20, 40], [20, 30], [20, 35], [30, 35], [40, 20]]), 'M0 50H20V30V35H30L40 20');
+});

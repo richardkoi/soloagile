@@ -4,6 +4,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readArchive } from './archive.js';
 import { readAway } from './away.js';
+import { iconSheet } from './icons.js';
 import { readPictures } from './design.js';
 import { readCardPages } from './pictures.js';
 import { writeRunPages } from './fleet.js';
@@ -20,9 +21,9 @@ const TEMPLATES = join(dirname(fileURLToPath(import.meta.url)), '..', 'template'
 // Reads template/<file> with each "{{> part}}" replaced by template/part.html, so the
 // project page and the home page share one copy of the styles and scripts.
 export function readTemplate(file) {
-  return readFileSync(join(TEMPLATES, file), 'utf8').replace(/\{\{> (\w+)\}\}/g, (_, part) =>
-    readFileSync(join(TEMPLATES, `${part}.html`), 'utf8').replace(/\n$/, ''),
-  );
+  return readFileSync(join(TEMPLATES, file), 'utf8')
+    .replace(/\{\{> (\w+)\}\}/g, (_, part) => readFileSync(join(TEMPLATES, `${part}.html`), 'utf8').replace(/\n$/, ''))
+    .replace(/<body>\n/, () => `<body>\n${iconSheet()}\n`); // the icons each page points at (#345)
 }
 
 // Reads <repo>/pm/*.md; a missing file reads as '' so a half-set-up project still builds.
