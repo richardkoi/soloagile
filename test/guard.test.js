@@ -59,3 +59,14 @@ test('the main session is not refused, in the repo or inside a copy, nor a subag
   assert.equal(verdict({ agent_type: 'Explore', cwd: '/repo', tool_name: 'Read', tool_input: { file_path: '/repo/.env' } }), null);
   assert.equal(run({ cwd: '/repo/.claude/worktrees/x', tool_name: 'Bash', tool_input: { command: 'gh auth token' } }).stdout, '');
 });
+
+test("a helper is refused Claude's login file, environment dumps in Python and Node, and .env wildcards, while $CSRF_TOKEN_NAME passes (#337)", () => {
+  for (const command of ['cat ~/.claude/.credentials.json', 'python3 -c "import os; print(os.environ)"', 'python3 -c "import os; print(os.getenv(\'GH_TOKEN\'))"', 'node -e "console.log(process.env)"', 'ruby -e "p ENV[\'X\']"', 'cat .en?', 'cat .e*', 'cat app/.??v', 'head .[e]nv', 'echo $GH_TOKEN', 'echo ${DB_PASSWORD}', 'echo $AWS_SECRET_ACCESS_KEY']) {
+    assert.ok(verdict(helper('Bash', { command })), command);
+  }
+  assert.ok(verdict(helper('Read', { file_path: '/home/r/.claude/.credentials.json' })));
+  assert.ok(verdict(helper('Glob', { pattern: '**/.env*' })));
+  for (const command of ['echo $CSRF_TOKEN_NAME', 'grep -rn TOKEN_LIMIT src/', 'ls *.js', 'cat .eslintrc', 'node --test', 'ls .github/*', 'echo $TOKENIZER_PATH']) {
+    assert.equal(verdict(helper('Bash', { command })), null, command);
+  }
+});

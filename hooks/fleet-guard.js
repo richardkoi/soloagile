@@ -7,9 +7,9 @@
 // Usage: soloagile's hooks.json pipes the hook's JSON to it on stdin.
 
 // Files a helper never reads, whatever tool it uses: .env files, keys, logins, credentials.
-const SECRET_PATH = /(^|[\/\s'"=])(\.env(\.[\w.-]+)?|\.netrc|\.npmrc|\.pypirc|id_(rsa|ed25519|ecdsa|dsa)\w*|[\w.-]*\.pem|[\w.-]*\.key|credentials(\.json)?|\.git-credentials|hosts\.yml|auth\.json|\.claude\.json)(?=$|[\s'"\/;|&)])|\.ssh\/|\.aws\/|\.config\/gh\b|\.docker\/config\.json|\.kube\/config/;
+const SECRET_PATH = /(^|[\/\s'"=])(\.env(\.[\w.-]+)?|\.netrc|\.npmrc|\.pypirc|id_(rsa|ed25519|ecdsa|dsa)\w*|[\w.-]*\.pem|[\w.-]*\.key|\.?credentials(\.json)?|\.git-credentials|hosts\.yml|auth\.json|\.claude\.json)(?=$|[\s'"\/;|&)])|\.ssh\/|\.aws\/|\.config\/gh\b|\.docker\/config\.json|\.kube\/config/;
 // Commands that print a token or the environment it lives in.
-const SECRET_COMMAND = /\bgh\s+auth\s+(token|status\s+(-t|--show-token))|\bprintenv\b|(^|[;&|(]\s*)(env|set|export\s+-p|declare\s+-x)\s*($|[;&|)])|\$\{?\w*(TOKEN|SECRET|PASSWORD|API_KEY|APIKEY|CREDENTIAL)\w*\}?|\/proc\/[\w$]+\/environ|\bsecret-tool\b|\bgit\s+credential\b/i;
+const SECRET_COMMAND = /\bgh\s+auth\s+(token|status\s+(-t|--show-token))|\bprintenv\b|(^|[;&|(]\s*)(env|set|export\s+-p|declare\s+-x)\s*($|[;&|)])|\$\{?\w*(TOKEN|SECRET|PASSWORD|PASSWD|API_?KEY|_KEY|CREDENTIALS?)S?\b\}?|\bos\.(environ|getenv)\b|\bprocess\.env\b|\bENV\[|\/proc\/[\w$]+\/environ|\bsecret-tool\b|\bgit\s+credential\b/i;
 
 // A parallel helper (#312) is a subagent of any type working in its own copy of the code,
 // which the Agent tool's worktree isolation puts under .claude/worktrees/. The main session
@@ -20,12 +20,26 @@ const guarded = (input) => {
   return type.startsWith('soloagile:') || (type !== '' && IN_COPY.test(String(input?.cwd ?? '')));
 };
 
+// A wildcard that could stand for .env, such as `cat .en?` or `cat .e*` (Fable's finding 3):
+// each word with ?, * or [ in it is turned into a pattern and tried against ".env".
+const globsEnv = (text) =>
+  text.split(/[\s'"=;|&()<>]+/).some((word) => {
+    const name = word.split('/').pop();
+    if (!/[?*[]/.test(name) || !name.startsWith('.')) return false;
+    const re = name.replace(/[.+^${}()|\\]/g, '\\$&').replace(/\?/g, '.').replace(/\*/g, '.*');
+    try {
+      return new RegExp(`^${re}$`).test('.env');
+    } catch {
+      return true; // a pattern too odd to read is refused, to be safe
+    }
+  });
+
 export function verdict(input) {
   if (!guarded(input)) return null;
   const t = input.tool_input ?? {};
   const said = [t.command, t.file_path, t.path, t.pattern, t.glob, t.notebook_path].filter((v) => typeof v === 'string').join('\n');
   if (input.tool_name === 'Bash' && SECRET_COMMAND.test(t.command ?? '')) return 'it would print a token or the environment';
-  if (SECRET_PATH.test(said)) return 'it would read a key, a login or a .env file';
+  if (SECRET_PATH.test(said) || globsEnv(said)) return 'it would read a key, a login or a .env file';
   return null;
 }
 
