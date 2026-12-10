@@ -587,7 +587,8 @@ const fenced = (text) => {
 };
 
 // base: the branch card-<n> was built on, as the scan uses (cardBase, #269), not a fixed 'main'.
-export function reviewPack(repo, id, base = cardBase(repo, id)) {
+// branch: a parallel helper's branch, which isn't named card-<n> (#311).
+export function reviewPack(repo, id, base = cardBase(repo, id), { branch = `card-${id}` } = {}) {
   const root = resolve(repo);
   const card = parseBoard(readFileSync(join(root, 'pm', 'board.md'), 'utf8')).columns.flatMap((c) => c.cards).find((c) => c.id === id);
   if (!card) throw new Error(`#${id} isn't on the board`);
@@ -598,7 +599,6 @@ export function reviewPack(repo, id, base = cardBase(repo, id)) {
     if (r.status !== 0) throw new Error(`git ${args.join(' ')}: ${r.stderr.trim()}`);
     return r.stdout;
   };
-  const branch = `card-${id}`;
   const range = `${base}...${branch}`;
   const notPm = ['--', '.', ':(exclude)pm/']; // only the top-level pm/, from the repo's root
   // --raw gives each entry's modes ("…:100644 100755 <old> <new> M", then its path); -z
@@ -917,8 +917,8 @@ export const clashText = ({ files, shared }) => [
 // MCP servers, no user or project settings (so no hooks, plugins or CLAUDE.md), and an
 // empty folder to run in; his system prompt is agents/milo.md's body. Round 1 writes
 // review.md, a later round adds its reply under "## Round <r>". Returns his reply.
-export function runMilo(repo, id, { round = 1, claude = process.env.SOLOAGILE_CLAUDE || 'claude' } = {}) {
-  const pack = reviewPack(repo, id);
+export function runMilo(repo, id, { round = 1, claude = process.env.SOLOAGILE_CLAUDE || 'claude', branch } = {}) {
+  const pack = reviewPack(repo, id, undefined, { branch });
   const agent = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'agents', 'milo.md'), 'utf8');
   const prompt = agent.replace(/^---\n[\s\S]*?\n---\n/, '').trim();
   const empty = mkdtempSync(join(tmpdir(), 'soloagile-milo-'));

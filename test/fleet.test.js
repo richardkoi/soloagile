@@ -1680,3 +1680,32 @@ test('the parallel skill scans each helper branch before merging, notes hits on 
   assert.match(skill, /the security reading list, file and line for each hit/);
   assert.match(skill, /Bash\(soloagile fleet scan:\*\)/);
 });
+
+test("soloagile fleet review --branch packs a parallel helper's branch (#311)", () => {
+  const dir = repo();
+  execFileSync('git', ['branch', '-M', 'main'], { cwd: dir });
+  mkdirSync(join(dir, 'pm'), { recursive: true });
+  writeFileSync(join(dir, 'pm', 'board.md'), '# Board\n<!-- next-id: 9 -->\n## Ideas\n## Up next\n## Doing\n- #5 Helper card · M1 · 3 pts · develop\n  done when: it adds two\n## Needs your look\n## Needs your decision\n## Done\n');
+  execFileSync('git', ['checkout', '-qb', 'worktree-agent-xyz'], { cwd: dir });
+  writeFileSync(join(dir, 'two.js'), 'export const two = 2;\n');
+  execFileSync('git', ['add', 'two.js'], { cwd: dir });
+  execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'x'], { cwd: dir });
+  execFileSync('git', ['checkout', '-q', 'main'], { cwd: dir });
+  const r = spawnSync('node', [PM, 'fleet', 'review', '5', '--branch', 'worktree-agent-xyz'], { cwd: dir, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /done when: it adds two/);
+  assert.match(r.stdout, /export const two = 2;/);
+  assert.equal(spawnSync('node', [PM, 'fleet', 'milo', '5', '--branch'], { cwd: dir, encoding: 'utf8' }).status, 2);
+});
+
+test('the parallel skill gives a 3+ point or risky helper branch one blind Milo review before merging, no second round (#311)', () => {
+  const skill = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'skills', 'parallel', 'SKILL.md'), 'utf8').replace(/\n\s*/g, ' ');
+  const merge = skill.slice(skill.indexOf('**4. Merge back'), skill.indexOf('**5.'));
+  assert.match(merge, /A card of 3 points or more, or a risky one[^.]*one blind review/);
+  assert.match(merge, /`soloagile fleet milo <n> --branch <branch>`/);
+  assert.match(merge, /`soloagile fleet review <n> --branch <branch>`/);
+  assert.match(merge, /Check each finding once against the code/);
+  assert.match(merge, /No second review round: the checks decide the rest/);
+  assert.ok(merge.indexOf('fleet milo') < merge.indexOf('git merge --no-ff'), 'before the merge');
+  assert.match(skill, /Bash\(soloagile fleet milo:\*\)/);
+});

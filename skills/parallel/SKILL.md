@@ -2,7 +2,7 @@
 name: parallel
 description: Build several cards at once — pick Up next cards that touch different files, give each its own helper working in its own copy of the code (a git worktree), then merge their work back, run the checks and move the cards. Use when the user says "build these in parallel", "use helpers", "several at once", or asks to speed up a run of independent cards.
 argument-hint: "[optional: card numbers, e.g. \"#12 #14 #15\", or how many helpers]"
-allowed-tools: Read, Glob, Grep, Agent, AskUserQuestion, Bash(soloagile board:*), Bash(soloagile card:*), Bash(soloagile set:*), Bash(soloagile cleanup:*), Bash(soloagile tests-first:*), Bash(soloagile fleet scan:*), Bash(git status:*), Bash(git log:*), Bash(git diff:*), Bash(git merge:*), Bash(git worktree:*), Bash(git branch:*), Bash(echo:*), Bash(${CLAUDE_PLUGIN_ROOT}/bin/soloagile:*)
+allowed-tools: Read, Glob, Grep, Agent, AskUserQuestion, Bash(soloagile board:*), Bash(soloagile card:*), Bash(soloagile set:*), Bash(soloagile cleanup:*), Bash(soloagile tests-first:*), Bash(soloagile fleet scan:*), Bash(soloagile fleet review:*), Bash(soloagile fleet milo:*), Bash(git status:*), Bash(git log:*), Bash(git diff:*), Bash(git merge:*), Bash(git worktree:*), Bash(git branch:*), Bash(echo:*), Bash(${CLAUDE_PLUGIN_ROOT}/bin/soloagile:*)
 ---
 
 The user wants cards built in parallel. Cards or count they named, if any: **$ARGUMENTS**
@@ -50,8 +50,14 @@ said on the card, move the card to Needs your decision with the options "merge a
 `soloagile fleet scan <n> --branch <branch>` lists every changed line that touches keys,
 tokens, .env, logins or permissions, and exits 1 when there is one. A hit doesn't stop the
 merge: note it on the card (`security: <file:line> …`, one line each) and add it to the
-reading list for the user, said in the run's last message. Then `git merge --no-ff
-<branch>`, and run the project's checks. A merge that conflicts, or checks that fail: stop merging
+reading list for the user, said in the run's last message. A card of 3 points or more,
+or a risky one (logins, keys, payments, deleting data, or a scan hit), then gets one blind
+review (#311): `soloagile fleet milo <n> --branch <branch>` gives Milo the card's done when,
+the diff and the changed files whole (`soloagile fleet review <n> --branch <branch>` shows
+that pack), and writes his findings to `pm/runs/<n>/review.md`. Check each finding once
+against the code: fix a real one on the branch in one commit; note a wrong one on the card
+(`milo: <finding>: not so, <why>`). No second review round: the checks decide the rest.
+Then `git merge --no-ff <branch>`, and run the project's checks. A merge that conflicts, or checks that fail: stop merging
 that branch (`git merge --abort`), note what happened on the card, and move it to Needs
 your decision. For each card that merged and passed: write its `tested:` and `to look:`
 lines and move it to Needs your look.

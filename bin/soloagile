@@ -466,9 +466,19 @@ if (cmd === 'fleet') {
     }
   }
   if (!['run', 'preflight', 'unlock', 'branch', 'update', 'review', 'milo', 'scan', 'cost', 'merge', 'sendback', 'drop'].includes(verb) || !Number.isInteger(id) || id < 1) {
-    console.error('usage: soloagile fleet run|preflight|branch|update|review|milo|scan|cost|unlock|merge|sendback|drop <card>   (run <card> [--root <project>] [--permission-mode <mode>], milo <card> [--round <r>], cost <card> [--root <project>], scan <card> [--base <branch>] [--branch <branch>], branch <card> [--from <card>], clash <card> <card>…)');
+    console.error('usage: soloagile fleet run|preflight|branch|update|review|milo|scan|cost|unlock|merge|sendback|drop <card>   (run <card> [--root <project>] [--permission-mode <mode>], milo <card> [--round <r>] [--branch <branch>], review <card> [--branch <branch>], cost <card> [--root <project>], scan <card> [--base <branch>] [--branch <branch>], branch <card> [--from <card>], clash <card> <card>…)');
     process.exit(2);
   }
+  // --branch <name> for review, milo and scan: a parallel helper's branch, which isn't card-<n> (#310, #311).
+  const branchFlag = () => {
+    const at = rest.indexOf('--branch');
+    if (at < 0) return undefined;
+    if (!rest[at + 1] || rest[at + 1].startsWith('--')) {
+      console.error(`usage: soloagile fleet ${verb} <card> --branch <branch>   (--branch needs a branch)`);
+      process.exit(2);
+    }
+    return rest[at + 1];
+  };
   // soloagile fleet run <n>: the card's fleet in its own claude -p session, and only a short
   // summary back (#299). Its full output is in pm/runs/<n>/session.log.
   if (verb === 'run') {
@@ -513,7 +523,7 @@ if (cmd === 'fleet') {
     } else if (verb === 'drop') {
       dropRun(process.cwd(), id);
       console.log(`soloagile: dropped #${id}'s fleet work: its copy, branch card-${id} and pm/runs/${id}/`);
-    } else if (verb === 'review') await say(reviewPack(process.cwd(), id)); // Milo's pack (#268)
+    } else if (verb === 'review') await say(reviewPack(process.cwd(), id, undefined, { branch: branchFlag() })); // Milo's pack (#268)
     else if (verb === 'milo') {
       // Milo's review, run with his pack on its input and written to review.md (#277)
       const at = rest.indexOf('--round');
@@ -523,7 +533,7 @@ if (cmd === 'fleet') {
         process.exit(2);
       }
       try {
-        await say(runMilo(process.cwd(), id, { round }));
+        await say(runMilo(process.cwd(), id, { round, branch: branchFlag() }));
       } catch (err) {
         console.error(`soloagile: ${err.message}`);
         process.exit(1);
@@ -539,12 +549,7 @@ if (cmd === 'fleet') {
       }
       const base = at >= 0 ? rest[at + 1] : cardBase(process.cwd(), id);
       // --branch <name>: a parallel helper's branch, which isn't card-<n> (#310).
-      const bAt = rest.indexOf('--branch');
-      if (bAt >= 0 && (!rest[bAt + 1] || rest[bAt + 1].startsWith('--'))) {
-        console.error('usage: soloagile fleet scan <card> [--base <branch>] [--branch <branch>]   (--branch needs a branch)');
-        process.exit(2);
-      }
-      const branch = bAt >= 0 ? rest[bAt + 1] : undefined;
+      const branch = branchFlag();
       // The whole of each changed file as context, so comments and fences are followed, or
       // the 3-line diff when that fails, said in the first line (#269).
       const { hits, narrow } = scanCard(process.cwd(), id, base, { branch });
