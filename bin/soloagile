@@ -36,6 +36,7 @@
 // Format problems are printed as warnings; the page is still written.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { writeWhole } from '../src/write.js';
 import { basename, dirname, join, resolve } from 'node:path';
 import { archiveProject, finishedCards, openBoard, readArchive } from '../src/archive.js';
 import { buildProject } from '../src/build.js';
@@ -388,7 +389,7 @@ if (cmd === 'pictures') {
     const address = `${pageUrl(here).replace(/index\.html$/, '')}designs/card-${want.id}/index.html`;
     if (title && !board.includes(address)) {
       const r = runCard(['note', String(want.id), `pictures: ${address}`], { board, plan: '', archive: readArchive(here), today: localDate() });
-      writeFileSync(resolve(here, 'pm', 'board.md'), r.board);
+      writeWhole(resolve(here, 'pm', 'board.md'), r.board);
     }
     console.log(`soloagile: ${address}`);
     buildAndSay(here);
@@ -722,8 +723,8 @@ if (cmd === 'milestone') {
     const unknown = rest.filter((a, i) => a.startsWith('--') && !['--top', '--before', '--after'].includes(a) && !['--before', '--after'].includes(rest[i - 1]));
     if (unknown.length) throw new Refused(`there is no ${unknown[0]} here; see \`soloagile milestone\``);
     const r = moveMilestone(readFileSync(at('plan.md'), 'utf8'), readFileSync(at('board.md'), 'utf8'), opts);
-    writeFileSync(at('plan.md'), r.plan);
-    writeFileSync(at('board.md'), r.board);
+    writeWhole(at('plan.md'), r.plan);
+    writeWhole(at('board.md'), r.board);
     console.log(`soloagile: ${r.said}`);
     buildAndSay(here);
   } catch (err) {
@@ -756,9 +757,9 @@ if (cmd === 'card') {
       }
       process.exit(0);
     }
-    writeFileSync(file, r.board);
+    writeWhole(file, r.board);
     // A dropped card's reason is kept at the top of the decisions.
-    if (r.decision) writeFileSync(resolve(here, 'pm', 'decisions.md'), addDecision(read('decisions.md'), r.decision));
+    if (r.decision) writeWhole(resolve(here, 'pm', 'decisions.md'), addDecision(read('decisions.md'), r.decision));
     console.log(`soloagile: ${r.said}`);
     // The milestone-size habit: say so when a new card takes its milestone past about 15.
     const ms = argv[0] === 'add' && r.milestone;

@@ -1,4 +1,5 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { writeWhole } from './write.js';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readArchive } from './archive.js';
@@ -59,7 +60,7 @@ export function buildProject(repoPath, builtAt = new Date()) {
   // Each fleet run's page (#241), keyed "run-<n>" beside the picture pages.
   const runs = Object.fromEntries(writeRunPages(dir, block).map((id) => [`run-${id}`, true]));
   const page = renderPage({ name, md, builtAt, template, pictures: { ...readPictures(dir), ...cardPages(dir), ...runs }, stampUrl: stampOf(out).url, habits: habitStates(repo), away: readAway(repo) });
-  writeFileSync(out, page.html);
+  writeWhole(out, page.html);
   const mb = Buffer.byteLength(page.html) / 1024 / 1024;
   if (mb > PAGE_WARN_MB) problems.push(`index.html is ${mb.toFixed(1)} MB: a page over ${PAGE_WARN_MB} MB is slow to open; look for what is filling it, such as a long decisions.md`);
   // A file:// address opens only on this machine, never from a phone or another computer (#168).

@@ -3,6 +3,7 @@
 // (template/flow.md). It covers the projects of one folder, and is written to
 // ~/.soloagile/home.html unless the settings say otherwise (src/settings.js).
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { writeWhole } from './write.js';
 import { dirname, join } from 'node:path';
 import { isLater, parseBoard, parsePlan } from './board.js';
 import { buildProject, readProject, readTemplate } from './build.js';
@@ -140,7 +141,7 @@ export function buildHome({ root, out = homePage(), builtAt = new Date() }) {
   const projects = listProjects(root);
   const { html } = renderHome({ projects, builtAt, template: readTemplate('home.html'), flow: readTemplate('flow.md'), stampUrl: stampOf(out).url });
   mkdirSync(dirname(out), { recursive: true });
-  writeFileSync(out, html);
+  writeWhole(out, html);
   writeStamp(out, builtAt);
   return { out, count: projects.length };
 }

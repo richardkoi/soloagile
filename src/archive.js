@@ -3,6 +3,7 @@
 // and its detail lines live here. Sessions read the board many times a day; this keeps
 // finished work out of what they read. Behind `soloagile archive`, `board` and `finished`.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { writeWhole } from './write.js';
 import { join, resolve } from 'node:path';
 import { parseBoard, parseCardLine } from './board.js';
 
@@ -118,8 +119,8 @@ export function archiveProject(repoPath, today) {
   if (!existsSync(file)) throw new Error(`no pm/board.md in ${resolve(repoPath)}`);
   const before = readFileSync(file, 'utf8');
   const r = archiveBoard(before, read(join(dir, ARCHIVE)), today);
-  if (r.moved.length) writeFileSync(join(dir, ARCHIVE), r.archive);
-  if (r.board !== before) writeFileSync(file, r.board);
+  if (r.moved.length) writeWhole(join(dir, ARCHIVE), r.archive);
+  if (r.board !== before) writeWhole(file, r.board);
   return r;
 }
 

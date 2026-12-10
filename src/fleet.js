@@ -3,6 +3,7 @@
 // pm/runs/<card>/; the lock is pm/runs/<card>/lock, holding the pid and start time.
 import { spawnSync } from 'node:child_process';
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { writeWhole } from './write.js';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -96,7 +97,7 @@ export function preflight(repo, id, { pid = ownerPid(), now = new Date(), isAliv
   const moved = moveCard(board, readArchive(repo), { id, lane: 'doing', stage: DOING_STAGE[stage], today: localDate(now) });
   mkdirSync(dir, { recursive: true });
   writeFileSync(lockFile, `${JSON.stringify({ pid, started: now.toISOString() })}\n`);
-  writeFileSync(join(resolve(repo), 'pm', 'board.md'), moved.board);
+  writeWhole(join(resolve(repo), 'pm', 'board.md'), moved.board);
   return { stage, file: next ? next[1] : null, cleared, said: moved.said };
 }
 

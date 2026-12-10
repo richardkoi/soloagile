@@ -4,6 +4,7 @@
 // sees it. The times are the minute the board was edited, not the next commit.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { writeWhole } from './write.js';
 import { join } from 'node:path';
 import { guessText, isDesign, parseBoard, parseCardLine, stageOf } from './board.js';
 
@@ -119,6 +120,6 @@ export function recordMoves(repo, boardMd, builtAt = new Date()) {
 
   const fresh = movesBetween(replay(events), board, at);
   if (!isNew && !blips.length && !fresh.length) return 0;
-  writeFileSync(file, `${HEADER}${[...events, ...fresh].map(formatEvent).join('\n')}\n`);
+  writeWhole(file, `${HEADER}${[...events, ...fresh].map(formatEvent).join('\n')}\n`);
   return fresh.length;
 }
