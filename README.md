@@ -72,7 +72,12 @@ Each one is also a command, such as `/soloagile:catchup`.
 - **Secrets stay unread.** `/soloagile:init` gives a project deny rules for `.env`,
   `secrets/` and key files, merged into any settings it has.
 - **Turns on shared things.** `soloagile lock godot --card 12` stops two projects using
-  Godot, the graphics card or a laptop at once; `soloagile unlock godot` frees it.
+  Godot, the graphics card or a laptop at once; `soloagile unlock godot` frees it, and so
+  does the card's move to Needs your look.
+- **A usage stop that holds.** `soloagile usage` exits 4 when the usage address gives no
+  reading, and away stops after two in a row, so a run never goes on without its 98% stop.
+- **Light hooks.** In a folder with no `pm/`, a Bash call starts no Node for soloagile's
+  hooks: about 28 ms for all three.
 - **A small session start.** Each session gets a 10-line digest of the rules, about 4 KB;
   `soloagile rules` prints them in full.
 - **Cards say what must keep working**, with `card add --still-works "…"`, and the build
