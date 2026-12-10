@@ -20,3 +20,7 @@ Lessons from retros, kept by `soloagile rule`. Each says where it came from.
 16. When a fleet copy's linked folder was made empty by Docker as root, link its entries some other way or say so before the build. (From retro of M36-M42, #242.)
 17. Give Milo his review pack whole: never retype or trim it. (From retro of M36-M42, #242.)
 18. Say an away run's time guess to the user in words at its start: likely and surely. (From retro of M29 and M44, #213.)
+19. Before a done when promises a size, measure what makes up that size. (From retro of M49-M52, #345.)
+20. Take line counts in a commit message from git diff --stat, never from memory. (From retro of M49-M52, #349.)
+21. When a test run fails, save the failing test's name before rerunning. (From retro of M49-M52, #349.)
+22. After a release, try it in a fresh session before its cards go to Needs your look. (From retro of M49-M52, #347.)
