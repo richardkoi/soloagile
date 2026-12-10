@@ -143,3 +143,12 @@ test('parallel helpers add no new package unless the card names it; one that wou
   assert.match(brief, /move the card to Needs your decision with the question "add <package> for <what>\?"/);
   assert.match(brief, /go on with the others/);
 });
+
+test("parallel helpers run on a model that fits the card's size, said in the plan line (#316)", () => {
+  const text = read('parallel').replace(/\n\s*/g, ' ');
+  const choose = step(text, '**1. Choose', '**2.');
+  assert.match(choose, /a 1 or 2 point card's helper runs on Sonnet \(`model: "sonnet"`\)/);
+  assert.match(choose, /a 3\+ point or risky card's[^)]*\) on Opus \(`model: "opus"`\)/);
+  assert.match(choose, /Say in one line which cards go together, each helper's model/);
+  assert.match(step(text, '**3. Start', '**4.'), /the model chosen in step 1/);
+});

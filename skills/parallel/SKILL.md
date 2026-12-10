@@ -24,14 +24,17 @@ each card and the code to work out which files it will change. Two cards that wo
 change the same file go to the same helper, one after the other, or wait for a later
 round. Once step 2's owns notes are written, `soloagile fleet clash <cards>` checks them:
 exit 1 names the cards that share a file, and those go one after the other (#278). Four
-helpers at most. Say in one line which cards go together, and how long the run
-should take: `soloagile guess --batch <cards> --helpers <helpers>`.
+helpers at most. Each helper's model fits its card (#316): a 1 or 2 point card's helper
+runs on Sonnet (`model: "sonnet"`), a 3+ point or risky card's (logins, keys, payments,
+deleting data) on Opus (`model: "opus"`); a group takes the model of its biggest card. Say
+in one line which cards go together, each helper's model, and how long the run should take:
+`soloagile guess --batch <cards> --helpers <helpers>`.
 
 **2. Note who owns what.** On each card: `soloagile card note <n> "helper: owns <files>"`,
 and move it to Doing. Only you change the board: helpers never touch `pm/`.
 
-**3. Start one helper per group, all in one message**, with the Agent tool and
-`isolation: "worktree"`, so each works in its own copy of the code on its own branch.
+**3. Start one helper per group, all in one message**, with the Agent tool,
+`isolation: "worktree"` and the model chosen in step 1, so each works in its own copy of the code on its own branch.
 Give each helper everything it needs, since it starts without this conversation: the
 card's full text, the files it owns and may change (and that it must not change any
 other), the project's checks, and to commit its work on its branch with a message naming
