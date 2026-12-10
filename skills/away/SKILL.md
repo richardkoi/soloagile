@@ -1,6 +1,6 @@
 ---
 name: away
-description: Away mode — ask every waiting question first, then build the board's Up next cards one after another while the user is gone, and save at the end. Use when the user says they are leaving for a while — "I'm off to bed", "going to lunch", "I'll be out", "work while I'm away", "keep going while I'm gone".
+description: Away mode — ask every waiting question first, then build the board's Up next cards one after another while the user is gone, and save at the end. Use when the user says they are leaving for a while — "I'm off to bed", "I'm off to work", "going to lunch", "I'll be out", "work while I'm away", "keep going while I'm gone".
 argument-hint: "[optional: how long, or which cards, e.g. \"back at 9\" or \"only M16\"]"
 allowed-tools: Read, Write, Edit, Glob, Grep, AskUserQuestion, Agent, Skill, Bash(soloagile fleet:*), Bash(git worktree:*), Bash(git branch:*), Bash(soloagile board:*), Bash(soloagile card:*), Bash(soloagile usage:*), Bash(soloagile away:*), Bash(soloagile lock:*), Bash(soloagile unlock:*), Bash(soloagile guess:*), Bash(soloagile set:*), Bash(soloagile build:*), Bash(git status:*), Bash(git log:*), Bash(git diff:*), Bash(git add:*), Bash(git commit:*), Bash(echo:*), Bash(${CLAUDE_PLUGIN_ROOT}/bin/soloagile:*)
 ---

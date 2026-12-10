@@ -12,7 +12,7 @@ import { buildAll, buildHome } from './home.js';
 import { isPmProject } from './hook.js';
 import { localDate } from './init.js';
 import { onHome, pageUrl, projectsFolderOf } from './settings.js';
-import { batchGuess, batchText, guessSays, readGuess } from './guess.js';
+import { batchGuess, batchText, readGuess } from './guess.js';
 import { habitOn, habitStates, habitsText } from './habits.js';
 import { weeklyCleanup } from './cleanup.js';
 import { refreshHerdr } from './herdr.js';
@@ -23,6 +23,12 @@ import { VERSION, builtBy, compareVersions } from './version.js';
 // format is: SPEC.md, in the plugin's folder.
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const rules = () => readFileSync(join(ROOT, 'rules.md'), 'utf8').replace('{{spec}}', join(ROOT, 'SPEC.md')).trim();
+// The session start gives only a digest of them (#318); `soloagile rules` prints them whole,
+// with each habit's rule, when Claude needs them.
+export const digest = () => readFileSync(join(ROOT, 'digest.md'), 'utf8').trim();
+export const rulesText = (repo) => [rules(), habitsText(habitStates(repo))].filter(Boolean).join('\n\n');
+// The start shows the top of Up next; soloagile board prints the rest.
+export const UP_NEXT_SHOWN = 5;
 
 // Under Claude Code's 10,000-character limit for a hook's text, with room to spare.
 export const START_BUDGET = 9500;
@@ -71,7 +77,7 @@ export function startSummary(repo, { url = pageUrl(repo), today = localDate() } 
 
   const section = (title, cards) => (cards.length ? [`${title}:`, ...cards.map((c) => `- ${line(c)}`)] : []);
   const head = [
-    rules(),
+    digest(),
     '',
     `Board for ${name} (pm/board.md), read when this session started:`,
     ...section('Needs your decision', decide),
@@ -85,12 +91,11 @@ export function startSummary(repo, { url = pageUrl(repo), today = localDate() } 
   const queued = cardsIn(board, 'Up next').length;
   const g = queued ? batchGuess(events, queued) : null;
   const upNextGuess = g ? `Up next, all ${queued} card${queued === 1 ? '' : 's'}: ${batchText(g, { clock: new Date() })} of building, from ${g.days} past days (soloagile guess --batch).` : '';
-  const tail = (examples) => [
+  const on = habitStates(repo).filter((h) => h.rule && h.on).map((h) => h.key);
+  const tail = () => [
     '',
-    guessSays(events),
     ...(upNextGuess ? [upNextGuess] : []),
-    '',
-    ...(habitsText(habitStates(repo)) ? [habitsText(habitStates(repo)), ''] : []),
+    ...(on.length ? [`Habits on: ${on.join(', ')}. What each asks: soloagile rules.`] : []),
     'When the user greets you or asks where things stand ("catch me up", "what\'s next"), run the soloagile:catchup skill.',
   ];
   // Claude Code cuts a hook's text over 10,000 characters down to a short preview, rules and
@@ -99,7 +104,7 @@ export function startSummary(repo, { url = pageUrl(repo), today = localDate() } 
   const next = cardsIn(board, 'Up next').map((c) => `- ${line(c)}`);
   const fits = (lines) => lines.join('\n').length <= START_BUDGET;
   const build = (examples) => {
-    for (let n = next.length; n >= 0; n--) {
+    for (let n = Math.min(next.length, UP_NEXT_SHOWN); n >= 0; n--) {
       const more = next.length - n;
       const shown = next.length ? ['Up next:', ...next.slice(0, n), ...(more ? [`…and ${more} more in Up next: soloagile board prints them`] : [])] : [];
       const lines = [...head, ...shown, ...tail(examples)];

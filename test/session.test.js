@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -58,7 +58,6 @@ test('start: what waits on the user for them, and the board for Claude', () => {
   assert.match(context, /Doing:\n- #3 Current thing/);
   assert.match(context, /Up next:\n- #2 Next thing/);
   assert.doesNotMatch(context, /#1 Someday/, 'ideas stay out');
-  assert.match(context, /Time guesses: too few finished cards yet/, 'the time guesses line');
 });
 
 test("start: a look that can't happen yet isn't counted, and Claude is told why", () => {
@@ -95,8 +94,8 @@ test('soloagile session-start prints the hook JSON Claude Code expects', () => {
   assert.match(out.systemMessage, /^Alpha Tool · /);
   assert.equal(out.hookSpecificOutput.hookEventName, 'SessionStart');
   assert.match(out.hookSpecificOutput.additionalContext, /catchup/);
-  assert.match(out.hookSpecificOutput.additionalContext, /^# soloagile rules\n/, 'the short rules come first');
-  assert.match(out.hookSpecificOutput.additionalContext, /each rule in full: `\/.*\/SPEC\.md`/, 'and say where the full format is, as a real path');
+  assert.match(out.hookSpecificOutput.additionalContext, /^# soloagile, in short\n/, 'the digest of the rules comes first (#318)');
+  assert.match(out.hookSpecificOutput.additionalContext, /run `soloagile rules`/, 'and says how to read them in full');
   assert.doesNotMatch(out.hookSpecificOutput.additionalContext, /\{\{/);
 });
 
@@ -165,12 +164,13 @@ test('start: a busy board stays under 9,500 characters, inside Claude Code\'s 10
     .replace('- #4 Look at this · M1 · built 2026-09-30', Array.from({ length: 6 }, (_, i) => long(200 + i).replace('3 pts', 'live 2026-09-30')).join('\n'));
   const { context } = startSummary(pmProject(busy));
   assert.ok(context.length < 9500, `start text is ${context.length} characters; keep it under 9,500 (standing rule 8)`);
-  assert.match(context, /The format of every file, and each rule in full/, 'the rules arrive whole');
+  assert.match(context, /^# soloagile, in short/, 'the digest of the rules comes first (#318)');
+  assert.match(context, /The rules in full and what each habit asks: run `soloagile rules`/);
   assert.match(context, /- #205 A card/, 'every look stays');
   assert.match(context, /- #100 A card/, 'Up next starts at its top');
-  // The budget trims Up next, so growing rules would show here as fewer cards, not as overflow.
+  // The top 5 of Up next (#318); the budget would trim them further, so growing rules would show here as fewer cards.
   const shown = context.match(/^- #1\d\d A card/gm).length;
-  assert.ok(shown >= 10, `only ${shown} Up next cards fit beside the rules: trim the rules (standing rule 8)`);
+  assert.equal(shown, 5, `${shown} Up next cards fit beside the rules: trim the rules (standing rule 8)`);
   assert.match(context, /…and \d+ more in Up next: soloagile board/, 'says what was left out');
   assert.match(context, /run the soloagile:catchup skill/, 'the last line stays');
 });
@@ -200,4 +200,28 @@ test('start: a plugin with commits after its version bump says how many are not 
   assert.doesNotMatch(startSummary(repo).message, /not released/);
   const plain = pmProject();
   assert.doesNotMatch(startSummary(plain).message, /not released/, 'not a plugin: no line');
+});
+
+test('start: on a busy board the text is at most half of the 9.2 KB it was, the habits on in one line (#318)', () => {
+  const long = (n) => `- #${n} A card with a long title that goes on about the far overcast sheet near the horizon, left by #${n - 1} · M1 · 3 pts`;
+  const busy = BOARD.replace('- #2 Next thing · M1', Array.from({ length: 40 }, (_, i) => long(100 + i)).join('\n'))
+    .replace('- #4 Look at this · M1 · built 2026-09-30', Array.from({ length: 6 }, (_, i) => long(200 + i).replace('3 pts', 'live 2026-09-30')).join('\n'));
+  const { context } = startSummary(pmProject(busy));
+  assert.ok(Buffer.byteLength(context) <= 4600, `start text is ${Buffer.byteLength(context)} bytes; at most 4,600, half of 9.2 KB`);
+  assert.match(context, /^Habits on: [a-z-]+(, [a-z-]+)*\. What each asks: soloagile rules\.$/m);
+  assert.doesNotMatch(context, /Habits, from soloagile's settings/, "each habit's rule waits for soloagile rules");
+});
+
+test('soloagile rules prints the rules in full and each habit\'s rule; catchup and away still have their triggers (#318)', () => {
+  const r = spawnSync(PM, ['rules', pmProject()], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /^# soloagile rules/);
+  assert.match(r.stdout, /The format of every file, and each rule in full: `\/.*SPEC\.md`/);
+  assert.match(r.stdout, /Habits, from soloagile's settings:\n- Away mode: on\./);
+  const skill = (name) => readFileSync(new URL(`../skills/${name}/SKILL.md`, import.meta.url), 'utf8');
+  assert.match(skill('away'), /^description: .*"I'm off to work"/m);
+  assert.match(skill('catchup'), /^description: .*"catch me up"/m);
+  const { context } = startSummary(pmProject());
+  assert.match(context, /"I'm off to bed" or "I'm off to work" away/);
+  assert.match(context, /run the soloagile:catchup skill/);
 });

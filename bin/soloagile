@@ -51,7 +51,7 @@ import { buildAll, buildHome } from '../src/home.js';
 import { initProject, localDate } from '../src/init.js';
 import { nextText } from '../src/next.js';
 import { parseBoard, parsePlan } from '../src/board.js';
-import { commitHandoff, savesAtEnd, sessionStartOutput } from '../src/session.js';
+import { commitHandoff, rulesText, savesAtEnd, sessionStartOutput } from '../src/session.js';
 import { onHome, pageUrl, projectsFolderOf, readSettings } from '../src/settings.js';
 import { cardPage, parseShotArgs, takeShots } from '../src/shots.js';
 import { readSizes } from '../src/sizes.js';
@@ -99,6 +99,7 @@ const COMMANDS = [
   ['retake <card>', "take a card's pictures again, from its kept script"],
   ['cleanup [--dry-run] [--days 7]', 'clear merged helper worktrees, old shots folders (card copies\' too), and old cards\' picture pages'],
   ['backup', "run the project's backup command, named in pm/settings.json"],
+  ['rules [repo]', "soloagile's rules in full, and what each of this project's habits asks"],
   ['rule "<the rule>" [--from "retro of M3, #12"]', "add a standing rule to the project's CLAUDE.md"],
   ['rule --remove <n>', 'take standing rule n out of CLAUDE.md and renumber the rest'],
   ['usage', "the week's and the 5 hours' usage, from the address set as usageUrl; exits 3 when either reaches the stop"],
@@ -430,6 +431,12 @@ if (cmd === 'backup') {
   const run = spawnSync('sh', ['-c', command], { cwd: here, stdio: 'inherit' });
   if (run.status !== 0) console.error(`soloagile: the backup failed: ${command}`);
   process.exit(run.status ?? 1);
+}
+
+if (cmd === 'rules') {
+  // The rules in full and each habit's rule (#318): the session start gives only a digest.
+  console.log(rulesText(resolve(repo)));
+  process.exit(0);
 }
 
 if (cmd === 'rule') {
