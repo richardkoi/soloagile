@@ -3,11 +3,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   <rect x="16" y="16" width="992" height="992" rx="200" fill="#F5EDE0" stroke="#928464" stroke-width="24"/>
   <!-- lanes -->
-  <g fill="#EDE4D4" stroke="#928464" stroke-width="14">
-    <rect x="132" y="176" width="232" height="672" rx="44"/>
-    <rect x="396" y="176" width="232" height="672" rx="44"/>
-    <rect x="660" y="176" width="232" height="672" rx="44"/>
-  </g>
+  <rect x="132" y="176" width="232" height="672" rx="44" fill="#E4D8C4" stroke="#928464" stroke-width="14"/>
+  <rect x="396" y="176" width="232" height="672" rx="44" fill="#E4D8C4" stroke="#928464" stroke-width="14"/>
+  <rect x="660" y="176" width="232" height="672" rx="44" fill="#E4D8C4" stroke="#928464" stroke-width="14"/>
   <!-- Up next: three blue cards -->
   <g fill="#2a78d6">
     <rect x="164" y="212" width="168" height="118" rx="24"/>
