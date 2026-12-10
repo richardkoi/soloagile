@@ -38,7 +38,8 @@ and move it to Doing. Only you change the board: helpers never touch `pm/`.
 Give each helper everything it needs, since it starts without this conversation: the
 card's full text, the files it owns and may change (and that it must not change any
 other), the project's checks, and to commit its work on its branch with a message naming
-the card. Tests come first (#309): before any code, it writes a test for each "done when",
+the card. Tests come first (#309): before any code, it writes a test for each "done when"
+and each `still works:` line (#320),
 runs them to see them fail, and commits only those test files as `tests: #<n> <title>`.
 Then it writes the code until they pass, without changing a test; a test that truly has to
 change is said in its report, with why. No new package (#314): a dependency the project

@@ -306,3 +306,10 @@ test('milestone move reorders pm/plan.md, Up next follows, and a new card joins 
   assert.deepEqual(order(add(grouped.replace('- #3 c · M2 · 1 pt\n  done when: c\n', ''), 'M2')), [1, 4, 9, 2], 'no M2 card yet: before the first later one');
   assert.deepEqual(order(add(grouped, 'M3')), [1, 4, 3, 2, 9], 'the last milestone: the foot');
 });
+
+test('add --still-works: each becomes a "still works:" line after the done when (#320)', () => {
+  const r = run(['add', 'Night vision mode', '--milestone', 'M2', '--points', '3', '--done-when', 'seen at night', '--still-works', 'day mode keeps its colours', '--still-works', 'the clock still ticks']);
+  assert.ok(r.board.includes('- #9 Night vision mode · M2 · 3 pts\n  done when: seen at night\n  still works: day mode keeps its colours\n  still works: the clock still ticks\n'));
+  const card = lane(r.board, 'Up next').find((c) => c.id === 9);
+  assert.deepEqual(card.details, ['done when: seen at night', 'still works: day mode keeps its colours', 'still works: the clock still ticks']);
+});

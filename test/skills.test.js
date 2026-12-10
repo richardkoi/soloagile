@@ -191,3 +191,10 @@ test('no skill or rule leans on boosters: no ALL-CAPS MUST, NEVER, ALWAYS, IMPOR
     assert.doesNotMatch(text, /\*\*(Always|Never|Must)\b/, `${name}: a bold always/never/must`);
   }
 });
+
+test('the build and parallel helpers add a test for each still works: line (#320)', () => {
+  const rules = readFileSync(join(SKILLS, '..', 'rules.md'), 'utf8').replace(/\n\s*/g, ' ');
+  assert.match(rules, /A card's `still works:` lines \(`card add --still-works "…"`\) name behaviour it must not break: the build adds a test for each/);
+  assert.match(readFileSync(join(SKILLS, '..', 'digest.md'), 'utf8'), /Each `still works:` line on a card \(`card add --still-works "…"`\) gets a test/);
+  assert.match(step(read('parallel').replace(/\n\s*/g, ' '), '**3. Start', '**4.'), /writes a test for each "done when" and each `still works:` line \(#320\)/);
+});

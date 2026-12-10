@@ -80,7 +80,7 @@ test('soloagile tests-first reads the card\'s "tests changed:" line, and exits 1
 
 test('the parallel skill has helpers commit tests first, and parks a refused branch while the run goes on (#309)', () => {
   const skill = readFileSync(fileURLToPath(new URL('../skills/parallel/SKILL.md', import.meta.url)), 'utf8').replace(/\n\s*/g, ' ');
-  assert.match(skill, /before any code, it writes a test for each "done when", runs them to see them fail, and commits only those test files as `tests: #<n> <title>`/);
+  assert.match(skill, /before any code, it writes a test for each "done when"[^,]*, runs them to see them fail, and commits only those test files as `tests: #<n> <title>`/);
   assert.match(skill, /`soloagile tests-first <branch> --card <n>`/);
   assert.match(skill, /`tests changed: <why>`/);
   assert.match(skill, /Exit 1: don't merge that branch[^.]*; note[^.]*move the card to Needs your decision[^.]*go on with the next branch/);

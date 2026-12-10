@@ -66,7 +66,7 @@ function gone(archiveMd, id) {
 //   [--note "…"]… [--option "…"]… [--design]
 // `past` is the range from the project's finished cards (guess.js): a work card given no
 // --guess gets its middle and keeps the range (#208).
-export function addCard(boardMd, planMd, { title, milestone, points = null, guess = null, lane = 'next', doneWhen, notes = [], options = [], design = false, today, past = null }) {
+export function addCard(boardMd, planMd, { title, milestone, points = null, guess = null, lane = 'next', doneWhen, notes = [], options = [], stillWorks = [], design = false, today, past = null }) {
   const column = laneOf(lane);
   if (!title?.trim()) refuse('a card needs a title: soloagile card add "<title>" --milestone M3 --points 3');
   if (column === 'Needs your look' || column === 'Done') refuse(`a new card can't start in ${column}; add it to doing, then move it`);
@@ -98,7 +98,9 @@ export function addCard(boardMd, planMd, { title, milestone, points = null, gues
     stage: column === 'Doing' ? 'develop' : design ? 'design' : null,
     date: column === 'Needs your decision' ? { label: 'asked', value: today } : null,
   };
-  const details = [...notes, ...options.map((o, i) => `${String.fromCharCode(97 + i)}) ${o}`), doneWhen?.trim() && `done when: ${doneWhen.trim()}`].filter(Boolean);
+  // still works: behaviour the change must not break (#320); the build adds a test for each.
+  const kept = stillWorks.map((w) => w.trim()).filter(Boolean).map((w) => `still works: ${w}`);
+  const details = [...notes, ...options.map((o, i) => `${String.fromCharCode(97 + i)}) ${o}`), doneWhen?.trim() && `done when: ${doneWhen.trim()}`, ...kept].filter(Boolean);
   const block = [cardLine(card), ...details.map((d) => `  ${d}`)];
   // A new Up next card goes at the end of its milestone's group (#205).
   const spot = column === 'Up next' ? groupSpot(lines, planMd, milestone) : null;
@@ -313,11 +315,11 @@ export function showCard(boardMd, archiveMd, { id }) {
 
 // The command line after "soloagile card": a verb, then words and --flags in any order.
 // Returns { verb, args } with every flag by name; --note and --option may repeat.
-const FLAGS = { '--milestone': 'milestone', '-m': 'milestone', '--points': 'points', '-p': 'points', '--lane': 'lane', '--done-when': 'doneWhen', '--note': 'notes', '--option': 'options', '--from': 'from', '--title': 'title', '--guess': 'guess', '--before': 'before', '--after': 'after', '--mark': 'mark' };
+const FLAGS = { '--milestone': 'milestone', '-m': 'milestone', '--points': 'points', '-p': 'points', '--lane': 'lane', '--done-when': 'doneWhen', '--note': 'notes', '--option': 'options', '--from': 'from', '--title': 'title', '--guess': 'guess', '--before': 'before', '--after': 'after', '--mark': 'mark', '--still-works': 'stillWorks' };
 const SWITCHES = { '--design': 'design', '--first': 'first', '--top': 'top' };
 export function parseCardArgs(argv) {
   const [verb, ...rest] = argv;
-  const args = { words: [], notes: [], options: [] };
+  const args = { words: [], notes: [], options: [], stillWorks: [] };
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i];
     if (SWITCHES[a]) args[SWITCHES[a]] = true;
@@ -344,6 +346,7 @@ export const CARD_USAGE = `soloagile card, run in the project's folder:
       --lane ideas|next|doing|decision   another lane; an idea needs no --done-when
       --guess 40                         a guessed build time in minutes, or "1.5h"
       --note "…"                         a detail line; any number
+      --still-works "…"                  behaviour the change must not break; the build tests each; any number
       --option "…" --option "…"          for --lane decision: its options, lettered for you
       --design                           for --lane decision: a design waiting for a yes
   soloagile card move <number> ideas|next|doing|look|decision|done

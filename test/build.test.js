@@ -593,3 +593,10 @@ test("each Doing card shows 'by HH:MM', and the Doing lane's head when the last 
   assert.match(html, /<span class="lane-hint lane-due" data-due="[^"]+">last by 14:50<\/span>/);
   assert.match(html, /over by/, "the page's script says how far over once past");
 });
+
+test("a card's still works: lines show in its pop-up, labelled like its done when (#320)", () => {
+  const board = withCards(['- #7 Kept · M1 · 3 pts', '  done when: it adds', '  still works: day mode keeps its colours', ''].join('\n'));
+  const { html } = renderPage({ name: 'demo', md: board, builtAt, template });
+  const modal = html.match(/<ul class="modal-body">.*?<\/ul><\/dialog>/)[0];
+  assert.match(modal, /<li><b class="detail-label">still works:<\/b> day mode keeps its colours<\/li>/);
+});

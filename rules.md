@@ -42,7 +42,9 @@ in `pm/`. Follow these rules while you work here.
 - **Design**: 1 or 2 points, say the approach in a line and carry on. 3 or more, make it a
   design card in Needs your decision with options and ask; for anything visual, give each
   option a picture with `soloagile design <n> <letter> <mock-up.html>`.
-- **Develop**: if the build departs from the option the user picked, say so at once.
+- **Develop**: if the build departs from the option the user picked, say so at once. A
+  card's `still works:` lines (`card add --still-works "…"`) name behaviour it must not
+  break: the build adds a test for each, beside the done when's.
 - **Test**: run the checks listed under `## Checks` in `pm/overview.md`, and write a
   `tested:` line saying only what ran; what didn't goes on a `not tested:` line. For
   anything in a browser, run `soloagile shots <url>` and read its pictures; the phone shots are taken
