@@ -619,14 +619,15 @@ async function fadeSteps(reduce) {
           return { opacity: +s.opacity, display: s.display, overlay: s.overlay, backdrop: b.backgroundColor }; };
         const s = getComputedStyle(d);
         const rule = { property: s.transitionProperty, duration: s.transitionDuration, behavior: s.transitionBehavior };
+        // A busy machine runs the 0.2s fade late (#305): the end state is awaited, up to 3s,
+        // instead of read at a fixed moment. The moment just after showModal or close needs no wait.
+        const settle = async (done) => { for (let t = 0; t < 3000 && !done(look()); t += 50) await wait(50); return look(); };
         d.showModal();
         const opening = look();
-        await wait(400);
-        const opened = look();
+        const opened = await settle((v) => v.opacity === 1);
         d.close();
         const closing = look();
-        await wait(400);
-        const closed = look();
+        const closed = await settle((v) => v.display === 'none' && v.overlay === 'none');
         return { rule, opening, opened, closing, closed };
       })()`);
     }
