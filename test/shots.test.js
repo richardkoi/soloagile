@@ -128,7 +128,7 @@ fs.writeFileSync(dir + '/pm/index.html', 'built by the copy: ' + fs.readFileSync
   assert.equal(readFileSync(file, 'utf8'), 'built by the copy: # Board\n', "the copy's code built the main tree's board");
   assert.equal(page.dir, join(file, '..', '..', 'shots'));
   assert.equal(existsSync(join(repo, 'pm', 'index.html')), false, "the main tree's pm/ is unchanged");
-  assert.throws(() => cardPage(repo, 2), /no copy for #2: run soloagile fleet branch 2 first/);
+  assert.throws(() => cardPage(repo, 2), /no copy for #2 at .*card-2/);
 });
 
 // A page with a pop-up to open, a box to fill in and a button that sends what was typed.

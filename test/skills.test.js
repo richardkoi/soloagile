@@ -7,8 +7,8 @@ import { fileURLToPath } from 'node:url';
 const SKILLS = join(dirname(fileURLToPath(import.meta.url)), '..', 'skills');
 const read = (name) => readFileSync(join(SKILLS, name, 'SKILL.md'), 'utf8');
 
-test('the plugin has its ten skills, each named after its folder', () => {
-  assert.deepEqual(readdirSync(SKILLS).sort(), ['away', 'catchup', 'commit', 'fleet', 'init', 'needs', 'order', 'parallel', 'retro', 'save']);
+test('the plugin has its nine skills, each named after its folder', () => {
+  assert.deepEqual(readdirSync(SKILLS).sort(), ['away', 'catchup', 'commit', 'init', 'needs', 'order', 'parallel', 'retro', 'save']);
   for (const name of readdirSync(SKILLS)) {
     const [, front] = read(name).match(/^---\n([\s\S]*?)\n---\n/) ?? [];
     assert.ok(front, `${name} has frontmatter`);
@@ -47,87 +47,8 @@ test('catchup preloads soloagile next, not the whole board (#171)', () => {
   assert.doesNotMatch(text, /!`[^`]*soloagile" board/);
 });
 
-const fleet = () => read('fleet').replace(/\n\s*/g, ' ');
 const step = (text, from, to) => text.slice(text.indexOf(from), text.indexOf(to));
 
-test('the fleet has one Milo round: the fact-check filters it, Tobin fixes once, the tests decide (#301)', () => {
-  const text = fleet();
-  assert.doesNotMatch(text, /--round 2|## Round 2|Two rework rounds/, 'no second Milo round');
-  const step5 = step(text, '**5. Fact-check', '**6.');
-  assert.match(step5, /upheld/);
-  assert.match(step5, /new Tobin[^.]*upheld findings[^.]*once/);
-  assert.match(step5, /no second (Milo|review)/i);
-  assert.match(step5, /step 7's checks decide/);
-});
-
-test('only 3+ point or risky cards are marked fleet, and preflight refuses smaller plain ones (#298)', () => {
-  const text = fleet();
-  assert.doesNotMatch(text, /lighter path/);
-  assert.match(text, /3 points or more/);
-  assert.match(text, /touching keys, tokens/);
-  assert.match(text, /permissions or data/);
-  assert.match(text, /preflight refuses[^.]*smaller[^.]*normal way \(#298\)/);
-});
-
-const AGENTS = join(SKILLS, '..', 'agents');
-test('plan.md, build.md and report.md are checklists of about 20 lines, no prose or pasted output (#300)', () => {
-  const text = fleet();
-  assert.match(text, /build\.md and report\.md/);
-  assert.match(text, /checklist of about 20 lines/);
-  assert.match(text, /what changes, which files/);
-  assert.match(text, /pass\/fail counts/);
-  assert.match(text, /open risks/);
-  assert.match(text, /no prose[^.]*no pasted test output/i);
-  assert.match(step(text, '**2. Plan', '**Several'), /Write plan\.md as a checklist/);
-  assert.match(step(text, '**3. Build', '**3b.'), /build\.md[^.]*checklist/);
-  assert.match(step(text, '**7. Test', '**8.'), /Write report\.md as a checklist/);
-  const tobin = readFileSync(join(AGENTS, 'tobin.md'), 'utf8').replace(/\n\s*/g, ' ');
-  assert.match(tobin, /Write build\.md as a checklist/);
-  assert.match(tobin, /about 20 lines/);
-  assert.match(tobin, /pass\/fail counts/);
-  assert.match(tobin, /no pasted test output/);
-  const cora = readFileSync(join(AGENTS, 'cora.md'), 'utf8').replace(/\n\s*/g, ' ');
-  assert.match(cora, /design\.md[^.]*about 20 lines/);
-});
-
-test('the fleet skill is shorter than before #300 (1945 words)', () => {
-  assert.ok(read('fleet').split(/\s+/).filter(Boolean).length < 1900);
-});
-
-test('Tobin commits as soon as his new tests pass, before the full checks and build.md (#283)', () => {
-  const tobin = readFileSync(join(AGENTS, 'tobin.md'), 'utf8');
-  assert.match(tobin, /Commit on `card-<n>`/);
-  assert.match(tobin, /soon as the new tests pass/);
-  assert.match(tobin, /before the full checks/);
-  assert.ok(tobin.indexOf('as soon as the new tests pass') < tobin.indexOf('Write build.md'));
-  assert.match(read('fleet'), /soon as his new tests pass/);
-  assert.match(read('fleet'), /\(#283\)/);
-});
-
-test('plan.md is a checklist of 20 lines at most, without restating the card (#307)', () => {
-  const plan = step(read('fleet'), '**2. Plan', '**Several');
-  assert.match(plan, /checklist of 20\s+lines at most \(#307\)/);
-  assert.match(plan, /No background/);
-  assert.match(plan, /no restating the card/);
-  assert.match(plan, /no code/);
-  assert.match(plan, /## Files to change/);
-});
-
-test('the fleet skill runs in an inner claude -p session; the outer one starts soloagile fleet run and relays its summary (#299)', () => {
-  const raw = read('fleet');
-  // printenv, not ${…:-…} or $VAR: Claude Code hands those back unrun instead of preloading them
-  assert.match(raw, /!`printenv SOLOAGILE_FLEET_INNER \|\| echo outer`/);
-  const text = fleet();
-  assert.match(text, /Session says `outer`/);
-  assert.match(text, /don't run the steps here/);
-  assert.match(text, /`soloagile fleet run <n>`/);
-  assert.match(text, /`run_in_background: true`/);
-  assert.match(text, /time guess/);
-  assert.match(text, /relay its summary/);
-  assert.match(text, /Only an inner session/);
-  assert.match(text, /Session says `1`/);
-  assert.ok(raw.indexOf('**Outer or inner session**') < raw.indexOf('**1. Preflight'), 'before the steps');
-});
 
 const away = () => read('away').replace(/\n\s*/g, ' ');
 

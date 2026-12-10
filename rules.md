@@ -17,8 +17,8 @@ in `pm/`. Follow these rules while you work here.
 - Send card commands in the same turn as other work, never a turn of their own: each turn
   re-reads the whole conversation. Join them with `&&` beside the next test, build or commit.
 - A card note is one short line, under about 100 characters, with the detail in the commit message.
-- Keep the board live: Doing when a card's own build starts, one at a time, except fleet
-  runs: each run's card sits in Doing while it runs, so several can be there at once; Needs
+- Keep the board live: Doing when a card's own build starts, one at a time, except
+  parallel runs: each helper's card sits in Doing while it builds, so several can be there at once; Needs
   your look once live (deployed, or running where the user uses it); Needs your decision
   when blocked on the user. Only the user's yes moves a card to Done.
 - `soloagile board` prints the board without finished cards; `soloagile finished <n or M3>`
@@ -46,7 +46,7 @@ in `pm/`. Follow these rules while you work here.
   can only be proven in a special set-up, setting that up is its first card. Before
   measuring against a bar, write in the done when exactly what the measure counts. Before
   building a card, check that no earlier card or rule already covers it. Before a card waits
-  on a real run (an away day, a fleet run), check whether a past run's logs already show
+  on a real run (an away day, a parallel run), check whether a past run's logs already show
   it; if it must wait, add it with `--waits-on-run`, which guesses its time from past runs.
 - **Design**: 1 or 2 points, say the approach in a line and carry on. 3 or more, make it a
   design card in Needs your decision with options and ask; for anything visual, give each

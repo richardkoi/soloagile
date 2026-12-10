@@ -364,7 +364,7 @@ export const CARD_USAGE = `soloagile card, run in the project's folder:
       --guess 40                         a guessed build time in minutes, or "1.5h"
       --note "…"                         a detail line; any number
       --still-works "…"                  behaviour the change must not break; the build tests each; any number
-      --waits-on-run                     it waits on a real run (an away day, a fleet run): guessed from past ones
+      --waits-on-run                     it waits on a real run (an away day, a parallel run): guessed from past ones
       --option "…" --option "…"          for --lane decision: its options, lettered for you
       --design                           for --lane decision: a design waiting for a yes
   soloagile card move <number> ideas|next|doing|look|decision|done

@@ -8,11 +8,12 @@
 // held Doing, #306) has no readings, but still gets its row with tokens, counted from
 // buildStart (src/stagecost.js). A card's tokens leave out other cards' fleet runs.
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { parseBoard } from './board.js';
 import { localDate } from './init.js';
 import { buildStart, buildTokens } from './stagecost.js';
 import { formatTokens, projectTokens } from './tokens.js';
+import { readUsage } from './usage.js';
 
 const HEAD = `# What cards cost
 
@@ -116,4 +117,34 @@ export function tokensSince(root, at, now, projectsDir) {
   if (!Number.isFinite(from)) return '–';
   const n = projectTokens(root, from, now.getTime(), projectsDir ? { projectsDir } : {});
   return n == null ? '–' : formatTokens(n);
+}
+
+// A card's start reading (#271), kept when it moves to Doing. TokenSentinel gives each window's used share, so a run's cost is
+// the end reading minus the one at its start. The start is kept in pm/runs/<n>/usage-start.json
+// as { at, pcts, resetAt }, or { at, said } when there were no numbers. A resumed run keeps a
+// start with numbers; a start with none (or one that can't be read) gives way to a later one
+// that has them, and keeps the failed one's time as replaced. resetAt is each window's reset
+// time, from usageResets; resetsSet says usageResets was set, even when no window had a
+// reset value (#274).
+export async function recordUsageStart(repo, id, usage, { now = new Date() } = {}) {
+  const file = join(resolve(repo), 'pm', 'runs', String(id), 'usage-start.json');
+  const u = usage ?? (await readUsage());
+  const numbers = u.pcts && Object.keys(u.pcts).length;
+  let old = null;
+  if (existsSync(file)) {
+    try { old = JSON.parse(readFileSync(file, 'utf8')); } catch {}
+    if (!numbers || (old?.pcts && Object.keys(old.pcts).length)) return false;
+  }
+  let start = { at: now.toISOString(), said: u.said };
+  if (numbers) {
+    start = { at: now.toISOString(), pcts: u.pcts };
+    if (typeof old?.at === 'string') start.replaced = old.at;
+    if (u.resets) start.resetsSet = true;
+    if (u.resets && Object.keys(u.resets).length) {
+      start.resetAt = Object.fromEntries(Object.entries(u.resets).map(([n, min]) => [n, new Date(now.getTime() + min * 60000).toISOString()]));
+    }
+  }
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, `${JSON.stringify(start)}\n`);
+  return true;
 }

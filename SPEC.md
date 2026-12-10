@@ -229,7 +229,7 @@ Claude keeps it current as the work happens; the user reads it on a desktop or a
     stops after the card in hand once any of them reaches `usageStop` (98 unless set).
     `usageResets`, optional, names each window and the dotted path of its minutes until it
     resets, such as `{"week": "windows.seven_day.minutes_to_reset", "5 hours":
-    "windows.five_hour.minutes_to_reset"}`, so a fleet run's cost knows when a window reset
+    "windows.five_hour.minutes_to_reset"}`, so a card's cost knows when a window reset
     during the run. A login, query string or #fragment in `usageUrl` is masked wherever the address is
     shown or saved
   A server should serve only each project's `pm/index.html` and the home page, and
@@ -314,43 +314,20 @@ The six columns, always in this order and always present, even when empty:
   Claude changes the word as the work moves on; with none, the card counts as `develop`.
   Every other lane implies its stage: Ideas and Up next are Plan, Needs your look is
   Feedback. `soloagile build` reports a stage written anywhere else, except on a design card.
-- **A fleet mark, when the fleet habit is on** (the fleet is retired; see below): `fleet` (the crew plans, builds, reviews and
-  tests it) or `look` (the short path for visual work), written before the stage:
-  `- #12 Feed parser · M3 · 5 pts · ~40 min · fleet · develop`. A fleet run costs about
-  4x a normal build, so Claude marks fleet only a card of 3 points or more, or one of any
-  size touching keys, logins, permissions or data; pure visual cards look; the rest build
-  the normal way (#298, replacing #279's lighter path). The user can mark any card:
-  `soloagile card set 12 --mark fleet|look|none`.
-  Before a run, `soloagile fleet preflight 12` refuses a card with no done when, a card
-  under 3 points that isn't risky ("#12 is 2 points and not risky: build it the normal
-  way"; risky means its title or a detail line names a key, token, .env, login, password,
-  permission, secret or data; a look card is never refused for size), or a
-  dirty tree (pm/ aside), writes `pm/runs/12/lock` with the session's pid and start time,
-  clears a lock whose process is gone, and names the stage to start at: the first of
-  plan.md, build.md, review.md, verdicts.md, report.md not yet in `pm/runs/12/`.
-  Two fleet runs go at most at once (#303): with two other cards' locks still held by live
-  processes, preflight refuses a third and names them. Each copy's browser tests take
-  their own ports (the OS picks them), so two copies can run `node --test` side by side.
-  `soloagile fleet unlock 12` ends the run's lock.
-  `soloagile fleet branch 12` makes the builder's copy on branch `card-12`. A copy lacks
-  what git doesn't keep, so `"fleetLinks"` in `pm/settings.json` names those paths, such as
-  `["data/game", "web/node_modules"]`: each is linked from the main tree, whole when the copy
-  lacks it, or entry by entry into a folder git keeps. A card that writes into a link writes
-  into the main tree's.
-  Docker can't follow those links, so when the copy's Compose file mounts a fleetLinks path,
-  `fleet branch` also writes a `docker-compose.override.yml` (git doesn't keep it) mounting the
-  main tree's real folder at the same target. A copy with its own override is left alone and said.
-  `soloagile fleet clash 12 13 …` lists the files each card names (under its plan.md's
-  `## Files` heading, or on its `helper: owns` note) and exits 1 when two share one: those
-  run one after the other, not side by side (#278).
+- **A mark from the retired fleet**: an old board may carry `fleet` or `look` before the
+  stage (`- #12 Feed parser · M3 · 5 pts · fleet · develop`). It still parses, nothing acts
+  on it, and `soloagile card set 12 --mark none` takes it off (#349).
+  `soloagile fleet clash 12 13 …` lists the files each card names (on its `helper: owns`
+  note, or under an old run's plan.md `## Files` heading) and exits 1 when two share one:
+  those run one after the other, not side by side (#278).
 - **What each card cost (#280).** `soloagile card move <n> doing` records the usage reading
-  (`pm/runs/<n>/usage-start.json`, as fleet preflight does), and `card move <n> look` takes
-  the end reading and writes the card's row in `pm/runs/costs.md`: its points, fleet or
-  normal (a fleet card has a plan.md in its run), and its share of the week and the 5 hours.
-  A table by size sets the fleet's runs beside normal builds of the same points. With no
+  (`pm/runs/<n>/usage-start.json`), and `card move <n> look` takes
+  the end reading and writes the card's row in `pm/runs/costs.md`: its points, how it was
+  built (old fleet runs, with a plan.md in their run, keep their `fleet` rows), and its share
+  of the week and the 5 hours, with a table by size. With no
   usage address, or a window that reset, nothing is written.
-  The fleet guard (`hooks/fleet-guard.js`, a PreToolUse hook) refuses a fleet helper, any
-  agent whose type starts `soloagile:`, a token, the environment, a key, a login or a .env
+  The guard (`hooks/fleet-guard.js`, a PreToolUse hook) refuses a helper (an agent whose
+  type starts `soloagile:`, such as Milo, or one working in a `.claude/worktrees` copy) a token, the environment, a key, a login or a .env
   file. Every other session, the user's own included, is left alone.
 - **IDs are never reused.** `<!-- next-id: N -->` holds the next free ID.
 - **Claude changes the board with `soloagile card`**, not by editing the file. The command
@@ -464,11 +441,6 @@ The six columns, always in this order and always present, even when empty:
   - Needs your look: `live <date>`, or `from <date>` when the user can't do the look before
     that day (a real event, a delivery). Until the day comes, the card is marked Later,
     sits last in Waiting on you, and isn't counted as waiting anywhere.
-    A fleet card in Needs your look is on a waiting branch instead: built, tested and
-    committed on branch `card-<n>`, unmerged and unpushed, so it isn't live. The look is
-    of that branch, from its `report: pm/runs/<n>/report.md` line. The user's yes merges
-    it (`soloagile fleet merge <n>`), then releases or deploys it as any card, and only
-    then does it go to Done. What to fix goes back to the crew on the same branch.
   - Needs your decision: `asked <date>`
 
 ```markdown
@@ -725,9 +697,10 @@ The whole flow, for the user, is the home page's Session flow tab (`template/flo
   point cards, Opus for 3+ point or risky ones (#316). The guard (`hooks/fleet-guard.js`)
   refuses any helper working in a `.claude/worktrees` copy tokens, keys and .env, as it does
   fleet agents (#312).
-- **The fleet is retired.** Parallel helpers build everything since 2026-11-19. Its code
-  stays behind the `fleet` habit, off by default, until card #349 removes all but scan,
-  review and clash.
+- **The fleet is gone (#349).** Parallel helpers build everything since 2026-11-19. What
+  they use of it is in `src/review.js`: `soloagile fleet scan`, `review`, `milo` and
+  `clash`. Its skill, Tobin, Cora, Rufus and its habit are removed; old run pages under
+  `pm/runs/` still show on the page.
 - **Checks before Claude finishes (#313).** With the `check-on-stop` habit on (off by
   default), a Stop hook runs the commands under `## Checks` when a turn ends with
   uncommitted changes outside `pm/`. A failure goes back to Claude with its last 40 lines;
@@ -771,6 +744,7 @@ soloagile/
   hooks/fleet-guard.js    the guard: helpers and fleet agents are refused tokens, keys and .env
   hooks/trim-tests.js     cuts a plain test command's output to its last 100 lines
   digest.md               the 10-line rule digest the session start gives
+  src/review.js           a helper branch's checks before it merges: scan, review pack, Milo, clash, run pages (tested)
   src/lock.js             soloagile lock and unlock: machine-wide turns on shared things (tested)
   src/away.js             pm/away.json and the page's away strip (tested)
   src/stopcheck.js        the Stop hook's checks, with the check-on-stop habit (tested)

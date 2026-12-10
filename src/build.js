@@ -7,7 +7,7 @@ import { readAway } from './away.js';
 import { iconSheet } from './icons.js';
 import { readPictures } from './design.js';
 import { readCardPages } from './pictures.js';
-import { writeRunPages } from './fleet.js';
+import { writeRunPages } from './review.js';
 import { habitStates } from './habits.js';
 import { recordMoves } from './history.js';
 import { block, renderPage } from './page.js';
@@ -58,7 +58,7 @@ export function buildProject(repoPath, builtAt = new Date()) {
   md.history = existsSync(history) ? readFileSync(history, 'utf8') : '';
   md.finished = readArchive(repo);
   const out = join(dir, 'index.html');
-  // Each fleet run's page (#241), keyed "run-<n>" beside the picture pages.
+  // Each run's page (#241), keyed "run-<n>" beside the picture pages.
   const runs = Object.fromEntries(writeRunPages(dir, block).map((id) => [`run-${id}`, true]));
   const page = renderPage({ name, md, builtAt, template, pictures: { ...readPictures(dir), ...cardPages(dir), ...runs }, stampUrl: stampOf(out).url, habits: habitStates(repo), away: readAway(repo) });
   writeWhole(out, page.html);

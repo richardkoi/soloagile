@@ -47,12 +47,6 @@ Doing, build it, run the project's checks, write its `tested:` line and a `to lo
 commit it, and move it to Needs your look. The move prints what's left of the run ("What's
 left: 3 in Up next · likely …"): say that line, then go on to the next card. A card
 command that says a card has run past its range prints it too: say it then as well.
-- A card marked `fleet`, with the `fleet` habit on, isn't built directly: run the fleet
-  skill on it (`/soloagile:fleet <n>`). It ends on its own branch `card-<n>`, unmerged, in
-  Needs your look, and waits for the user's yes in the next needs round; then go on to
-  the next card. A helper can't start helpers of its own, so when cards are built in
-  parallel lanes, never give a fleet card to a helper: run it yourself while the helpers
-  build the other lanes as today. With the habit off, build it like any other card.
 - A card with a `needs: <name>` line uses something projects share, such as Godot, the
   graphics card or the laptop. Run `soloagile lock <name> --card <n>` before its first edit.
   When it exits 2, another project holds it: leave the card in Up next, build the next card,

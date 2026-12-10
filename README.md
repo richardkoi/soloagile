@@ -78,8 +78,8 @@ Each one is also a command, such as `/soloagile:catchup`.
 - **Cards say what must keep working**, with `card add --still-works "…"`, and the build
   tests it.
 
-The build fleet (a crew of helpers per card) is retired: parallel helpers do the job,
-with its checks. Its habit stays off.
+The build fleet (a crew of helpers per card) is retired and its code gone: parallel helpers do the job, with
+the checks they kept from it (`soloagile fleet scan`, `review`, `milo` and `clash`).
 
 ## How the work goes
 
@@ -125,8 +125,8 @@ computer. Without one, everything else still works.
 `soloagile shots <url>` takes them. It can click, type and press a key first (`--click`,
 `--type`, `--press`), take the whole page (`--full`), and wait for a slow page, such as a
 map that draws after its data arrives (`--wait "<words or selector>"`). `soloagile shots
---card <n>` shoots a fleet card's page before it is merged: it builds the page from that
-card's own copy of the code first.
+--card <n>` shoots a card's page before it is merged: it builds the page from that
+card's own copy of the code (`.claude/worktrees/card-<n>`) first.
 
 ## Release notes
 

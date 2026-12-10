@@ -101,7 +101,7 @@ export function parseShotArgs(args) {
 // pictures go unless a folder is given.
 export function cardPage(repo, n, { hash = '' } = {}) {
   const copy = join(repo, '.claude', 'worktrees', `card-${n}`);
-  if (!existsSync(copy)) throw new Error(`no copy for #${n}: run soloagile fleet branch ${n} first`);
+  if (!existsSync(copy)) throw new Error(`no copy for #${n} at ${copy}`);
   const out = mkdtempSync(join(tmpdir(), `soloagile-card-${n}-`));
   cpSync(join(repo, 'pm'), join(out, 'pm'), { recursive: true });
   const built = spawnSync(process.execPath, [join(copy, 'bin', 'soloagile'), 'build', out], { cwd: repo, encoding: 'utf8' });
