@@ -71,4 +71,6 @@ takes the run off the page, then the save skill
 
 Finish with what the user will want first when they are back: how many cards are waiting
 for their look, each in one line with its `to look:` line; what was skipped and why; and
-the page's link, from the Page line above.
+the page's link, from the Page line above. End on this line, on its own: "Saved. Type /clear
+now; there is no need to save again." The save skill has already left the handoff, and
+/clear starts the next session from it on a clean slate.

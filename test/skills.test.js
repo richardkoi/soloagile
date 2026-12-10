@@ -128,3 +128,9 @@ test('away weighs Up next against the time away and offers Ideas to move up when
   assert.match(ask, /`soloagile card move <n> next`/);
   assert.match(step(away(), '**2.', '**3.'), /against the time away/);
 });
+
+test('away ends on "saved, type /clear now", not another save (#331)', () => {
+  const end = away().slice(away().indexOf('**4. Stop'));
+  assert.match(end, /End on this line, on its own: "Saved\. Type \/clear now; there is no need to save again\."/);
+  assert.ok(end.indexOf('/soloagile:save') < end.indexOf('Type /clear'), 'after the save');
+});
