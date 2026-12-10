@@ -74,3 +74,12 @@ test('each project keeps its checks under ## Checks in pm/overview.md; the rules
 test('the retro skill reads a card\'s commits with soloagile card <number> (#172)', () => {
   assert.match(readFileSync(join(ROOT, 'skills/retro/SKILL.md'), 'utf8'), /`soloagile card <number>`/);
 });
+
+test('the plugin has a square PNG icon of 512 to 2048 px, under 2 MB (#315)', () => {
+  const png = readFileSync(new URL('../.claude-plugin/icon.png', import.meta.url));
+  assert.equal(png.toString('latin1', 1, 4), 'PNG');
+  const [w, h] = [png.readUInt32BE(16), png.readUInt32BE(20)];
+  assert.equal(w, h, 'square');
+  assert.ok(w >= 512 && w <= 2048, `${w} px`);
+  assert.ok(png.length < 2 * 1024 * 1024);
+});
