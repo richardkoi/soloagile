@@ -45,7 +45,11 @@ in `pm/`. Follow these rules while you work here.
 - **Design**: 1 or 2 points, say the approach in a line and carry on. 3 or more, make it a
   design card in Needs your decision with options and ask; for anything visual, give each
   option a picture with `soloagile design <n> <letter> <mock-up.html>`.
-- **Develop**: if the build departs from the option the user picked, say so at once. A
+- **Develop**: if the build departs from the option the user picked, say so at once.
+  Two strikes: after two failed fixes of the same problem, stop, note the lesson on the
+  card, and suggest `/clear` with a rewritten prompt that carries the lesson. In an away
+  run, park the card in Needs your decision with that note and go on to the next, as away
+  does. A
   card's `still works:` lines (`card add --still-works "…"`) name behaviour it must not
   break: the build adds a test for each, beside the done when's.
 - **Test**: run the checks listed under `## Checks` in `pm/overview.md`, and write a

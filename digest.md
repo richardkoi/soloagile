@@ -7,6 +7,7 @@ This project's page (board, plan, reports, releases, docs, links) is kept in `pm
 - A fact from docs or research in a card or plan is tagged `[verify]`; the build checks each before writing code and notes the result on the card.
 - Design: 1 or 2 points, say the approach in a line and carry on; 3 or more, ask with options, a picture of each for anything visual.
 - Test: run the checks under `## Checks` in `pm/overview.md`. A `tested:` line says only what ran, `not tested:` what didn't. Browser work gets `soloagile shots`, phone shots before Needs your look.
+- Two strikes: after two failed fixes of the same problem, stop, note the lesson on the card and suggest `/clear` with a rewritten prompt; in an away run, park the card in Needs your decision and go on.
 - Release: commit without being asked, before Needs your look; deploy where there's a server; write the release note.
 - Questions are multiple choice with an open option; one that can wait becomes a Needs your decision card; answers go in `pm/decisions.md`.
 - Card notes are one short line. Every address you create goes in `pm/links.md`, never as `file://`.
