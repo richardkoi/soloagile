@@ -14,8 +14,8 @@ State:
 
 Do this in order, and stop at the first thing that fails:
 
-1. **Read the actual diff.** Not the file list — the diff. Flag anything that
-   doesn't belong in this commit: debug prints, commented-out code, secrets, a
+1. **Read the diff**, not just the file list. Flag anything that doesn't belong in
+   this commit: debug prints, commented-out code, secrets, a
    stray refactor. Say what you found before proceeding.
 2. **Run the project's checks.** The ones listed under `## Checks` in `pm/overview.md`
    come first. With none listed, find them yourself — `pytest`, `npm test`,

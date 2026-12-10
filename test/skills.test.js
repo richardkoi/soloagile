@@ -164,3 +164,30 @@ test('when Up next runs dry, away readies the next planning session as notes, bu
   assert.match(dry, /stop at its stop/);
   assert.match(step(away(), '**4. Stop', 'Finish with'), /the planning notes are done/);
 });
+
+// #317: what away must keep through any rewrite of the skills.
+test('away still asks every question first, builds Up next unattended, parks what needs the user, stops at the usage stop and saves (#317)', () => {
+  const text = away();
+  const ask = step(text, '**1. Ask', '**2.');
+  assert.match(ask, /Ask everything now, while the user is still here/);
+  assert.match(ask, /before any building/);
+  for (const kind of ['every Needs your decision card', 'every Needs your look card', 'the design of every Up next card of 3 points or more']) assert.match(ask, new RegExp(kind));
+  assert.match(step(text, '**2.', '**3.'), /Then work without asking anything more/);
+  const build = step(text, '**3. Build', '**When Up next runs dry**');
+  assert.match(build, /Build Up next in order\*\*, one card at a time/);
+  assert.match(build, /Skip a card that needs the user[^.]*\. It waits in Needs your decision/);
+  assert.match(build, /fails its checks twice, or turns out bigger than its points[^.]*move it to Needs your decision, and go on to the next/);
+  assert.match(build, /Between cards, run `soloagile usage`[^.]*\. It prints[^.]*\. It exits 3 when the week or the 5 hours\s+has reached its stop/);
+  const stop = step(text, '**4. Stop', 'Finish with');
+  assert.match(stop, /when `soloagile usage` says stop/);
+  assert.match(stop, /Finish the card in hand first/);
+  assert.match(stop, /the save skill \(`\/soloagile:save`\)/);
+});
+
+test('no skill or rule leans on boosters: no ALL-CAPS MUST, NEVER, ALWAYS, IMPORTANT or CRITICAL (#317)', () => {
+  const rules = readFileSync(join(SKILLS, '..', 'rules.md'), 'utf8');
+  for (const [name, text] of [['rules.md', rules], ...readdirSync(SKILLS).map((s) => [s, read(s)])]) {
+    assert.doesNotMatch(text, /\b(MUST|NEVER|ALWAYS|IMPORTANT|CRITICAL)\b/, name);
+    assert.doesNotMatch(text, /\*\*(Always|Never|Must)\b/, `${name}: a bold always/never/must`);
+  }
+});

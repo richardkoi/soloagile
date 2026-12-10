@@ -61,7 +61,7 @@ Rules:
 - Absolute dates, never "yesterday" or "last session".
 - Without a board: if `QUESTIONS.md` exists or you have unanswered questions, append
   them there with today's date rather than burying them in the handoff.
-- **Always commit and push the handoff files themselves** — `NEXT_SESSION.md`,
+- Commit and push the handoff files themselves: `NEXT_SESSION.md`,
   `QUESTIONS.md`, the `pm/*.md` files (`pm/finished-cards.md` among them), and any session-history file you moved content
   into. Left dirty, they hide what the next session should trust, and a careful deploy
   refuses a dirty tree.
