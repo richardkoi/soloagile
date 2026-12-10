@@ -314,7 +314,7 @@ The six columns, always in this order and always present, even when empty:
   Claude changes the word as the work moves on; with none, the card counts as `develop`.
   Every other lane implies its stage: Ideas and Up next are Plan, Needs your look is
   Feedback. `soloagile build` reports a stage written anywhere else, except on a design card.
-- **A fleet mark, when the fleet habit is on:** `fleet` (the crew plans, builds, reviews and
+- **A fleet mark, when the fleet habit is on** (the fleet is retired; see below): `fleet` (the crew plans, builds, reviews and
   tests it) or `look` (the short path for visual work), written before the stage:
   `- #12 Feed parser · M3 · 5 pts · ~40 min · fleet · develop`. A fleet run costs about
   4x a normal build, so Claude marks fleet only a card of 3 points or more, or one of any
@@ -685,7 +685,7 @@ stay as they are; the stage says how far round a card is.
 | Claude creates anything with an address (site, port, artifact, doc, repo) | It goes in `links.md` straight away |
 | Any `pm/*.md` file is edited | A hook rebuilds `pm/index.html`. Open pages refresh themselves within a few seconds, once any open card is closed |
 | A session starts after a plugin update | Its project's page, built by the older version, is rebuilt, and so is every other project's old page on the home page, so all of them show the new look without a card moving |
-| A session starts in a project with `pm/` | Claude gets `rules.md`, the waiting and Doing cards, Up next, the build times and the habits, kept under 9,500 characters: Claude Code cuts a hook's text over 10,000 down to a short preview. Up next is cut from the bottom first, with a line saying how many more, then the build times lose their example cards |
+| A session starts in a project with `pm/` | Claude gets the 10-line rule digest (`digest.md`), the waiting and Doing cards, the top 5 of Up next and the habits on in one line, about 4 KB; `soloagile rules` prints the full rules (#318) |
 | A card changes lane, stage, points, milestone or title | The same rebuild adds a line to `history.md`, with the time |
 | `/soloagile:catchup` | Reads the board without its finished cards: the two "Needs your…" columns first, then Up next |
 | `/soloagile:save` | Tidies the board against the git log, runs `soloagile archive`, which also takes Done cards past their 48 hours off the board, and keeps NEXT_SESSION.md short |
@@ -699,13 +699,82 @@ stay as they are; the stage says how far round a card is.
 
 The whole flow, for the user, is the home page's Session flow tab (`template/flow.md`).
 
+## Away runs, parallel helpers and guard rails (1.35.0)
+
+- **Away weighs its work against the time away (#328).** Its plan line compares
+  `soloagile guess --batch` with how long the user will be away; under half, its first
+  question round offers Ideas cards that have a done when to move into Up next.
+- **A live away run shows on the page (#330).** `soloagile away start` writes `pm/away.json`;
+  the page shows a strip under the title, `Away · #318 in hand · 4 done · likely 15:40`,
+  updated at each card move, and the save removes it.
+- **When Up next runs dry (#329)**, away uses what usage is left to ready the next planning
+  session: options (with pictures for visual work) on waiting 3+ point cards with no chosen
+  approach, and `draft done when:` lines on Ideas. It builds no unapproved card.
+- **Away ends on `Saved. Type /clear now.` (#331)**, not another save.
+- **Projects take turns on shared things (#332).** `soloagile lock <name> --card <n>` takes a
+  machine-wide lock (a file in `~/.local/state/soloagile/locks`, naming the project, the card
+  and the session's process); `soloagile unlock <name>` frees it. A second taker is refused
+  (exit 2), and an away run builds another card meanwhile. A card that needs one says so in
+  a `needs: godot` line. A lock whose process is gone is stale and cleared by the next taker.
+- **Parallel helpers keep the fleet's checks (M46).** Each helper commits its failing tests
+  first as `tests: #<n> …`, and `soloagile tests-first <branch>` refuses a branch whose test
+  files changed after that commit unless the card has a `tests changed:` line (#309). Each
+  branch gets `soloagile fleet scan` before it merges, hits going on the card (#310); a 3+
+  point or risky card's branch gets one blind Milo review, each finding checked once (#311).
+  A helper adds no new package unless its card names it (#314), and runs on Sonnet for 1-2
+  point cards, Opus for 3+ point or risky ones (#316). The guard (`hooks/fleet-guard.js`)
+  refuses any helper working in a `.claude/worktrees` copy tokens, keys and .env, as it does
+  fleet agents (#312).
+- **The fleet is retired.** Parallel helpers build everything since 2026-11-19. Its code
+  stays behind the `fleet` habit, off by default, until card #349 removes all but scan,
+  review and clash.
+- **Checks before Claude finishes (#313).** With the `check-on-stop` habit on (off by
+  default), a Stop hook runs the commands under `## Checks` when a turn ends with
+  uncommitted changes outside `pm/`. A failure goes back to Claude with its last 40 lines;
+  after the third in a row Claude stops and reports. It never runs during an away run, once
+  `soloagile usage` says stop, or while background work runs.
+- **Long test output is cut to its last 100 lines (#323)**, in every project: a PreToolUse
+  hook (`hooks/trim-tests.js`) rewrites a plain test command (`node --test`, `pytest`,
+  `npm test`, `make test` and their kin, with no pipe, redirect or `&&`) to keep its last 100
+  lines, its exit code kept. A test chained to a commit is never touched.
+- **New projects get secret deny rules (#324).** `/soloagile:init` merges into
+  `.claude/settings.json` a deny on reading `.env`, `.env.*`, `secrets/**`, `*.pem`, `*.key`
+  and SSH keys, leaving existing rules alone.
+- **A short session start (#318).** The session-start hook gives a 10-line digest of the
+  rules (`digest.md`), the waiting cards, the top 5 of Up next and the habits on in one line:
+  about 4 KB. `soloagile rules` prints the full rules when they are needed. The digest's
+  compact instructions tell a compaction to keep the card in hand, failing test names and
+  decisions made (#319).
+- **Cards name what must keep working (#320).** `card add --still-works "…"` adds a line the
+  pop-up shows; the build, and each parallel helper, adds a test for it.
+- **Facts from docs get `[verify]` (#321)**, checked in the repo before the build, the result
+  noted on the card.
+- **Two strikes (#322).** After two failed fixes of the same problem Claude stops, notes the
+  lesson on the card and suggests `/clear` with a rewritten prompt; an away run parks the
+  card in Needs your decision and goes on.
+- **A clean-up card every few milestones (#325):** the retro offers a refactor-only card when
+  none ran in the last three milestones. **Tidy-up commits apart (#326):** moves, renames and
+  reformatting commit apart from behaviour changes.
+- **Releases (#315).** `tools/release.sh` runs `tools/validate.sh`, which passes
+  `claude plugin validate .` with only the known `bin/` warning (claude.ai refuses files in
+  `bin/`; Claude Code loads them, and the `soloagile` command stays there). Any other warning
+  or error stops the release.
+
 ## What is in this repo
 
 ```
 soloagile/
   .claude-plugin/         plugin.json and marketplace.json: what makes this repo a plugin and its own store
   bin/soloagile           `soloagile build [repo]`, `init`, `home`, `card`, `archive`, `board`, `finished`, `set`, `pictures`, `retake`, `cleanup`, `backup`, `rule`, `usage`, `sizes`, `link`, `shots <url>`, `design` and the hooks. On Claude's PATH while the plugin is on
-  hooks/hooks.json        the three hooks: rebuild after an edit, session start, session end
+  hooks/hooks.json        the hooks: the guard and test trim before a tool, rebuild after an edit, session start and end, the Stop check
+  hooks/fleet-guard.js    the guard: helpers and fleet agents are refused tokens, keys and .env
+  hooks/trim-tests.js     cuts a plain test command's output to its last 100 lines
+  digest.md               the 10-line rule digest the session start gives
+  src/lock.js             soloagile lock and unlock: machine-wide turns on shared things (tested)
+  src/away.js             pm/away.json and the page's away strip (tested)
+  src/stopcheck.js        the Stop hook's checks, with the check-on-stop habit (tested)
+  src/testsfirst.js       soloagile tests-first: a helper's tests came before its code (tested)
+  tools/release.sh        the only way to release; tools/validate.sh is its plugin check
   rules.md                the short rules the session-start hook gives Claude in a project with pm/
   skills/                 the nine skills: init, catchup, commit, needs, order, retro, save, away and parallel, typed `/soloagile:<name>`
   src/habits.js           habits: switches for ways of working, the Settings tab, soloagile set (tested)

@@ -54,14 +54,32 @@ to Light or Dark instead.
 | "commit" | Claude reads the changes, runs the checks, then commits and pushes |
 | "done for today" | Claude tidies the board and writes a note for next time |
 | "retro" | At a milestone's end: what worked, what to change, what's next |
-| "I'm off to bed" | Claude asks every waiting question now, then builds Up next while you're away, and saves |
-| "build these in parallel" | Helpers build independent cards at once, each in its own copy of the code, then Claude merges them |
+| "I'm off to bed" | Claude asks every waiting question now, weighs Up next against your time away (offering Ideas to move up when there's little), builds while you're away, and saves. The page shows the run live: `Away · #318 in hand · 4 done · likely 15:40`. When Up next runs dry, it readies your next planning session instead. It ends on "Saved. Type /clear now." |
+| "build these in parallel" | Helpers build independent cards at once, each in its own copy of the code, then Claude merges them. Each helper commits failing tests first, adds no new package its card doesn't name, and is refused keys, tokens and .env; each branch gets a security scan, and a big or risky one a blind review, before it merges |
 | "what order should we build these in?" | Claude suggests an order for the milestones and Up next with a reason each, asks you questions to tweak it, then applies it. "Put #12 first" just moves that card |
-| "run the fleet on #12" | A crew of helpers designs, builds and reviews one card on its own branch, and leaves it for your yes. Only cards of 3 points or more, or ones touching keys, tokens, logins, permissions or data, take the fleet: preflight sends smaller plain cards to a normal build. Said in your own session, the run goes into a session of its own (`soloagile fleet run <n>`, `claude -p` in auto permission mode), so your conversation stays small and you get back a summary of 20 lines; its full log is in `pm/runs/<n>/session.log`. The blind reviewer reviews once, in a run of his own (`soloagile fleet milo`), with no tools and none of your settings; his upheld findings are fixed once and the tests decide the rest. The plan (20 lines at most), build notes and report are short checklists. Two fleet runs go at once at most. `soloagile fleet cost <n>` splits a run's tokens and minutes between the main session, Tobin, Milo, Cora and Rufus; a card built normally while a fleet run goes gets its own row in `pm/runs/costs.md`, and its turns leave the fleet card's count. Tobin commits as soon as his new tests pass, so a turn cap can't lose the work. Setting `"subagentPromptCacheTtl": "1h"` in `~/.claude/settings.json` keeps helpers' cache alive through waits longer than 5 minutes. Cards run side by side only when their plans name different files (`soloagile fleet clash`). Each run's report says what it cost of your week and 5 hours. Every card, fleet or not, gets its cost in `pm/runs/costs.md`, with fleet runs beside normal builds of the same size: its share of the week and 5 hours, and its exact tokens, counted from the project's own Claude Code logs. A helper that runs out of turns while its tests still run is waited for, not given up on. Files git doesn't keep, such as fetched data or node_modules, can be linked into each copy: list them as `"fleetLinks"` in `pm/settings.json`. A copy's Docker containers get those folders too, through a Compose override made for the copy. Off until you switch on the fleet habit (`soloagile set fleet on`); see [the crew](docs/fleet-crew.md) |
 
 Each habit, away mode among them, can be switched off on the page's Settings tab.
 
 Each one is also a command, such as `/soloagile:catchup`.
+
+## Guard rails
+
+- **Checks before Claude finishes.** With the `check-on-stop` habit on (`soloagile set
+  check-on-stop on`), a turn that leaves uncommitted changes runs the project's checks first,
+  and a failure goes back to Claude, three tries at most.
+- **Short test output.** A plain test command's output is cut to its last 100 lines in every
+  project, its exit code kept.
+- **Secrets stay unread.** `/soloagile:init` gives a project deny rules for `.env`,
+  `secrets/` and key files, merged into any settings it has.
+- **Turns on shared things.** `soloagile lock godot --card 12` stops two projects using
+  Godot, the graphics card or a laptop at once; `soloagile unlock godot` frees it.
+- **A small session start.** Each session gets a 10-line digest of the rules, about 4 KB;
+  `soloagile rules` prints them in full.
+- **Cards say what must keep working**, with `card add --still-works "…"`, and the build
+  tests it.
+
+The build fleet (a crew of helpers per card) is retired: parallel helpers do the job,
+with its checks. Its habit stays off.
 
 ## How the work goes
 
@@ -95,7 +113,8 @@ approved, cards in each lane over time, and how long cards of each size took.
   [`herdr/`](herdr) show the board in a window on F3 and alert you when a card waits on
   you. `soloagile herdr` installs them and keeps them up to date. Other tools can read the board too, with `soloagile board --json`.
 
-The format of every file, and each rule Claude follows, is in [SPEC.md](SPEC.md).
+The format of every file, and each rule Claude follows, is in [SPEC.md](SPEC.md). Installing,
+updating and releasing are in [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## Screenshots
 

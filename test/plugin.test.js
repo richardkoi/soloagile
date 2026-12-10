@@ -83,3 +83,20 @@ test('the plugin has a square PNG icon of 512 to 2048 px, under 2 MB (#315)', ()
   assert.ok(w >= 512 && w <= 2048, `${w} px`);
   assert.ok(png.length < 2 * 1024 * 1024);
 });
+
+test('README and SPEC describe M46 to M48, the fleet is marked retired, and DEPLOYMENT.md says how to install and update (#334)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { dirname, join } = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+  const read = (f) => readFileSync(join(root, f), 'utf8');
+  for (const f of ['README.md', 'SPEC.md']) {
+    const t = read(f);
+    for (const k of ['soloagile lock', 'time away', 'tests first|tests-first|failing tests first', 'check-on-stop', 'last 100 lines', 'deny rules', 'soloagile rules', 'retired'])
+      assert.match(t, new RegExp(k), `${f} names ${k}`);
+  }
+  const dep = read('DEPLOYMENT.md');
+  assert.match(dep, /\/plugin install soloagile@soloagile/);
+  assert.match(dep, /claude plugin update soloagile@soloagile/);
+  assert.match(dep, /tools\/release\.sh/);
+});
