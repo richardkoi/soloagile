@@ -466,7 +466,7 @@ if (cmd === 'fleet') {
     }
   }
   if (!['run', 'preflight', 'unlock', 'branch', 'update', 'review', 'milo', 'scan', 'cost', 'merge', 'sendback', 'drop'].includes(verb) || !Number.isInteger(id) || id < 1) {
-    console.error('usage: soloagile fleet run|preflight|branch|update|review|milo|scan|cost|unlock|merge|sendback|drop <card>   (run <card> [--root <project>] [--permission-mode <mode>], milo <card> [--round <r>], cost <card> [--root <project>], scan <card> [--base <branch>], branch <card> [--from <card>], clash <card> <card>…)');
+    console.error('usage: soloagile fleet run|preflight|branch|update|review|milo|scan|cost|unlock|merge|sendback|drop <card>   (run <card> [--root <project>] [--permission-mode <mode>], milo <card> [--round <r>], cost <card> [--root <project>], scan <card> [--base <branch>] [--branch <branch>], branch <card> [--from <card>], clash <card> <card>…)');
     process.exit(2);
   }
   // soloagile fleet run <n>: the card's fleet in its own claude -p session, and only a short
@@ -538,9 +538,16 @@ if (cmd === 'fleet') {
         process.exit(2);
       }
       const base = at >= 0 ? rest[at + 1] : cardBase(process.cwd(), id);
+      // --branch <name>: a parallel helper's branch, which isn't card-<n> (#310).
+      const bAt = rest.indexOf('--branch');
+      if (bAt >= 0 && (!rest[bAt + 1] || rest[bAt + 1].startsWith('--'))) {
+        console.error('usage: soloagile fleet scan <card> [--base <branch>] [--branch <branch>]   (--branch needs a branch)');
+        process.exit(2);
+      }
+      const branch = bAt >= 0 ? rest[bAt + 1] : undefined;
       // The whole of each changed file as context, so comments and fences are followed, or
       // the 3-line diff when that fails, said in the first line (#269).
-      const { hits, narrow } = scanCard(process.cwd(), id, base);
+      const { hits, narrow } = scanCard(process.cwd(), id, base, { branch });
       await say(scanText(id, hits, base, { narrow }));
       process.exit(hits.length ? 1 : 0);
     } else if (verb === 'update') {

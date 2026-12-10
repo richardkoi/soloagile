@@ -489,11 +489,12 @@ export function cardBase(repo, id) {
 // gives each changed file whole as context (the scan's view, so a fence, comment or shebang
 // far from the change is known); otherwise git's usual 3 lines.
 // maxBuffer is there for the tests: a small one makes the whole-file diff overflow.
-export function cardDiff(repo, id, base = cardBase(repo, id), { context, maxBuffer = 64 * 1024 * 1024 } = {}) {
+// branch: a parallel helper's branch, which isn't named card-<n> (#310).
+export function cardDiff(repo, id, base = cardBase(repo, id), { context, maxBuffer = 64 * 1024 * 1024, branch = `card-${id}` } = {}) {
   const wide = context === 'all' ? ['-U1000000'] : [];
-  const r = spawnSync('git', ['diff', ...wide, `${base}...card-${id}`], { cwd: resolve(repo), encoding: 'utf8', maxBuffer });
+  const r = spawnSync('git', ['diff', ...wide, `${base}...${branch}`], { cwd: resolve(repo), encoding: 'utf8', maxBuffer });
   // An overflow can come back with status 0 and the output cut short, so error is checked too.
-  if (r.error || r.status !== 0) throw new Error(`git diff ${base}...card-${id}: ${r.error?.message ?? r.stderr.trim()}`);
+  if (r.error || r.status !== 0) throw new Error(`git diff ${base}...${branch}: ${r.error?.message ?? r.stderr.trim()}`);
   return r.stdout;
 }
 
@@ -689,11 +690,11 @@ export function reviewPack(repo, id, base = cardBase(repo, id)) {
 
 // The CLI scan (#269): the whole-file diff, or, when that fails (too big for maxBuffer),
 // git's plain 3-line diff, with narrow: true so the scan's first line says so.
-export function scanCard(repo, id, base = cardBase(repo, id), { maxBuffer } = {}) {
+export function scanCard(repo, id, base = cardBase(repo, id), { maxBuffer, branch } = {}) {
   try {
-    return { hits: scanDiff(cardDiff(repo, id, base, { context: 'all', maxBuffer })), narrow: false };
+    return { hits: scanDiff(cardDiff(repo, id, base, { context: 'all', maxBuffer, branch })), narrow: false };
   } catch {
-    return { hits: scanDiff(cardDiff(repo, id, base)), narrow: true };
+    return { hits: scanDiff(cardDiff(repo, id, base, { branch })), narrow: true };
   }
 }
 

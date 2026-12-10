@@ -2,7 +2,7 @@
 name: parallel
 description: Build several cards at once — pick Up next cards that touch different files, give each its own helper working in its own copy of the code (a git worktree), then merge their work back, run the checks and move the cards. Use when the user says "build these in parallel", "use helpers", "several at once", or asks to speed up a run of independent cards.
 argument-hint: "[optional: card numbers, e.g. \"#12 #14 #15\", or how many helpers]"
-allowed-tools: Read, Glob, Grep, Agent, AskUserQuestion, Bash(soloagile board:*), Bash(soloagile card:*), Bash(soloagile set:*), Bash(soloagile cleanup:*), Bash(soloagile tests-first:*), Bash(git status:*), Bash(git log:*), Bash(git diff:*), Bash(git merge:*), Bash(git worktree:*), Bash(git branch:*), Bash(echo:*), Bash(${CLAUDE_PLUGIN_ROOT}/bin/soloagile:*)
+allowed-tools: Read, Glob, Grep, Agent, AskUserQuestion, Bash(soloagile board:*), Bash(soloagile card:*), Bash(soloagile set:*), Bash(soloagile cleanup:*), Bash(soloagile tests-first:*), Bash(soloagile fleet scan:*), Bash(git status:*), Bash(git log:*), Bash(git diff:*), Bash(git merge:*), Bash(git worktree:*), Bash(git branch:*), Bash(echo:*), Bash(${CLAUDE_PLUGIN_ROOT}/bin/soloagile:*)
 ---
 
 The user wants cards built in parallel. Cards or count they named, if any: **$ARGUMENTS**
@@ -46,8 +46,12 @@ its checks' result.
 left alone since. When the helper's report says why a test changed, note that on the card
 as `tests changed: <why>` before running it. Exit 1: don't merge that branch; note what it
 said on the card, move the card to Needs your decision with the options "merge anyway" and
-"send it back", and go on with the next branch. Then `git merge --no-ff <branch>`, and run
-the project's checks. A merge that conflicts, or checks that fail: stop merging
+"send it back", and go on with the next branch. Then the security scan (#310):
+`soloagile fleet scan <n> --branch <branch>` lists every changed line that touches keys,
+tokens, .env, logins or permissions, and exits 1 when there is one. A hit doesn't stop the
+merge: note it on the card (`security: <file:line> …`, one line each) and add it to the
+reading list for the user, said in the run's last message. Then `git merge --no-ff
+<branch>`, and run the project's checks. A merge that conflicts, or checks that fail: stop merging
 that branch (`git merge --abort`), note what happened on the card, and move it to Needs
 your decision. For each card that merged and passed: write its `tested:` and `to look:`
 lines and move it to Needs your look.
@@ -55,4 +59,5 @@ lines and move it to Needs your look.
 **5. Clear up**: remove each merged helper's worktree and branch (`git worktree remove`,
 `git branch -d`); `soloagile cleanup` also clears merged worktrees later.
 
-Finish with one line per card: merged and waiting for the user's look, or why not.
+Finish with one line per card: merged and waiting for the user's look, or why not; then
+the security reading list, file and line for each hit, if the scan found any.

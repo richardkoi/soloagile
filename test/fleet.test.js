@@ -1655,3 +1655,28 @@ test("a fleet run's cost gives its tokens beside the percentages (#286)", () => 
   assert.doesNotMatch(costLines({ pcts: { week: 4 } }, { pcts: { week: 4 } }), /tokens/, 'none when not read');
   assert.match(costLines({ said: 'no usage address set' }, { pcts: { week: 5 } }, { tokens: '40k' }), /- tokens: 40k/, 'tokens even when the percentages are not measured');
 });
+
+test('soloagile fleet scan --branch reads a parallel helper\'s branch, not card-<n> (#310)', () => {
+  const dir = repo();
+  execFileSync('git', ['branch', '-M', 'main'], { cwd: dir });
+  execFileSync('git', ['checkout', '-qb', 'worktree-agent-abc'], { cwd: dir });
+  writeFileSync(join(dir, 'conf.js'), 'export const token = process.env.API_TOKEN;\n');
+  execFileSync('git', ['add', 'conf.js'], { cwd: dir });
+  execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'x'], { cwd: dir });
+  execFileSync('git', ['checkout', '-q', 'main'], { cwd: dir });
+  const r = spawnSync('node', [PM, 'fleet', 'scan', '4', '--branch', 'worktree-agent-abc'], { cwd: dir, encoding: 'utf8' });
+  assert.equal(r.status, 1, r.stderr);
+  assert.match(r.stdout, /#4's change against main has 1 line for Rufus:\n  conf\.js:1/);
+  assert.equal(spawnSync('node', [PM, 'fleet', 'scan', '4', '--branch'], { cwd: dir, encoding: 'utf8' }).status, 2);
+});
+
+test('the parallel skill scans each helper branch before merging, notes hits on the card and lists them for the user (#310)', () => {
+  const skill = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'skills', 'parallel', 'SKILL.md'), 'utf8').replace(/\n\s*/g, ' ');
+  const merge = skill.slice(skill.indexOf('**4. Merge back'), skill.indexOf('**5.'));
+  assert.match(merge, /`soloagile fleet scan <n> --branch <branch>`/);
+  assert.ok(merge.indexOf('fleet scan') < merge.indexOf('git merge --no-ff'), 'before the merge');
+  assert.match(merge, /note it on the card \(`security: <file:line> …`/);
+  assert.match(merge, /reading list for the user/);
+  assert.match(skill, /the security reading list, file and line for each hit/);
+  assert.match(skill, /Bash\(soloagile fleet scan:\*\)/);
+});
