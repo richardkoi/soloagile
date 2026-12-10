@@ -41,3 +41,21 @@ test('as a hook it prints a deny for a helper and nothing for anyone else', () =
   assert.equal(normal.stdout, '');
   assert.equal(spawnSync('node', [GUARD], { input: 'not json', encoding: 'utf8' }).status, 0);
 });
+
+// #312: a parallel helper is a subagent of any type, in a copy under .claude/worktrees/.
+const parallel = (tool_name, tool_input) => ({ agent_type: 'general-purpose', cwd: '/repo/.claude/worktrees/agent-a1b2', tool_name, tool_input });
+
+test('a parallel helper in its own copy is refused tokens, keys and .env files (#312)', () => {
+  for (const command of ['gh auth token', 'cat .env', 'printenv', 'cat ~/.ssh/id_rsa']) assert.ok(verdict(parallel('Bash', { command })), command);
+  assert.ok(verdict(parallel('Read', { file_path: '/repo/.claude/worktrees/agent-a1b2/.env' })));
+  assert.equal(verdict(parallel('Bash', { command: 'node --test' })), null, 'ordinary work goes on');
+  const denied = run(parallel('Bash', { command: 'gh auth token' }));
+  assert.equal(JSON.parse(denied.stdout).hookSpecificOutput.permissionDecision, 'deny');
+});
+
+test('the main session is not refused, in the repo or inside a copy, nor a subagent outside a copy (#312)', () => {
+  assert.equal(verdict({ cwd: '/repo/.claude/worktrees/agent-a1b2', tool_name: 'Bash', tool_input: { command: 'gh auth token' } }), null);
+  assert.equal(verdict({ cwd: '/repo', tool_name: 'Read', tool_input: { file_path: '/repo/.env' } }), null);
+  assert.equal(verdict({ agent_type: 'Explore', cwd: '/repo', tool_name: 'Read', tool_input: { file_path: '/repo/.env' } }), null);
+  assert.equal(run({ cwd: '/repo/.claude/worktrees/x', tool_name: 'Bash', tool_input: { command: 'gh auth token' } }).stdout, '');
+});
