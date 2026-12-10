@@ -56,7 +56,7 @@ import { commitHandoff, refreshOthers, rulesText, savesAtEnd, sessionStartOutput
 import { onHome, pageUrl, projectsFolderOf, readSettings } from '../src/settings.js';
 import { cardPage, parseShotArgs, takeShots } from '../src/shots.js';
 import { readSizes } from '../src/sizes.js';
-import { batchGuess, batchText, cardsLeft, leftSays, overrunning, replayLeft, guessRange, guessSays, readGuess, replayBatches, replayRanges } from '../src/guess.js';
+import { batchGuess, batchText, cardsLeft, leftSays, overrunning, replayLeft, guessRange, guessSays, readGuess, replayBatches, replayRanges, runRange } from '../src/guess.js';
 import { addRuleTo, removeRuleFrom } from '../src/rules.js';
 import { readUsage } from '../src/usage.js';
 import { backupCommand, cleanupProject, clearCardShots, markShots } from '../src/cleanup.js';
@@ -748,7 +748,7 @@ if (cmd === 'card') {
     if (!existsSync(file)) throw new Refused(`no pm/board.md in ${here}; run this in the project's folder`);
     // A bare number shows the card in full, then the commits that name it.
     const bare = /^#?\d+$/.test(argv[0]);
-    const r = runCard(bare ? ['show', argv[0].replace('#', '')] : argv, { board: read('board.md'), plan: read('plan.md'), archive: readArchive(here), today: localDate(), past: argv[0] === 'add' ? guessRange(readGuess(here)) : null });
+    const r = runCard(bare ? ['show', argv[0].replace('#', '')] : argv, { board: read('board.md'), plan: read('plan.md'), archive: readArchive(here), today: localDate(), past: argv[0] !== 'add' ? null : argv.includes('--waits-on-run') ? runRange(readGuess(here), readArchive(here)) : guessRange(readGuess(here)) });
     if (r.print) {
       process.stdout.write(r.print);
       if (bare) {

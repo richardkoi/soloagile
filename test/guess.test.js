@@ -145,3 +145,24 @@ test('a Doing card is due its guess after it moved to Doing, less any earlier sp
   assert.deepEqual(due.get(6), new Date(2026, 10, 11, 10, 20), 'ten minutes were spent in an earlier spell');
   assert.equal(due.has(9), false, 'a card with no guess has no due time');
 });
+
+test('a card that waits on a real run is guessed from past run cards, not the usual card (#290)', async () => {
+  const { runRange } = await import('../src/guess.js');
+  // Cards 1-6 are quick; 7-10 waited on a run and took an hour or more.
+  const events = history([5, 6, 5, 6, 5, 6, 60, 70, 80, 90]);
+  const archive = ['# Finished cards', '', '- #6 Quick · M1 · 2 pts', '  done when: x', ...[7, 8, 9, 10].map((id) => `- #${id} Run ${id} · M1 · 2 pts\n  ${id % 2 ? 'not before: the next away run' : 'report: pm/runs/x/report.md'}`)].join('\n');
+  const usual = guessRange(events);
+  const run = runRange(events, archive);
+  assert.ok(usual.mid < 30, `the usual card: ${usual.mid} min`);
+  assert.equal(run.count, 4);
+  assert.ok(run.mid >= 60 && run.low >= 60, `a run card: ${JSON.stringify(run)}`);
+  assert.equal(runRange(events, '- #7 Run · M1 · 2 pts\n  not before: x\n'), null, 'fewer than 3 past runs: no guess');
+  const plan = '# P\n\n## Milestones\n\n### M1 — One · in progress\nshort: One\n';
+  const board = '# Board\n<!-- next-id: 20 -->\n\n## Ideas\n\n## Up next\n\n## Doing\n\n## Needs your look\n\n## Needs your decision\n\n## Done\n';
+  const added = addCard(board, plan, { title: 'A real away day', milestone: 'M1', points: 1, doneWhen: 'x', waitsOnRun: true, today: '2026-12-10', past: run });
+  assert.match(added.board, new RegExp(`#20 A real away day · M1 · 1 pt · ~${run.mid} min`));
+  assert.match(added.board, /waits: a real run; guessed from 4 past runs/);
+  const none = addCard(board, plan, { title: 'Another', milestone: 'M1', points: 1, doneWhen: 'x', waitsOnRun: true, today: '2026-12-10', past: null });
+  assert.match(none.board, /waits: a real run; too few past runs to guess from: give --guess/);
+  assert.doesNotMatch(none.board, /~6 min/);
+});

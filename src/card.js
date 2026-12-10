@@ -75,7 +75,7 @@ function gone(archiveMd, id) {
 //   [--note "…"]… [--option "…"]… [--design]
 // `past` is the range from the project's finished cards (guess.js): a work card given no
 // --guess gets its middle and keeps the range (#208).
-export function addCard(boardMd, planMd, { title, milestone, points = null, guess = null, lane = 'next', doneWhen, notes = [], options = [], stillWorks = [], design = false, today, past = null }) {
+export function addCard(boardMd, planMd, { title, milestone, points = null, guess = null, lane = 'next', doneWhen, notes = [], options = [], stillWorks = [], design = false, waitsOnRun = false, today, past = null }) {
   const column = laneOf(lane);
   if (!title?.trim()) refuse('a card needs a title: soloagile card add "<title>" --milestone M3 --points 3');
   singleLine(title);
@@ -110,7 +110,9 @@ export function addCard(boardMd, planMd, { title, milestone, points = null, gues
   };
   // still works: behaviour the change must not break (#320); the build adds a test for each.
   const kept = stillWorks.map((w) => w.trim()).filter(Boolean).map((w) => `still works: ${w}`);
-  const details = [...notes, ...options.map((o, i) => `${String.fromCharCode(97 + i)}) ${o}`), doneWhen?.trim() && `done when: ${doneWhen.trim()}`, ...kept].filter(Boolean);
+  // waits on a real run (#290): past is then the range of past run cards (guess.js runRange).
+  const waits = waitsOnRun && `waits: a real run; ${guess !== null ? 'guessed by hand' : past ? `guessed from ${past.count} past runs` : 'too few past runs to guess from: give --guess'}`;
+  const details = [...notes, ...options.map((o, i) => `${String.fromCharCode(97 + i)}) ${o}`), doneWhen?.trim() && `done when: ${doneWhen.trim()}`, ...kept, waits].filter(Boolean);
   const block = [cardLine(card), ...details.map((d) => `  ${d}`)];
   // A new Up next card goes at the end of its milestone's group (#205).
   const spot = column === 'Up next' ? groupSpot(lines, planMd, milestone) : null;
@@ -328,7 +330,7 @@ export function showCard(boardMd, archiveMd, { id }) {
 // The command line after "soloagile card": a verb, then words and --flags in any order.
 // Returns { verb, args } with every flag by name; --note and --option may repeat.
 const FLAGS = { '--milestone': 'milestone', '-m': 'milestone', '--points': 'points', '-p': 'points', '--lane': 'lane', '--done-when': 'doneWhen', '--note': 'notes', '--option': 'options', '--from': 'from', '--title': 'title', '--guess': 'guess', '--before': 'before', '--after': 'after', '--mark': 'mark', '--still-works': 'stillWorks' };
-const SWITCHES = { '--design': 'design', '--first': 'first', '--top': 'top' };
+const SWITCHES = { '--design': 'design', '--first': 'first', '--top': 'top', '--waits-on-run': 'waitsOnRun' };
 export function parseCardArgs(argv) {
   const [verb, ...rest] = argv;
   const args = { words: [], notes: [], options: [], stillWorks: [] };
@@ -359,6 +361,7 @@ export const CARD_USAGE = `soloagile card, run in the project's folder:
       --guess 40                         a guessed build time in minutes, or "1.5h"
       --note "…"                         a detail line; any number
       --still-works "…"                  behaviour the change must not break; the build tests each; any number
+      --waits-on-run                     it waits on a real run (an away day, a fleet run): guessed from past ones
       --option "…" --option "…"          for --lane decision: its options, lettered for you
       --design                           for --lane decision: a design waiting for a yes
   soloagile card move <number> ideas|next|doing|look|decision|done

@@ -55,15 +55,31 @@ function quantile(sorted, p) {
 }
 
 // The range from a list of built cards, oldest first: { mid, low, high, count } or null.
-export function rangeOf(cards) {
+export function rangeOf(cards, fewest = FEWEST) {
   const recent = cards.filter(counts).slice(-WINDOW);
-  if (recent.length < FEWEST) return null;
+  if (recent.length < fewest) return null;
   const times = recent.map((c) => c.minutes).sort((a, b) => a - b);
   return { mid: quantile(times, 0.5), low: quantile(times, LOW), high: quantile(times, HIGH), count: recent.length };
 }
 
 // The range a card added now gets.
 export const guessRange = (events) => rangeOf(builtCards(events));
+
+// A card that waits on a real run, such as an away day or a fleet run, takes far longer than
+// the usual card (#290): weatherglider's took about 70 min against a usual 6. Its range comes
+// from the finished cards that waited on one, those with a "not before", "report:" or
+// "waits:" line in pm/finished-cards.md; 3 of them are enough. null when there are fewer.
+export const RUN_LINE = /^\s+(not before\b|report:|waits:)/;
+export function runRange(events, archiveMd) {
+  const ids = new Set();
+  let id = null;
+  for (const line of String(archiveMd ?? '').split('\n')) {
+    const card = line.match(/^- #(\d+)/);
+    if (card) id = Number(card[1]);
+    else if (id !== null && RUN_LINE.test(line)) ids.add(id);
+  }
+  return rangeOf(builtCards(events).filter((c) => ids.has(c.id)), 3);
+}
 
 // Replaying the history: each built card is guessed only from the cards that reached the
 // look before it first went into Doing. Counts, as M29's done when says, the cards with
