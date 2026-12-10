@@ -2,7 +2,7 @@
 name: parallel
 description: Build several cards at once — pick Up next cards that touch different files, give each its own helper working in its own copy of the code (a git worktree), then merge their work back, run the checks and move the cards. Use when the user says "build these in parallel", "use helpers", "several at once", or asks to speed up a run of independent cards.
 argument-hint: "[optional: card numbers, e.g. \"#12 #14 #15\", or how many helpers]"
-allowed-tools: Read, Glob, Grep, Agent, AskUserQuestion, Bash(soloagile board:*), Bash(soloagile card:*), Bash(soloagile set:*), Bash(soloagile cleanup:*), Bash(git status:*), Bash(git log:*), Bash(git diff:*), Bash(git merge:*), Bash(git worktree:*), Bash(git branch:*), Bash(echo:*), Bash(${CLAUDE_PLUGIN_ROOT}/bin/soloagile:*)
+allowed-tools: Read, Glob, Grep, Agent, AskUserQuestion, Bash(soloagile board:*), Bash(soloagile card:*), Bash(soloagile set:*), Bash(soloagile cleanup:*), Bash(soloagile tests-first:*), Bash(git status:*), Bash(git log:*), Bash(git diff:*), Bash(git merge:*), Bash(git worktree:*), Bash(git branch:*), Bash(echo:*), Bash(${CLAUDE_PLUGIN_ROOT}/bin/soloagile:*)
 ---
 
 The user wants cards built in parallel. Cards or count they named, if any: **$ARGUMENTS**
@@ -35,10 +35,19 @@ and move it to Doing. Only you change the board: helpers never touch `pm/`.
 Give each helper everything it needs, since it starts without this conversation: the
 card's full text, the files it owns and may change (and that it must not change any
 other), the project's checks, and to commit its work on its branch with a message naming
-the card. Ask it to report the branch, what it changed, and its checks' result.
+the card. Tests come first (#309): before any code, it writes a test for each "done when",
+runs them to see them fail, and commits only those test files as `tests: #<n> <title>`.
+Then it writes the code until they pass, without changing a test; a test that truly has to
+change is said in its report, with why. Ask it to report the branch, what it changed, and
+its checks' result.
 
-**4. Merge back, one helper at a time**, in board order: `git merge --no-ff <branch>`,
-then run the project's checks. A merge that conflicts, or checks that fail: stop merging
+**4. Merge back, one helper at a time**, in board order. First
+`soloagile tests-first <branch> --card <n>`: it checks the tests were committed first and
+left alone since. When the helper's report says why a test changed, note that on the card
+as `tests changed: <why>` before running it. Exit 1: don't merge that branch; note what it
+said on the card, move the card to Needs your decision with the options "merge anyway" and
+"send it back", and go on with the next branch. Then `git merge --no-ff <branch>`, and run
+the project's checks. A merge that conflicts, or checks that fail: stop merging
 that branch (`git merge --abort`), note what happened on the card, and move it to Needs
 your decision. For each card that merged and passed: write its `tested:` and `to look:`
 lines and move it to Needs your look.
