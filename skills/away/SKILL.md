@@ -2,7 +2,7 @@
 name: away
 description: Away mode — ask every waiting question first, then build the board's Up next cards one after another while the user is gone, and save at the end. Use when the user says they are leaving for a while — "I'm off to bed", "going to lunch", "I'll be out", "work while I'm away", "keep going while I'm gone".
 argument-hint: "[optional: how long, or which cards, e.g. \"back at 9\" or \"only M16\"]"
-allowed-tools: Read, Write, Edit, Glob, Grep, AskUserQuestion, Agent, Skill, Bash(soloagile fleet:*), Bash(git worktree:*), Bash(git branch:*), Bash(soloagile board:*), Bash(soloagile card:*), Bash(soloagile usage:*), Bash(soloagile away:*), Bash(soloagile guess:*), Bash(soloagile set:*), Bash(soloagile build:*), Bash(git status:*), Bash(git log:*), Bash(git diff:*), Bash(git add:*), Bash(git commit:*), Bash(echo:*), Bash(${CLAUDE_PLUGIN_ROOT}/bin/soloagile:*)
+allowed-tools: Read, Write, Edit, Glob, Grep, AskUserQuestion, Agent, Skill, Bash(soloagile fleet:*), Bash(git worktree:*), Bash(git branch:*), Bash(soloagile board:*), Bash(soloagile card:*), Bash(soloagile usage:*), Bash(soloagile away:*), Bash(soloagile lock:*), Bash(soloagile unlock:*), Bash(soloagile guess:*), Bash(soloagile set:*), Bash(soloagile build:*), Bash(git status:*), Bash(git log:*), Bash(git diff:*), Bash(git add:*), Bash(git commit:*), Bash(echo:*), Bash(${CLAUDE_PLUGIN_ROOT}/bin/soloagile:*)
 ---
 
 The user is going away. What they said about it: **$ARGUMENTS**
@@ -53,6 +53,11 @@ command that says a card has run past its range prints it too: say it then as we
   the next card. A helper can't start helpers of its own, so when cards are built in
   parallel lanes, never give a fleet card to a helper: run it yourself while the helpers
   build the other lanes as today. With the habit off, build it like any other card.
+- A card with a `needs: <name>` line uses something projects share, such as Godot, the
+  graphics card or the laptop. Run `soloagile lock <name> --card <n>` before its first edit.
+  When it exits 2, another project holds it: leave the card in Up next, build the next card,
+  and try the lock again after each card; when only such cards are left, try every 10
+  minutes. Run `soloagile unlock <name>` once the card is committed.
 - Skip a card that needs the user: an unanswered design, a deploy to a live server, a
   purchase, an account, anything only they can approve. It waits in Needs your decision,
   with the question written on it.

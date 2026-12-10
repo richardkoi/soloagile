@@ -40,6 +40,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { archiveProject, finishedCards, openBoard, readArchive } from '../src/archive.js';
 import { buildProject } from '../src/build.js';
 import { endAway, startAway } from '../src/away.js';
+import { freeLock, holderText, listLocks, locksText, takeLock } from '../src/lock.js';
 import { boardJson, cardPictures } from '../src/json.js';
 import { CARD_USAGE, MILESTONE_CARDS, MILESTONE_USAGE, Refused, addDecision, cardCommits, milestoneCount, moveMilestone, runCard } from '../src/card.js';
 import { addPicture } from '../src/design.js';
@@ -103,6 +104,8 @@ const COMMANDS = [
   ['guess [repo] [--replay]', "a new card's time range from the finished cards; --replay checks it on the past"],
   ['guess --batch next|M3|<n>', 'a batch of cards: likely and surely, and when it would end'],
   ['away start|end', 'a live away run on the page: the card in hand, cards done and the likely finish, until end'],
+  ['lock [<name> --card <n>]', "take a machine-wide lock on a shared thing (godot, gpu, laptop) for this project's card; exits 2 when another project's live session holds it; alone, list the locks"],
+  ['unlock <name> [--force]', "free this project's lock"],
   ['link [repo]', "print the address of the project's page"],
   ['shots <url> [dir] | shots --card <n> [dir] [--click …] [--type …] [--press …] [--wait …]', "four screenshots: desktop and phone, dark and light; --card builds the page from card-<n>'s copy first"],
   ['design <card> <letter> <mock-up> [width]', "a mock-up's picture, under an option of a waiting card"],
@@ -191,6 +194,41 @@ if (cmd === 'away') {
   const ended = what === 'end' ? endAway(dir) : true;
   buildProject(dir);
   console.log(what === 'start' ? 'soloagile: away run started; the page shows it' : ended ? 'soloagile: away run ended' : 'soloagile: no away run to end');
+  process.exit(0);
+}
+
+if (cmd === 'lock' || cmd === 'unlock') {
+  // Projects take turns on shared things (#332): a machine-wide lock per thing, in the folder's project's name.
+  const args = process.argv.slice(3);
+  const name = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--card');
+  const card = args.includes('--card') ? Number(args[args.indexOf('--card') + 1]) || null : null;
+  const dir = process.cwd();
+  try {
+    if (cmd === 'lock' && !name) {
+      console.log(locksText(listLocks()));
+      process.exit(0);
+    }
+    if (!name) throw new Error('unlock <name> [--force]');
+    if (cmd === 'lock') {
+      const r = takeLock(name, { repo: dir, card });
+      if (!r.ok) {
+        console.log(`soloagile: ${holderText(r.lock)}; build another card and try again later`);
+        process.exit(2);
+      }
+      if (r.cleared) console.log(`soloagile: cleared a stale lock: ${holderText(r.cleared)}, whose session has gone`);
+      console.log(`soloagile: locked ${name} for ${r.lock.project}${card ? ` #${card}` : ''}; soloagile unlock ${name} frees it`);
+      process.exit(0);
+    }
+    const r = freeLock(name, { repo: dir, force: args.includes('--force') });
+    if (r.held) {
+      console.log(`soloagile: ${holderText(r.held)}; only it frees it, or unlock ${name} --force`);
+      process.exit(2);
+    }
+    console.log(r === 'freed' ? `soloagile: freed ${name}` : `soloagile: ${name} wasn't locked`);
+  } catch (err) {
+    console.error(`soloagile: ${err.message}`);
+    process.exit(1);
+  }
   process.exit(0);
 }
 
