@@ -49,9 +49,8 @@ in `pm/`. Follow these rules while you work here.
   Two strikes: after two failed fixes of the same problem, stop, note the lesson on the
   card, and suggest `/clear` with a rewritten prompt that carries the lesson. In an away
   run, park the card in Needs your decision with that note and go on to the next, as away
-  does. A
-  card's `still works:` lines (`card add --still-works "…"`) name behaviour it must not
-  break: the build adds a test for each, beside the done when's.
+  does. A card's `still works:` lines (`card add --still-works "…"`) name behaviour it
+  must not break: the build adds a test for each, beside the done when's.
 - **Test**: run the checks listed under `## Checks` in `pm/overview.md`, and write a
   `tested:` line saying only what ran; what didn't goes on a `not tested:` line. For
   anything in a browser, run `soloagile shots <url>` and read its pictures; the phone shots are taken
