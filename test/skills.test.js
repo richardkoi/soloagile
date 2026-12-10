@@ -212,3 +212,8 @@ test('two strikes: after two failed fixes, stop, note the lesson, suggest /clear
   assert.match(readFileSync(join(SKILLS, '..', 'digest.md'), 'utf8'), /Two strikes: after two failed fixes/);
   assert.match(away(), /fails its checks twice[^.]*move it to Needs your decision, and go on to the next/);
 });
+
+test('the retro offers a clean-up card when none ran in the last three milestones (#325)', () => {
+  const draft = step(read('retro').replace(/\n\s*/g, ' '), '**Draft**', '**Ask**');
+  assert.match(draft, /When none of the last three milestones held a clean-up card \(one that only removes duplicated or dead code, with no change in behaviour\), one of the four is such a card/);
+});

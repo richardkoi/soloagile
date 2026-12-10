@@ -35,6 +35,8 @@ fewer, and comes from something that happened, not a general truth:
 - **What to change**: up to four. Each names the change, not the complaint.
 - **What's next**: up to four things the next milestone could hold, taken from the
   Ideas lane, the plan's later milestones, its out-of-scope list and the open questions.
+  When none of the last three milestones held a clean-up card (one that only removes
+  duplicated or dead code, with no change in behaviour), one of the four is such a card.
 
 **Ask**, with AskUserQuestion:
 1. The open questions first, each as its own question with two to four options and the
