@@ -2,7 +2,8 @@
 // Start: in a project with a board, show the user what waits on them and give Claude the
 // board, so "catch me up" has it already. End: commit and push the handoff files
 // (pm/*.md, NEXT_SESSION.md, QUESTIONS.md) that a forgotten /soloagile:save left dirty.
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { git } from './git.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -39,7 +40,7 @@ export const START_BUDGET = 9500;
 export function unreleased(repo) {
   const manifest = join(repo, '.claude-plugin', 'plugin.json');
   if (!existsSync(manifest)) return null;
-  const run = (...args) => spawnSync('git', ['-C', repo, ...args], { encoding: 'utf8' });
+  const run = (...args) => git(repo, ...args);
   const bump = run('log', '-1', '--format=%H', '-G', '"version"', '--', '.claude-plugin/plugin.json').stdout.trim();
   if (!bump) return null;
   const count = Number(run('rev-list', '--count', `${bump}..HEAD`, '--', '.', ':!test', ':!evals', ':!README.md', ':!.claude', ':!pm').stdout.trim());
@@ -174,7 +175,6 @@ export function sessionStartOutput(payload) {
   };
 }
 
-const git = (dir, ...args) => spawnSync('git', ['-C', dir, ...args], { encoding: 'utf8' });
 const HANDOFF = /^(NEXT_SESSION\.md|QUESTIONS\.md|pm\/[^/]+\.md)$/;
 
 // Saving at session end is off until the user chooses it: an option asked when the plugin

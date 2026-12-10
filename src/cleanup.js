@@ -8,7 +8,7 @@
 //     kept script in pm/takes/ stays, so `soloagile retake` brings one back
 // A session start runs it once a week when the weekly-cleanup habit is on.
 // soloagile backup runs the command named "backup" in pm/settings.json, for "done for today".
-import { spawnSync } from 'node:child_process';
+import { git } from './git.js';
 import { existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
@@ -17,7 +17,6 @@ import { readArchive } from './archive.js';
 import { ownDir } from './settings.js';
 
 const DAY = 24 * 60 * 60 * 1000;
-const git = (dir, ...args) => spawnSync('git', ['-C', dir, ...args], { encoding: 'utf8' });
 
 // Card number -> the day it finished, from pm/finished-cards.md.
 function finishedOn(archiveMd) {

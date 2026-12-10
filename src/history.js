@@ -2,7 +2,7 @@
 // card changes lane, stage, points, milestone or title. The board keeps no history,
 // and Done cards leave it after 48 hours, so `soloagile build` writes each change down as it
 // sees it. The times are the minute the board was edited, not the next commit.
-import { spawnSync } from 'node:child_process';
+import { git } from './git.js';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { writeWhole } from './write.js';
 import { join } from 'node:path';
@@ -85,7 +85,6 @@ export function movesBetween(state, board, at) {
   return events;
 }
 
-const git = (repo, ...args) => spawnSync('git', ['-C', repo, ...args], { encoding: 'utf8' });
 
 // The days before the log existed, from every commit that changed pm/board.md. These
 // are only as exact as the commits. A project with no git history gives none.

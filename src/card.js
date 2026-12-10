@@ -3,6 +3,7 @@
 // is refused with the reason and nothing is written. Editing board.md by hand still works;
 // `soloagile build` checks it afterwards. Everything here is text in, text out.
 import { finishedCards, archivedDetails } from './archive.js';
+import { readFlags } from './flags.js';
 import { COLUMNS, MARKS, SCALE, guessText, parseBoard, parseCardLine, parsePlan } from './board.js';
 
 // A move that would leave the board wrong. Its message says what to do instead.
@@ -333,16 +334,18 @@ const FLAGS = { '--milestone': 'milestone', '-m': 'milestone', '--points': 'poin
 const SWITCHES = { '--design': 'design', '--first': 'first', '--top': 'top', '--waits-on-run': 'waitsOnRun' };
 export function parseCardArgs(argv) {
   const [verb, ...rest] = argv;
-  const args = { words: [], notes: [], options: [], stillWorks: [] };
-  for (let i = 0; i < rest.length; i++) {
-    const a = rest[i];
-    if (SWITCHES[a]) args[SWITCHES[a]] = true;
-    else if (FLAGS[a]) {
-      const value = rest[++i] ?? refuse(`${a} needs something after it`);
-      if (Array.isArray(args[FLAGS[a]])) args[FLAGS[a]].push(value);
-      else args[FLAGS[a]] = value;
-    } else if (a.startsWith('--')) refuse(`there is no ${a} here; see \`soloagile help\``);
-    else args.words.push(a);
+  const spec = {};
+  for (const [flag, name] of Object.entries(FLAGS)) if (flag.startsWith('--')) spec[flag.slice(2)] = ['notes', 'options', 'stillWorks'].includes(name) ? 'strings' : 'string';
+  for (const flag of Object.keys(SWITCHES)) spec[flag.slice(2)] = 'boolean';
+  spec.milestone = 'string:m';
+  spec.points = 'string:p';
+  const f = readFlags(rest, spec);
+  if (f.unknown.length) refuse(`there is no ${f.unknown[0]} here; see \`soloagile help\``);
+  if (f.missing.length) refuse(`${f.missing[0]} needs something after it`);
+  const args = { words: f.positionals, notes: [], options: [], stillWorks: [] };
+  for (const [flag, name] of Object.entries({ ...FLAGS, ...SWITCHES })) {
+    const v = f.values[flag.replace(/^--?/, '')];
+    if (flag.startsWith('--') && v !== undefined) args[name] = v;
   }
   if (args.points !== undefined) args.points = /^\d+$/.test(args.points) ? Number(args.points) : refuse(`--points takes a number: ${SCALE.join(', ')}`);
   if (args.guess !== undefined) args.guess = minutesOf(args.guess) ?? refuse('--guess takes a time: 40, "40 min" or "1.5h"');

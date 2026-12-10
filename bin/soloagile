@@ -37,6 +37,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { writeWhole } from '../src/write.js';
+import { readFlags } from '../src/flags.js';
 import { basename, dirname, join, resolve } from 'node:path';
 import { archiveProject, finishedCards, openBoard, readArchive } from '../src/archive.js';
 import { buildProject } from '../src/build.js';
@@ -233,9 +234,9 @@ if (cmd === 'away') {
 
 if (cmd === 'lock' || cmd === 'unlock') {
   // Projects take turns on shared things (#332): a machine-wide lock per thing, in the folder's project's name.
-  const args = process.argv.slice(3);
-  const name = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--card');
-  const card = args.includes('--card') ? Number(args[args.indexOf('--card') + 1]) || null : null;
+  const { values, positionals } = readFlags(process.argv.slice(3), { card: 'string', force: 'boolean' });
+  const [name] = positionals;
+  const card = Number(values.card) || null;
   const dir = process.cwd();
   try {
     if (cmd === 'lock' && !name) {
@@ -253,7 +254,7 @@ if (cmd === 'lock' || cmd === 'unlock') {
       console.log(`soloagile: locked ${name} for ${r.lock.project}${card ? ` #${card}` : ''}; soloagile unlock ${name} frees it`);
       process.exit(0);
     }
-    const r = freeLock(name, { repo: dir, force: args.includes('--force') });
+    const r = freeLock(name, { repo: dir, force: Boolean(values.force) });
     if (r.held) {
       console.log(`soloagile: ${holderText(r.held)}; only it frees it, or unlock ${name} --force`);
       process.exit(2);
@@ -268,9 +269,9 @@ if (cmd === 'lock' || cmd === 'unlock') {
 
 if (cmd === 'tests-first') {
   // Before a helper's branch merges (#309): its tests were committed first and left alone since.
-  const args = process.argv.slice(3);
-  const branch = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--card');
-  const card = args.includes('--card') ? Number(args[args.indexOf('--card') + 1]) || null : null;
+  const { values, positionals } = readFlags(process.argv.slice(3), { card: 'string' });
+  const [branch] = positionals;
+  const card = Number(values.card) || null;
   if (!branch) {
     console.error('soloagile: tests-first <branch> [--card <n>]');
     process.exit(1);
@@ -314,9 +315,9 @@ if (cmd === 'next') {
 if (cmd === 'board') {
   // What the skills read: the board with Done as one line. With --json, the board in one
   // fixed shape for other tools, such as a Herdr add-on (src/json.js).
-  const args = process.argv.slice(3);
-  const json = args.includes('--json');
-  const dir = resolve(args.find((a) => a !== '--json') ?? process.cwd());
+  const { values, positionals } = readFlags(process.argv.slice(3), { json: 'boolean' });
+  const json = Boolean(values.json);
+  const dir = resolve(positionals[0] ?? process.cwd());
   let boardMd;
   try {
     boardMd = readFileSync(join(dir, 'pm', 'board.md'), 'utf8');
@@ -340,9 +341,9 @@ if (cmd === 'board') {
 
 if (cmd === 'set') {
   // Run in the project's folder. With no habit named, list them all with their state.
-  const args = process.argv.slice(3);
-  const all = args.includes('--all');
-  const [key, value] = args.filter((a) => a !== '--all');
+  const { values, positionals } = readFlags(process.argv.slice(3), { all: 'boolean' });
+  const all = Boolean(values.all);
+  const [key, value] = positionals;
   const here = process.cwd();
   if (!key) {
     const states = habitStates(isPmProject(here) ? here : null);
@@ -413,14 +414,13 @@ if (cmd === 'retake') {
 }
 
 if (cmd === 'cleanup') {
-  const args = process.argv.slice(3);
-  const at = args.indexOf('--days');
-  const days = at >= 0 ? Number(args[at + 1]) : 7;
+  const { values } = readFlags(process.argv.slice(3), { days: 'string', 'dry-run': 'boolean' });
+  const days = values.days !== undefined ? Number(values.days) : 7;
   if (!(days >= 0)) {
     console.error('usage: soloagile cleanup [--dry-run] [--days 7]');
     process.exit(2);
   }
-  const said = cleanupProject(process.cwd(), { days, dry: args.includes('--dry-run') });
+  const said = cleanupProject(process.cwd(), { days, dry: Boolean(values['dry-run']) });
   console.log(said.length ? said.map((l) => `soloagile: ${l}`).join('\n') : 'soloagile: nothing to clear');
   process.exit(0);
 }
@@ -450,15 +450,14 @@ if (cmd === 'rules') {
 
 if (cmd === 'rule') {
   // Run in the project's folder, by the retro skill for each change the user picked.
-  const args = process.argv.slice(3);
-  const at = args.indexOf('--from');
-  const from = at >= 0 ? args[at + 1] : null;
-  const text = args.filter((_, i) => at < 0 || (i !== at && i !== at + 1)).join(' ');
+  const { values, positionals } = readFlags(process.argv.slice(3), { from: 'string', remove: 'string' });
+  const from = values.from ?? null;
+  const text = positionals.join(' ');
   const here = process.cwd();
   // --remove <n>: a card made rule n out of date; the rest are renumbered.
-  if (args[0] === '--remove') {
+  if (values.remove !== undefined) {
     try {
-      const { file, removed } = removeRuleFrom(here, Number(args[1]));
+      const { file, removed } = removeRuleFrom(here, Number(values.remove));
       console.log(`soloagile: removed from ${file}: ${removed}`);
     } catch (err) {
       console.error(`soloagile: ${err.message}`);
@@ -482,8 +481,16 @@ if (cmd === 'rule') {
 
 if (cmd === 'fleet') {
   // soloagile fleet preflight <n> | unlock <n>, in the project's folder (src/fleet.js, #233).
-  const [verb, n, ...rest] = process.argv.slice(3);
+  const [verb, ...more] = process.argv.slice(3);
+  const ff = readFlags(more, { branch: 'string', 'permission-mode': 'string', root: 'string', round: 'string', base: 'string', from: 'string' });
+  const [n, ...rest] = ff.positionals;
   const id = Number(String(n ?? '').replace(/^#/, ''));
+  // A flag given with nothing after it: the usage line for its verb, and which flag (#346).
+  const needs = (flagName, usage) => {
+    if (!ff.missing.includes(flagName)) return;
+    console.error(`usage: ${usage}   (${flagName} needs ${flagName === '--root' ? 'a folder' : flagName === '--from' ? 'a card or branch' : flagName === '--round' ? 'a number' : flagName === '--permission-mode' ? 'a mode' : 'a branch'})`);
+    process.exit(2);
+  };
   // Print and wait until it is all written before process.exit, which into a pipe would
   // otherwise cut a big output at 64 KB, as with board --json above (#268).
   const say = (text) => new Promise((done) => process.stdout.write(`${text}\n`, done));
@@ -509,28 +516,15 @@ if (cmd === 'fleet') {
   }
   // --branch <name> for review, milo and scan: a parallel helper's branch, which isn't card-<n> (#310, #311).
   const branchFlag = () => {
-    const at = rest.indexOf('--branch');
-    if (at < 0) return undefined;
-    if (!rest[at + 1] || rest[at + 1].startsWith('--')) {
-      console.error(`usage: soloagile fleet ${verb} <card> --branch <branch>   (--branch needs a branch)`);
-      process.exit(2);
-    }
-    return rest[at + 1];
+    needs('--branch', `soloagile fleet ${verb} <card> --branch <branch>`);
+    return ff.values.branch;
   };
   // soloagile fleet run <n>: the card's fleet in its own claude -p session, and only a short
   // summary back (#299). Its full output is in pm/runs/<n>/session.log.
   if (verb === 'run') {
-    const flag = (name) => {
-      const at = rest.indexOf(name);
-      if (at < 0) return undefined;
-      if (!rest[at + 1] || rest[at + 1].startsWith('--')) {
-        console.error('usage: soloagile fleet run <card> [--root <project>] [--permission-mode <mode>]');
-        process.exit(2);
-      }
-      return rest[at + 1];
-    };
-    const mode = flag('--permission-mode');
-    const r = runFleet(resolve(flag('--root') ?? process.cwd()), id, mode ? { mode } : {});
+    for (const f of ['--permission-mode', '--root']) needs(f, 'soloagile fleet run <card> [--root <project>] [--permission-mode <mode>]');
+    const mode = ff.values['permission-mode'];
+    const r = runFleet(resolve(ff.values.root ?? process.cwd()), id, mode ? { mode } : {});
     await say(r.text);
     process.exit(r.status);
   }
@@ -546,12 +540,8 @@ if (cmd === 'fleet') {
     else if (verb === 'cost') {
       // The run's share of the week and the 5 hours, then its tokens and minutes by stage
       // from the logs (#297); --root <project> reads another project's run.
-      const at = rest.indexOf('--root');
-      if (at >= 0 && (!rest[at + 1] || rest[at + 1].startsWith('--'))) {
-        console.error('usage: soloagile fleet cost <card> [--root <project>]   (--root needs a folder)');
-        process.exit(2);
-      }
-      const root = at >= 0 ? resolve(rest[at + 1]) : process.cwd();
+      needs('--root', 'soloagile fleet cost <card> [--root <project>]');
+      const root = ff.values.root !== undefined ? resolve(ff.values.root) : process.cwd();
       await say(`${await runCost(root, id, { usage: await readUsage() })}\n\n${stageCostText(root, id)}`);
     }
     else if (verb === 'merge') console.log(`soloagile: merged card-${id} into ${mergeCard(process.cwd(), id).into}; its copy and branch are gone. Run the checks now.`);
@@ -564,8 +554,7 @@ if (cmd === 'fleet') {
     } else if (verb === 'review') await say(reviewPack(process.cwd(), id, undefined, { branch: branchFlag() })); // Milo's pack (#268)
     else if (verb === 'milo') {
       // Milo's review, run with his pack on its input and written to review.md (#277)
-      const at = rest.indexOf('--round');
-      const round = at >= 0 ? Number(rest[at + 1]) : 1;
+      const round = ff.values.round !== undefined ? Number(ff.values.round) : ff.missing.includes('--round') ? NaN : 1;
       if (!Number.isInteger(round) || round < 1) {
         console.error('usage: soloagile fleet milo <card> [--round <r>]');
         process.exit(2);
@@ -580,12 +569,8 @@ if (cmd === 'fleet') {
     else if (verb === 'scan') {
       // Exit 1 on a hit, so a script can tell; the hits are on stdout either way.
       // It compares against the branch the card was built on, or --base <branch> (#269).
-      const at = rest.indexOf('--base');
-      if (at >= 0 && (!rest[at + 1] || rest[at + 1].startsWith('--'))) {
-        console.error('usage: soloagile fleet scan <card> [--base <branch>]   (--base needs a branch)');
-        process.exit(2);
-      }
-      const base = at >= 0 ? rest[at + 1] : cardBase(process.cwd(), id);
+      needs('--base', 'soloagile fleet scan <card> [--base <branch>]');
+      const base = ff.values.base ?? cardBase(process.cwd(), id);
       // --branch <name>: a parallel helper's branch, which isn't card-<n> (#310).
       const branch = branchFlag();
       // The whole of each changed file as context, so comments and fences are followed, or
@@ -601,12 +586,9 @@ if (cmd === 'fleet') {
     } else if (verb === 'branch') {
       // --from <m> builds on another card's unmerged branch (#270): a number or #m is card-<m>,
       // anything else a branch name as given. A branch that exists already keeps its start.
-      const at = rest.indexOf('--from');
-      if (at >= 0 && (!rest[at + 1] || rest[at + 1].startsWith('--'))) {
-        console.error('usage: soloagile fleet branch <card> [--from <card>]   (--from needs a card or branch)');
-        process.exit(2);
-      }
-      const from = at < 0 ? undefined : /^#?\d+$/.test(rest[at + 1]) ? `card-${rest[at + 1].replace(/^#/, '')}` : rest[at + 1];
+      needs('--from', 'soloagile fleet branch <card> [--from <card>]');
+      const given = ff.values.from;
+      const from = given === undefined ? undefined : /^#?\d+$/.test(given) ? `card-${given.replace(/^#/, '')}` : given;
       const b = fleetBranch(process.cwd(), id, { from });
       if (b.made) console.log(`soloagile: made #${id}'s copy on branch ${b.branch}${from ? ` from ${from}` : ''}: ${b.path}`);
       else console.log(`soloagile: found #${id}'s copy on branch ${b.branch}${from ? '; --from ignored, the branch exists' : ''}: ${b.path}`);
@@ -625,11 +607,10 @@ if (cmd === 'fleet') {
 }
 
 if (cmd === 'herdr') {
-  const args = process.argv.slice(3);
-  const at = args.indexOf('--sound');
-  const dryRun = args.includes('--dry-run');
+  const { values } = readFlags(process.argv.slice(3), { sound: 'string', 'dry-run': 'boolean' });
+  const dryRun = Boolean(values['dry-run']);
   try {
-    const done = installHerdr({ sound: at >= 0 ? args[at + 1] : null, dryRun });
+    const done = installHerdr({ sound: values.sound ?? null, dryRun });
     console.log(herdrText(done, dryRun));
   } catch (err) {
     console.error(`soloagile: ${err.message}`);
@@ -648,21 +629,20 @@ if (cmd === 'usage') {
 if (cmd === 'guess') {
   // A new card's build time as a range from this project's finished cards (#208).
   // --batch next|M3|<n> [--helpers N]: a batch's time instead (#209), in busy time.
-  const rest = process.argv.slice(3);
-  const flag = (f) => (rest.includes(f) ? rest[rest.indexOf(f) + 1] : undefined);
-  const which = flag('--batch');
-  const dir = rest.find((a, i) => !a.startsWith('--') && !['--batch', '--helpers'].includes(rest[i - 1])) ?? process.cwd();
+  const { values, positionals, missing } = readFlags(process.argv.slice(3), { batch: 'string', helpers: 'string', replay: 'boolean' });
+  const which = values.batch;
+  const dir = positionals[0] ?? process.cwd();
   const events = readGuess(dir);
-  if (rest.includes('--batch')) {
+  if (which !== undefined || missing.includes('--batch')) {
     const boardFile = resolve(dir, 'pm', 'board.md');
     const board = existsSync(boardFile) ? parseBoard(readFileSync(boardFile, 'utf8')) : { columns: [] };
     const lane = (n) => board.columns.find((c) => c.name === n)?.cards ?? [];
     const n = /^\d+$/.test(which ?? '') ? Number(which) : /^M\d+$/.test(which ?? '') ? cardsLeft(board, which) : lane('Up next').length;
     const label = /^\d+$/.test(which ?? '') ? `${n} cards` : /^M\d+$/.test(which ?? '') ? `${which}: ${n} card${n === 1 ? '' : 's'} left` : `Up next: ${n} card${n === 1 ? '' : 's'}`;
-    const g = batchGuess(events, n, { helpers: Number(flag('--helpers') ?? 0) });
+    const g = batchGuess(events, n, { helpers: Number(values.helpers ?? 0) });
     console.log(!n ? `${label}, nothing to guess.` : g ? `${label} · ${batchText(g, { clock: new Date() })}, learned from ${g.days} past days` : `${label}: too few past days of built cards to guess from yet.`);
   } else console.log(guessSays(events));
-  if (rest.includes('--replay')) {
+  if (values.replay) {
     const { inside, of } = replayRanges(events);
     console.log(of ? `Replayed cards: ${inside} of ${of} built cards (${Math.round((100 * inside) / of)}%) took a time inside the range they would have been given.` : 'Replayed cards: too few built cards to check.');
     const b = replayBatches(events);
@@ -709,18 +689,17 @@ function sayArchived({ moved, left }) {
 
 if (cmd === 'milestone') {
   // Run in the project's folder: moves a milestone in pm/plan.md, then groups Up next (#205).
-  const [verb, id, ...rest] = process.argv.slice(3);
+  const [verb, ...more] = process.argv.slice(3);
   if (verb !== 'move') {
     console.log(MILESTONE_USAGE);
     process.exit(verb && verb !== 'help' && verb !== '--help' ? 1 : 0);
   }
+  const { values, positionals, unknown } = readFlags(more, { top: 'boolean', before: 'string', after: 'string' });
   const here = process.cwd();
   const at = (f) => resolve(here, 'pm', f);
-  const opts = { id, top: rest.includes('--top') };
-  for (const flag of ['--before', '--after']) if (rest.includes(flag)) opts[flag.slice(2)] = rest[rest.indexOf(flag) + 1];
+  const opts = { id: positionals[0], top: Boolean(values.top), ...(values.before !== undefined && { before: values.before }), ...(values.after !== undefined && { after: values.after }) };
   try {
     if (!existsSync(at('plan.md')) || !existsSync(at('board.md'))) throw new Refused(`no pm/plan.md and pm/board.md in ${here}; run this in the project's folder`);
-    const unknown = rest.filter((a, i) => a.startsWith('--') && !['--top', '--before', '--after'].includes(a) && !['--before', '--after'].includes(rest[i - 1]));
     if (unknown.length) throw new Refused(`there is no ${unknown[0]} here; see \`soloagile milestone\``);
     const r = moveMilestone(readFileSync(at('plan.md'), 'utf8'), readFileSync(at('board.md'), 'utf8'), opts);
     writeWhole(at('plan.md'), r.plan);

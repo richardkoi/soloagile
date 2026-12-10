@@ -7,6 +7,7 @@
 // pm/takes/card-<n>.sh, kept with the project; `soloagile retake <n>` runs it. The pictures
 // stay out of git, like the option pictures beside them; the script is kept.
 import { spawnSync } from 'node:child_process';
+import { readFlags } from './flags.js';
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, extname, join, resolve } from 'node:path';
 import { ensureLine } from './init.js';
@@ -17,16 +18,11 @@ export const takeScript = (repo, id) => join(resolve(repo), 'pm', 'takes', `card
 const KINDS = /\.(png|jpe?g|webp|gif|mp4|webm)$/i;
 
 export function parsePictureArgs(args) {
-  const out = { id: null, files: [], urls: [], captions: [], by: null };
-  for (let i = 0; i < args.length; i++) {
-    const a = args[i];
-    const next = () => args[++i] ?? (() => { throw new Error(`${a} needs a value`); })();
-    if (a === '--url') out.urls.push(next());
-    else if (a === '--caption') out.captions.push(next());
-    else if (a === '--by') out.by = next();
-    else if (out.id === null) out.id = /^#?\d+$/.test(a) ? Number(a.replace('#', '')) : (() => { throw new Error(`the first word is the card's number, not "${a}"`); })();
-    else out.files.push(a);
-  }
+  const f = readFlags(args, { url: 'strings', caption: 'strings', by: 'string' });
+  if (f.missing.length) throw new Error(`${f.missing[0]} needs a value`);
+  const [first, ...files] = f.positionals;
+  const out = { id: null, files, urls: f.values.url, captions: f.values.caption, by: f.values.by ?? null };
+  if (first !== undefined) out.id = /^#?\d+$/.test(first) ? Number(first.replace('#', '')) : (() => { throw new Error(`the first word is the card's number, not "${first}"`); })();
   if (out.id === null || (!out.files.length && !out.urls.length)) {
     throw new Error('usage: soloagile pictures <card> [files…] [--url <address>]… [--caption "…"]… [--by "<command>"]');
   }

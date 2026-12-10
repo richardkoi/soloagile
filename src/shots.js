@@ -12,6 +12,7 @@
 // Chromium, Edge or Brave already on the machine), over the DevTools protocol with Node's
 // built-in WebSocket, so this repo still has no npm dependencies. An ordinary browser window can't shrink to phone width, so it is headless.
 import { spawn, spawnSync } from 'node:child_process';
+import { readFlags } from './flags.js';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { basename, delimiter, join } from 'node:path';
@@ -55,39 +56,33 @@ export const FULL_MAX = 16000;
 // { do: 'full' }, at the end: it is the last thing done before each picture.
 export function parseShotArgs(args) {
   const usage = new Error('usage: soloagile shots <url> [dir] | --card <n>[#fragment] [dir]   [--click "<words on it>"] [--type "<box>=<text>"] [--press <key>] [--wait "<words or selector>"] ... [--full]');
-  let full = false;
   let card;
   let hash = '';
-  const plain = [];
+  const f = readFlags(args, { click: 'strings', type: 'strings', press: 'strings', wait: 'strings', full: 'boolean', card: 'string' });
+  if (f.unknown.length || f.missing.length) throw usage;
+  const full = Boolean(f.values.full);
+  const plain = f.positionals;
   const steps = [];
-  for (let i = 0; i < args.length; i++) {
-    if (args[i] === '--click' || args[i] === '--type' || args[i] === '--press' || args[i] === '--wait') {
-      const value = args[++i];
+  // The steps run in the order they were typed, so the reader's order is kept (#346).
+  for (const { name, value } of f.order) {
+    if (name === 'wait') {
+      steps.push({ do: 'wait', what: value });
+    } else if (name === 'press') {
+      if (!KEYS[value] && [...value].length !== 1) throw new Error(`${usage.message}\n--press takes one character or a key: ${Object.keys(KEYS).join(', ')}`);
+      steps.push({ do: 'press', what: value });
+    } else if (name === 'click') {
       if (!value) throw usage;
-      if (args[i - 1] === '--wait') {
-        steps.push({ do: 'wait', what: value });
-      } else if (args[i - 1] === '--press') {
-        if (!KEYS[value] && [...value].length !== 1) throw new Error(`${usage.message}\n--press takes one character or a key: ${Object.keys(KEYS).join(', ')}`);
-        steps.push({ do: 'press', what: value });
-      } else if (args[i - 1] === '--click') {
-        steps.push({ do: 'click', what: value });
-      } else {
-        const at = value.indexOf('=');
-        if (at < 1) throw usage;
-        steps.push({ do: 'type', what: value.slice(0, at), text: value.slice(at + 1) });
-      }
-    } else if (args[i] === '--full') {
-      full = true;
-    } else if (args[i] === '--card') {
+      steps.push({ do: 'click', what: value });
+    } else if (name === 'type') {
+      const at = value.indexOf('=');
+      if (at < 1) throw usage;
+      steps.push({ do: 'type', what: value.slice(0, at), text: value.slice(at + 1) });
+    } else if (name === 'card') {
       // "7", "#7" or "#7#plan": the part after the number's own # is the page's fragment.
-      const m = /^#?(\d+)(#.*)?$/.exec(args[++i] ?? '');
+      const m = /^#?(\d+)(#.*)?$/.exec(value ?? '');
       if (!m || Number(m[1]) < 1) throw usage;
       card = Number(m[1]);
       hash = m[2] ?? '';
-    } else if (args[i].startsWith('--')) {
-      throw usage;
-    } else {
-      plain.push(args[i]);
     }
   }
   if (full) steps.push({ do: 'full' });
