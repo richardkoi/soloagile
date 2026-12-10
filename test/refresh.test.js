@@ -347,32 +347,38 @@ test('on a 360px phone the open tab is scrolled into the strip, and each edge fa
   const { out } = buildProject(repo, new Date('2026-10-02T12:00:00.000Z'));
   const seen = await withPage(pathToFileURL(out).href, async (page) => {
     await page.send('Emulation.setDeviceMetricsOverride', { width: 360, height: 780, deviceScaleFactor: 1, mobile: true });
-    await nap(300);
     const run = async (expression) => (await page.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })).result.value;
+    // Each step waits for what it checks to settle, up to 3 s, rather than reading it at a
+    // fixed moment, so a busy machine can't fail it (#342, Fable's finding 10). until(get,
+    // done) reads get() every 50 ms until done(value), and gives the last value either way.
+    const until = `const until = async (get, done) => { let v = get(); for (const t = Date.now() + 3000; !done(v) && Date.now() < t; v = get()) await new Promise((ok) => setTimeout(ok, 50)); return v; };`;
+    const shows = (hash) => `(() => { const nav = document.querySelector('.dk-nav').getBoundingClientRect(), a = document.querySelector('.dk-nav a[href="${hash}"]')?.getBoundingClientRect(); return a ? { inside: a.left >= nav.left - 0.5 && a.right <= nav.right + 0.5, a: [a.left, a.right], nav: [nav.left, nav.right] } : { inside: false }; })()`;
+    await run(`(async () => { ${until} await until(() => document.readyState, (r) => r === 'complete'); })()`);
     // Is the open tab's link wholly inside the strip's visible box?
     const inView = (hash) => run(`(async () => {
+      ${until}
       document.querySelector('.dk-nav').scrollLeft = 0;
       location.hash = ${JSON.stringify(hash)};
-      await new Promise((ok) => setTimeout(ok, 300));
-      const nav = document.querySelector('.dk-nav').getBoundingClientRect();
-      const a = document.querySelector('.dk-nav a[href="${hash}"]').getBoundingClientRect();
-      return { inside: a.left >= nav.left - 0.5 && a.right <= nav.right + 0.5, a: [a.left, a.right], nav: [nav.left, nav.right] };
+      return until(() => ${shows(hash)}, (v) => v.inside);
     })()`);
-    // The two fades' widths at a scroll position (the registered --fade-start / --fade-end).
+    // The two fades' widths at a scroll position (the registered --fade-start / --fade-end),
+    // waited for until they reach what that end should show.
     const fades = (where) => run(`(async () => {
+      ${until}
       const nav = document.querySelector('.dk-nav');
       nav.scrollLeft = ${where === 'start' ? 0 : 'nav.scrollWidth'};
-      await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
-      const s = getComputedStyle(nav);
-      return { left: s.getPropertyValue('--fade-start').trim(), right: s.getPropertyValue('--fade-end').trim(), overflows: nav.scrollWidth > nav.clientWidth };
+      const read = () => { const s = getComputedStyle(nav); return { left: s.getPropertyValue('--fade-start').trim(), right: s.getPropertyValue('--fade-end').trim(), overflows: nav.scrollWidth > nav.clientWidth }; };
+      return until(read, (v) => ${where === 'start' ? "v.left === '0px' && v.right === '32px'" : "v.left === '32px' && v.right === '0px'"});
     })()`);
     const settings = await inView('#settings');
     const links = await inView('#links');
     // Load straight onto #settings too: the script runs on load, not only on hashchange.
     await run(`location.hash = '#settings'`);
     await page.send('Page.reload');
-    await nap(500);
-    const loaded = await run(`(() => { const nav = document.querySelector('.dk-nav').getBoundingClientRect(), a = document.querySelector('.dk-nav a[href="#settings"]').getBoundingClientRect(); return a.left >= nav.left - 0.5 && a.right <= nav.right + 0.5; })()`);
+    // The reload drops the page's context: wait until the new page answers and has loaded.
+    const t = Date.now() + 5000;
+    while (Date.now() < t && (await run('document.readyState').catch(() => '')) !== 'complete') await nap(50);
+    const loaded = (await run(`(async () => { ${until} return until(() => ${shows('#settings')}, (v) => v.inside); })()`)).inside;
     return { settings, links, loaded, start: await fades('start'), end: await fades('end') };
   });
   assert.ok(seen.settings.inside, `Settings is in the strip's view: ${JSON.stringify(seen.settings)}`);
