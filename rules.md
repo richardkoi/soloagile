@@ -56,7 +56,8 @@ in `pm/`. Follow these rules while you work here.
   anything in a browser, run `soloagile shots <url>` and read its pictures; the phone shots are taken
   before the card moves to Needs your look. A new chart is checked on a busy project too.
   A new skill is run once for real, and its `tested:` line says what it did.
-- **Release**: commit without being asked, before Needs your look. Deploy where there's a
+- **Release**: commit without being asked, before Needs your look. Moves, renames and
+  reformatting go in a commit of their own, apart from changes in behaviour. Deploy where there's a
   server, and write the release note.
 - **Feedback**: the user's look. When a milestone's last card is approved, run
   `/soloagile:retro`. A check that needs days to pass becomes a follow-up card with a

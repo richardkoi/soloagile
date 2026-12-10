@@ -217,3 +217,9 @@ test('the retro offers a clean-up card when none ran in the last three milestone
   const draft = step(read('retro').replace(/\n\s*/g, ' '), '**Draft**', '**Ask**');
   assert.match(draft, /When none of the last three milestones held a clean-up card \(one that only removes duplicated or dead code, with no change in behaviour\), one of the four is such a card/);
 });
+
+test('moves, renames and reformatting commit apart from behaviour changes, in the rules and the commit skill (#326)', () => {
+  const rules = readFileSync(join(SKILLS, '..', 'rules.md'), 'utf8').replace(/\n\s*/g, ' ');
+  assert.match(rules, /Moves, renames and reformatting go in a commit of their own, apart from changes in behaviour/);
+  assert.match(read('commit').replace(/\n\s*/g, ' '), /Moves, renames and reformatting commit apart from changes in behaviour: when the diff mixes them, make two commits, the tidy-up first/);
+});
