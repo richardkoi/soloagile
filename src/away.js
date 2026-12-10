@@ -5,11 +5,14 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { batchGuess, byWhen } from './guess.js';
+import { alive, sessionPid } from './lock.js';
 
 export const awayPath = (repo) => join(repo, 'pm', 'away.json');
 
-export function startAway(repo, now = new Date()) {
-  writeFileSync(awayPath(repo), `${JSON.stringify({ started: now.toISOString() })}\n`);
+// The file names the run's Claude session by its process (#339), so a run that died, its
+// terminal closed or the machine restarted, can be told from one still going.
+export function startAway(repo, now = new Date(), pid = sessionPid()) {
+  writeFileSync(awayPath(repo), `${JSON.stringify({ started: now.toISOString(), pid })}\n`);
 }
 
 // True when there was a run to end.
@@ -20,14 +23,23 @@ export function endAway(repo) {
   return true;
 }
 
-// { started: Date } or null; a file that can't be read is no run.
+// { started: Date } or null; a file that can't be read is no run. A run whose session has
+// gone (#339, Fable's finding 5) is no run either: its file is removed here, so the next
+// build drops the strip and the Stop hook works again. A file from before #339 names no
+// session and is taken as live.
 export function readAway(repo) {
+  let json;
   try {
-    const started = new Date(JSON.parse(readFileSync(awayPath(repo), 'utf8')).started);
-    return Number.isNaN(started.getTime()) ? null : { started };
+    json = JSON.parse(readFileSync(awayPath(repo), 'utf8'));
   } catch {
     return null;
   }
+  if (Number.isInteger(json.pid) && !alive(json.pid)) {
+    rmSync(awayPath(repo), { force: true });
+    return null;
+  }
+  const started = new Date(json.started);
+  return Number.isNaN(started.getTime()) ? null : { started };
 }
 
 const at = (s) => new Date(s.replace(' ', 'T')).getTime();

@@ -8,7 +8,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { awayPath } from './away.js';
+import { readAway } from './away.js';
 import { habitOn } from './habits.js';
 import { ownDir } from './settings.js';
 
@@ -57,7 +57,7 @@ export async function stopCheck(input, { usageStop = async () => false, run = ru
   const repo = input?.cwd;
   if (!repo || !existsSync(join(repo, 'pm'))) return null;
   if (!habitOn(repo, 'check-on-stop')) return null;
-  if (existsSync(awayPath(repo))) return null;
+  if (readAway(repo)) return null; // a live away run; a dead one's file is cleared (#339)
   if ((input.background_tasks ?? []).some((t) => t.status === 'running')) return null;
   const session = input.session_id ?? 'session';
   const failed = readTries(session);

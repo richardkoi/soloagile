@@ -105,3 +105,24 @@ test('on a phone the strip sits under the title, above the tabs, and wraps (#330
   assert.match(phone, /\.header:has\(\.away-strip\)\s*\{\s*grid-template-areas:\s*"title right"\s*"away away"\s*"nav nav"/);
   assert.match(phone, /\.away-strip\s*\{[^}]*white-space:\s*normal/);
 });
+
+test('a dead away run clears itself: the file names its session, and a build that finds it gone drops the file and the strip (#339)', async () => {
+  const { stopCheck } = await import('../src/stopcheck.js');
+  const dead = spawnSync(process.execPath, ['-e', 'console.log(process.pid)'], { encoding: 'utf8' }).stdout.trim() * 1;
+  const repo = project();
+  startAway(repo, new Date(), process.pid);
+  assert.equal(JSON.parse(readFileSync(join(repo, 'pm', 'away.json'), 'utf8')).pid, process.pid, 'names its session');
+  assert.ok(readAway(repo), 'a live run');
+  startAway(repo, new Date(), dead);
+  assert.match(readFileSync(buildProject(repo).out, 'utf8'), /<body/);
+  assert.equal(existsSync(join(repo, 'pm', 'away.json')), false, 'the build removed the dead run');
+  assert.doesNotMatch(readFileSync(buildProject(repo).out, 'utf8'), /class="away-strip"/);
+  // A file from before #339 names no session, and is taken as live.
+  writeFileSync(join(repo, 'pm', 'away.json'), JSON.stringify({ started: new Date().toISOString() }));
+  assert.ok(readAway(repo));
+  // The Stop hook, with its habit on, is no longer switched off by a dead run's file.
+  writeFileSync(join(repo, 'pm', 'settings.json'), JSON.stringify({ habits: { 'check-on-stop': true } }));
+  startAway(repo, new Date(), dead);
+  await stopCheck({ cwd: repo, session_id: 's' });
+  assert.equal(existsSync(join(repo, 'pm', 'away.json')), false, 'the Stop hook cleared it too');
+});
