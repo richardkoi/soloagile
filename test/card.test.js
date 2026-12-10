@@ -328,3 +328,20 @@ test('a move takes the whole card, blank lines and all; card note drops blank li
     assert.throws(() => runCard(argv, { board, plan, archive: '', today: '2026-12-10' }), /title is one line/, argv[0]);
   }
 });
+
+test('a milestone moves to in progress when its first card starts (#288)', async () => {
+  const { startMilestone } = await import('../src/card.js');
+  const plan = '# P\n\n## Milestones\n\n### M1 — One · in progress\nshort: One\n\n### M2 — Two · not started\nshort: Two\n';
+  assert.match(startMilestone(plan, 'M2'), /### M2 — Two · in progress\n/);
+  assert.equal(startMilestone(plan, 'M1'), null, 'already started');
+  assert.equal(startMilestone(plan, 'M9'), null, 'not there');
+  const repo = mkdtempSync(join(tmpdir(), 'pm-start-'));
+  mkdirSync(join(repo, 'pm'));
+  writeFileSync(join(repo, 'pm', 'plan.md'), plan);
+  writeFileSync(join(repo, 'pm', 'board.md'), '# Board\n<!-- next-id: 3 -->\n\n## Ideas\n\n## Up next\n- #2 A card · M2 · 1 pt\n  done when: x\n\n## Doing\n\n## Needs your look\n\n## Needs your decision\n\n## Done\n');
+  const PM = fileURLToPath(new URL('../bin/soloagile', import.meta.url));
+  const r = spawnSync(PM, ['card', 'move', '2', 'doing'], { cwd: repo, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /M2 is in progress/);
+  assert.match(readFileSync(join(repo, 'pm', 'plan.md'), 'utf8'), /### M2 — Two · in progress/);
+});

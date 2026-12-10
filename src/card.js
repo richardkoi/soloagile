@@ -508,3 +508,11 @@ export function moveMilestone(planMd, boardMd, { id, top = false, before, after 
 export const MILESTONE_USAGE = `soloagile milestone, run in the project's folder:
   soloagile milestone move M<n> --top | --before M<m> | --after M<m>
       moves the milestone in pm/plan.md; Up next is grouped by milestone in that order`;
+
+// A milestone moves to in progress when its first card starts (#288): the plan's heading
+// "### M3 — Name · not started" becomes "· in progress". Returns the new plan, or null
+// when the milestone isn't there or has already started.
+export function startMilestone(planMd, milestone) {
+  const heading = new RegExp(`^(### ${milestone}\\s+[—–-]\\s+.+?\\s+·\\s+)not started\\s*$`, 'm');
+  return heading.test(planMd) ? planMd.replace(heading, '$1in progress') : null;
+}
