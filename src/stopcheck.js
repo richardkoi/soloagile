@@ -6,6 +6,7 @@
 // checks each card itself), once soloagile usage says stop, or while background work is
 // still running, since then the turn is only paused.
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readAway } from './away.js';
@@ -31,19 +32,38 @@ export function dirty(repo) {
   return r.stdout.split('\n').filter(Boolean).some((l) => !/^.. "?pm\//.test(l));
 }
 
-const triesFile = (session) => join(ownDir(), 'stop-tries', `${String(session).replace(/[^\w.-]/g, '_')}.json`);
-const readTries = (session) => {
+// What this session's Stop hook last found (#340, Rich's pick a): { hash, result, failed,
+// reason }. hash is the tree's changes when it last looked; result is pass, fail or gave-up.
+const stateFile = (session) => join(ownDir(), 'stop-tries', `${String(session).replace(/[^\w.-]/g, '_')}.json`);
+const readState = (session) => {
   try {
-    return JSON.parse(readFileSync(triesFile(session), 'utf8')).failed ?? 0;
+    return JSON.parse(readFileSync(stateFile(session), 'utf8'));
   } catch {
-    return 0;
+    return {};
   }
 };
-const writeTries = (session, failed) => {
-  if (!failed) return rmSync(triesFile(session), { force: true });
+const writeState = (session, state) => {
+  if (!state) return rmSync(stateFile(session), { force: true });
   mkdirSync(join(ownDir(), 'stop-tries'), { recursive: true });
-  writeFileSync(triesFile(session), `${JSON.stringify({ failed })}\n`);
+  writeFileSync(stateFile(session), `${JSON.stringify(state)}\n`);
 };
+
+// The tree's changes outside pm/, as one hash: the diff against HEAD and each untracked
+// file's name and content. The same hash means nothing changed since the hook last looked.
+export function treeHash(repo) {
+  const git = (...a) => spawnSync('git', a, { cwd: repo, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }).stdout ?? '';
+  const h = createHash('sha1');
+  h.update(git('diff', 'HEAD', '--', '.', ':(exclude)pm'));
+  for (const f of git('ls-files', '--others', '--exclude-standard', '--', '.', ':(exclude)pm').split('\n').filter(Boolean)) {
+    h.update(`\0${f}\0`);
+    try {
+      h.update(readFileSync(join(repo, f)));
+    } catch {
+      // gone, or a folder: its name is enough
+    }
+  }
+  return h.digest('hex');
+}
 
 const runCheck = (repo, command) => {
   const r = spawnSync('sh', ['-c', `${command} 2>&1`], { cwd: repo, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
@@ -60,14 +80,26 @@ export async function stopCheck(input, { usageStop = async () => false, run = ru
   if (readAway(repo)) return null; // a live away run; a dead one's file is cleared (#339)
   if ((input.background_tasks ?? []).some((t) => t.status === 'running')) return null;
   const session = input.session_id ?? 'session';
-  const failed = readTries(session);
-  if (failed >= TRIES) {
-    writeTries(session, 0); // reported already: this stop goes through
+  if (!dirty(repo)) {
+    writeState(session, null);
     return null;
   }
-  if (!dirty(repo)) {
-    writeTries(session, 0);
-    return null;
+  const hash = treeHash(repo);
+  const st = readState(session);
+  const stopNow = `That is ${TRIES} failures in a row: stop fixing, and tell the user what fails and what you tried.`;
+  const blocked = (n, command, tail) => ({
+    decision: 'block',
+    reason: `soloagile check-on-stop: \`${command}\` failed with uncommitted changes. ${n >= TRIES ? stopNow : `Fix it, then finish (try ${n} of ${TRIES}).`}\nIts last ${TAIL} lines:\n${tail}`,
+  });
+  // Nothing changed since the last look (#340): a pass or a give-up stands, with no run; an
+  // unfixed failure counts as another try, from the output already had.
+  if (st.hash === hash) {
+    if (st.result === 'pass' || st.result === 'gave-up') return null;
+    if (st.result === 'fail') {
+      const n = st.failed + 1;
+      writeState(session, { hash, result: n >= TRIES ? 'gave-up' : 'fail', failed: n, command: st.command, tail: st.tail });
+      return blocked(n, st.command, st.tail);
+    }
   }
   if (await usageStop()) return null;
   const overview = join(repo, 'pm', 'overview.md');
@@ -75,14 +107,13 @@ export async function stopCheck(input, { usageStop = async () => false, run = ru
   for (const command of checks) {
     const { ok, out } = run(repo, command);
     if (ok) continue;
-    const n = failed + 1;
-    writeTries(session, n);
+    const n = (st.result === 'fail' ? st.failed : 0) + 1;
     const tail = out.trimEnd().split('\n').slice(-TAIL).join('\n');
-    const then = n >= TRIES
-      ? `That is ${TRIES} failures in a row: stop fixing, and tell the user what fails and what you tried.`
-      : `Fix it, then finish (try ${n} of ${TRIES}).`;
-    return { decision: 'block', reason: `soloagile check-on-stop: \`${command}\` failed with uncommitted changes. ${then}\nIts last ${TAIL} lines:\n${tail}` };
+    // After the third failure the hook gives up on this tree for good: later stops with the
+    // same changes go through without a run, so Claude can't loop on a check it can't fix.
+    writeState(session, { hash, result: n >= TRIES ? 'gave-up' : 'fail', failed: n, command, tail });
+    return blocked(n, command, tail);
   }
-  writeTries(session, 0);
+  writeState(session, { hash, result: 'pass' });
   return null;
 }

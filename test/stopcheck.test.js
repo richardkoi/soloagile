@@ -61,7 +61,33 @@ test('after 3 failures Claude is told to stop and report, and the next stop goes
   for (let i = 1; i < TRIES; i++) assert.match((await stopCheck(same)).reason, new RegExp(`try ${i} of 3`));
   assert.match((await stopCheck(same)).reason, /3 failures in a row: stop fixing, and tell the user what fails/);
   assert.equal(await stopCheck(same), null, 'the report goes through');
-  assert.match((await stopCheck(same)).reason, /try 1 of 3/, 'and the count starts again');
+  assert.equal(await stopCheck(same), null, 'and so does every later stop with the same changes (#340)');
+  change(repo);
+  assert.match((await stopCheck(same)).reason, /try 1 of 3/, 'new changes start a new count');
+});
+
+test('the Stop hook gives up for good after 3 failures and reruns nothing on an unchanged tree (#340)', async () => {
+  const repo = project();
+  change(repo);
+  let runs = 0;
+  const fail = (r, command) => { runs++; return { ok: false, out: 'boom' }; };
+  const pass = (r, command) => { runs++; return { ok: true, out: '' }; };
+  const same = input(repo);
+  assert.match((await stopCheck(same, { run: fail })).reason, /try 1 of 3/);
+  assert.equal(runs, 1);
+  // A turn that changed nothing: no run, the failure stands as another try.
+  assert.match((await stopCheck(same, { run: fail })).reason, /try 2 of 3[\s\S]*boom/);
+  assert.match((await stopCheck(same, { run: fail })).reason, /3 failures in a row/);
+  assert.equal(runs, 1, 'tries 2 and 3 reran nothing');
+  for (let i = 0; i < 3; i++) assert.equal(await stopCheck(same, { run: fail }), null, 'a 4th stop and on go through');
+  assert.equal(runs, 1);
+  // A pass on a tree is not rerun either.
+  change(repo);
+  assert.equal(await stopCheck(same, { run: pass }), null);
+  const after = runs;
+  assert.equal(after, 3, 'both checks ran once');
+  assert.equal(await stopCheck(same, { run: pass }), null);
+  assert.equal(runs, after, 'the unchanged tree after a pass reran nothing');
 });
 
 test('passing checks let Claude stop (#313)', async () => {
