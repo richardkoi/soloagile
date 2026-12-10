@@ -687,6 +687,9 @@ body:has(#settings:target) .tab-settings { display: block; }
   .header { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title right" "nav nav"; gap: var(--space-sm); }
   .header-left { display: contents; }
   .header-left > div { grid-area: title; min-width: 0; }
+  /* The away strip (#330) under the title, full width, wrapping rather than cut off. */
+  .header:has(.away-strip) { grid-template-areas: "title right" "away away" "nav nav"; }
+  .away-strip { grid-area: away; white-space: normal; border-radius: var(--radius-md, 10px); }
   .header-right { grid-area: right; display: grid; grid-template-columns: auto auto auto; justify-items: end; align-items: center; gap: 4px var(--space-sm); }
   [data-awake="none"] .header-right { grid-template-columns: auto auto; }   /* no Awake button, so no empty column */
   .header-right .updated { grid-column: 1 / -1; grid-row: 2; white-space: nowrap; }

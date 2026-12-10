@@ -98,3 +98,10 @@ test('the away skill starts the strip after its plan line and ends it before sav
   assert.ok(skill.indexOf('`soloagile away end`') < skill.indexOf('the save skill'));
   assert.match(skill, /Bash\(soloagile away:\*\)/);
 });
+
+test('on a phone the strip sits under the title, above the tabs, and wraps (#330)', () => {
+  const head = readFileSync(fileURLToPath(new URL('../template/head.html', import.meta.url)), 'utf8');
+  const phone = head.slice(head.indexOf('@media (max-width: 700px) {\n'));
+  assert.match(phone, /\.header:has\(\.away-strip\)\s*\{\s*grid-template-areas:\s*"title right"\s*"away away"\s*"nav nav"/);
+  assert.match(phone, /\.away-strip\s*\{[^}]*white-space:\s*normal/);
+});
