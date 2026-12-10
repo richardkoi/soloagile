@@ -4,6 +4,7 @@ This project's page (board, plan, reports, releases, docs, links) is kept in `pm
 - `pm/board.md` is the only task list. Change it with `soloagile card` (alone, it lists every form), in the same turn as other work, joined with `&&`. Never edit `pm/index.html`.
 - Move a card to Doing before its first edit, one at a time; to Needs your look once live; to Needs your decision when blocked on the user. Only the user's yes moves a card to Done.
 - A new card gets points (1, 2, 3, 5, 8; 13 means split it), a milestone from `pm/plan.md`, and a done when that names only projects on this machine. Each `still works:` line on a card (`card add --still-works "…"`) gets a test that the behaviour still works.
+- A fact from docs or research in a card or plan is tagged `[verify]`; the build checks each before writing code and notes the result on the card.
 - Design: 1 or 2 points, say the approach in a line and carry on; 3 or more, ask with options, a picture of each for anything visual.
 - Test: run the checks under `## Checks` in `pm/overview.md`. A `tested:` line says only what ran, `not tested:` what didn't. Browser work gets `soloagile shots`, phone shots before Needs your look.
 - Release: commit without being asked, before Needs your look; deploy where there's a server; write the release note.

@@ -37,7 +37,10 @@ in `pm/`. Follow these rules while you work here.
 
 ## The wheel: Plan → Design → Develop → Test → Release → Feedback
 - **Plan**: title, points, milestone and a "done when" that names only projects on this
-  machine. When a plan leans on a fact from docs, try it for real first. When a milestone
+  machine. When a plan leans on a fact from docs, try it for real first. A fact from docs
+  or research written into a card or plan is tagged `[verify]`;
+  before writing code, the build checks each in the repo or by trying it, and notes the
+  result on the card (`verified: …` or `wrong: …`). When a milestone
   can only be proven in a special set-up, setting that up is its first card.
 - **Design**: 1 or 2 points, say the approach in a line and carry on. 3 or more, make it a
   design card in Needs your decision with options and ask; for anything visual, give each

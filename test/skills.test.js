@@ -198,3 +198,9 @@ test('the build and parallel helpers add a test for each still works: line (#320
   assert.match(readFileSync(join(SKILLS, '..', 'digest.md'), 'utf8'), /Each `still works:` line on a card \(`card add --still-works "…"`\) gets a test/);
   assert.match(step(read('parallel').replace(/\n\s*/g, ' '), '**3. Start', '**4.'), /writes a test for each "done when" and each `still works:` line \(#320\)/);
 });
+
+test('facts from docs or research are tagged [verify] and checked before the build, the result noted on the card (#321)', () => {
+  const rules = readFileSync(join(SKILLS, '..', 'rules.md'), 'utf8').replace(/\n\s*/g, ' ');
+  assert.match(rules, /A fact from docs or research written into a card or plan is tagged `\[verify\]`; before writing code, the build checks each in the repo or by trying it, and notes the result on the card/);
+  assert.match(readFileSync(join(SKILLS, '..', 'digest.md'), 'utf8'), /tagged `\[verify\]`; the build checks each before writing code and notes the result on the card/);
+});
