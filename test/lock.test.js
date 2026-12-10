@@ -104,3 +104,24 @@ test('the away skill locks what a card needs, builds another card while it is he
   assert.match(skill, /`soloagile unlock <name>` once the card is committed/);
   assert.match(skill, /Bash\(soloagile lock:\*\)/);
 });
+
+test('a lock ends with its card: moving it to look, decision or done frees it, and away parks a card after 6 tries (#338)', async () => {
+  const { writeFileSync, readFileSync } = await import('node:fs');
+  for (const lane of ['look', 'decision', 'done']) {
+    const repo = project('lockcard');
+    writeFileSync(join(repo, 'pm', 'board.md'), '# Board\n<!-- next-id: 8 -->\n\n## Ideas\n\n## Up next\n\n## Doing\n- #7 Godot scene · M1 · 1 pt · develop\n  done when: x\n  tested: y\n\n## Needs your look\n\n## Needs your decision\n\n## Done\n');
+    writeFileSync(join(repo, 'pm', 'plan.md'), '# P\n\n## Milestones\n\n### M1 — One · in progress\nshort: One\nCards: #7\nDone when: x\n');
+    const other = takeLock('gpu', { repo: project('elsewhere'), card: 7, pid: process.pid });
+    assert.ok(other.ok);
+    assert.ok(takeLock('godot', { repo, card: 7, pid: process.pid }).ok);
+    const args = lane === 'decision' ? ['card', 'move', '7', 'decision', '--option', 'a', '--option', 'b'] : ['card', 'move', '7', lane];
+    const r = spawnSync(PM, args, { cwd: repo, encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /freed the godot lock #7 held/, lane);
+    assert.equal(readLock('godot'), null, `${lane} frees it`);
+    assert.ok(readLock('gpu'), "another project's lock for a card of the same number stays");
+    freeLock('gpu', { repo: '/x/elsewhere', force: true });
+  }
+  const away = readFileSync(fileURLToPath(new URL('../skills/away/SKILL.md', import.meta.url)), 'utf8');
+  assert.match(away, /After 6 tries, about an hour, park the card in Needs your decision/);
+});

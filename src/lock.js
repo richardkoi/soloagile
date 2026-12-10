@@ -83,6 +83,16 @@ export function freeLock(name, { repo, force = false }) {
   return 'freed';
 }
 
+// A lock ends with its card (#338, Fable's finding 4): when card id of this project leaves
+// Doing for Needs your look, Needs your decision or Done, every lock it holds is freed, so a
+// forgotten unlock can't keep another project waiting. Returns the names freed.
+export function freeCardLocks(repo, id) {
+  const project = basename(repo);
+  const mine = listLocks().filter((l) => l.project === project && l.card != null && Number(l.card) === Number(id));
+  for (const l of mine) rmSync(fileOf(l.name), { force: true });
+  return mine.map((l) => l.name);
+}
+
 export function listLocks() {
   if (!existsSync(lockDir())) return [];
   return readdirSync(lockDir())

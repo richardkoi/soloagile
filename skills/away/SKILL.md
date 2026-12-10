@@ -57,7 +57,9 @@ command that says a card has run past its range prints it too: say it then as we
   graphics card or the laptop. Run `soloagile lock <name> --card <n>` before its first edit.
   When it exits 2, another project holds it: leave the card in Up next, build the next card,
   and try the lock again after each card; when only such cards are left, try every 10
-  minutes. Run `soloagile unlock <name>` once the card is committed.
+  minutes. After 6 tries, about an hour, park the card in Needs your decision with a line
+  naming who holds the lock, and go on (#338). Run `soloagile unlock <name>` once the card is
+  committed; moving the card to Needs your look, Needs your decision or Done frees it anyway.
 - Skip a card that needs the user: an unanswered design, a deploy to a live server, a
   purchase, an account, anything only they can approve. It waits in Needs your decision,
   with the question written on it.
