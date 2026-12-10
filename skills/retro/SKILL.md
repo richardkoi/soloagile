@@ -59,6 +59,9 @@ fewer, and comes from something that happened, not a general truth:
   as what to do, tagged with this retro and the card that showed the need: `soloagile rule
   "<the rule>" --from "retro of M3, #12"`. It numbers the rule, and writes nothing when the
   retro-rules habit is off.
+- Ask, with the picks, whether a lesson should also be a rule for every project, not only
+  this one. If so, it goes in the user's own global `CLAUDE.md` too (in soloagile's own
+  repo, in `rules.md`), as a card if it needs more than a line.
 - Their "what's next" picks become the next milestone in `pm/plan.md`, as `not started`:
   a name, a line on why, a numbered list of the cards-to-be with points, and a "Done
   when". No cards yet: they are made when the milestone starts. If they picked nothing,

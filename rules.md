@@ -28,7 +28,9 @@ in `pm/`. Follow these rules while you work here.
   a guessed build time (`card add` sets it from the finished cards; --guess only for an
   unusual card), and a milestone from `pm/plan.md`. With none
   fitting, add one there as `not started`. A card that comes after a milestone's work is
-  done goes in a new milestone, not the open old one. A milestone has a `short:` line of 2
+  done goes in a new milestone, not the open old one; a follow-up card (a gap found, or a
+  check that has to wait) joins the closest open milestone instead, not a milestone of its
+  own. A milestone has a `short:` line of 2
   to 4 words and a `Cards:` line naming its cards.
 - Follow each habit listed below that is on; `soloagile set <habit> on|off [--all]` switches one.
 - Every address you create (site, port, artifact, doc, repo) goes in `pm/links.md` at once,
@@ -41,7 +43,11 @@ in `pm/`. Follow these rules while you work here.
   or research written into a card or plan is tagged `[verify]`;
   before writing code, the build checks each in the repo or by trying it, and notes the
   result on the card (`verified: …` or `wrong: …`). When a milestone
-  can only be proven in a special set-up, setting that up is its first card.
+  can only be proven in a special set-up, setting that up is its first card. Before
+  measuring against a bar, write in the done when exactly what the measure counts. Before
+  building a card, check that no earlier card or rule already covers it. Before a card waits
+  on a real run (an away day, a fleet run), check whether a past run's logs already show
+  it; if it must wait, add it with `--waits-on-run`, which guesses its time from past runs.
 - **Design**: 1 or 2 points, say the approach in a line and carry on. 3 or more, make it a
   design card in Needs your decision with options and ask; for anything visual, give each
   option a picture with `soloagile design <n> <letter> <mock-up.html>`.
@@ -55,7 +61,8 @@ in `pm/`. Follow these rules while you work here.
   `tested:` line saying only what ran; what didn't goes on a `not tested:` line. For
   anything in a browser, run `soloagile shots <url>` and read its pictures; the phone shots are taken
   before the card moves to Needs your look. A new chart is checked on a busy project too.
-  A new skill is run once for real, and its `tested:` line says what it did.
+  A new skill is run once for real, and its `tested:` line says what it did. A `not tested:`
+  gap that matters gets a follow-up card when its card is done.
 - **Release**: commit without being asked, before Needs your look. Moves, renames and
   reformatting go in a commit of their own, apart from changes in behaviour. Deploy where there's a
   server, and write the release note.

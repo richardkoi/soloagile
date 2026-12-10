@@ -64,3 +64,16 @@ test('soloagile rule --remove takes a rule out and renumbers the rest, leaving o
   assert.match(readFileSync(join(repo, 'CLAUDE.md'), 'utf8'), /2\. Two\. \(From y\.\)\n3\. Four\.\n/);
   assert.equal(spawnSync(PM, ['rule', '--remove', '7'], { cwd: repo, encoding: 'utf8' }).status, 2);
 });
+
+test('rules.md and the retro carry six lessons from retros for every project (#189, #190, #191, #289, #294, #295)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\s+/g, ' ');
+  const rules = read('rules.md');
+  assert.match(rules, /Before measuring against a bar, write in the done when exactly what the measure counts/, '#189');
+  assert.match(rules, /Before building a card, check that no earlier card or rule already covers it/, '#191');
+  assert.match(rules, /A `not tested:` gap that matters gets a follow-up card when its card is done/, '#289');
+  assert.match(rules, /Before a card waits on a real run .* check whether a past run's logs already show it/, '#294');
+  assert.match(rules, /--waits-on-run/, '#290 named');
+  assert.match(rules, /a follow-up card .* joins the closest open milestone instead/, '#295');
+  assert.match(read('skills/retro/SKILL.md'), /whether a lesson should also be a rule for every project/, '#190');
+});
