@@ -47,5 +47,5 @@ test('as a hook it rewrites a plain test command, keeps the other fields, gives 
   assert.match(JSON.parse(r.stdout).hookSpecificOutput.updatedInput.command, /pytest 2>&1 \| tail -n 100$/);
   assert.equal(spawnSync('node', [HOOK], { input: 'nope', encoding: 'utf8' }).stdout, '');
   const hooks = JSON.parse(readFileSync(new URL('../hooks/hooks.json', import.meta.url), 'utf8')).hooks;
-  assert.ok(hooks.PreToolUse.some((h) => h.matcher === 'Bash' && h.hooks[0].command === 'node "${CLAUDE_PLUGIN_ROOT}"/hooks/trim-tests.js'));
+  assert.ok(hooks.PreToolUse.some((h) => h.matcher === 'Bash' && h.hooks[0].command === 'sh "${CLAUDE_PLUGIN_ROOT}"/hooks/gate.sh trim'));
 });

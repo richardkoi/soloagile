@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}\"/hooks/fleet-guard.js",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}\"/hooks/gate.sh guard",
             "timeout": 5
           }
         ]
@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}\"/hooks/trim-tests.js",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}\"/hooks/gate.sh trim",
             "timeout": 5
           }
         ]
@@ -28,7 +28,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/bin/soloagile hook",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}\"/hooks/gate.sh rebuild",
             "timeout": 10
           }
         ]

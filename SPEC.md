@@ -767,6 +767,7 @@ soloagile/
   .claude-plugin/         plugin.json and marketplace.json: what makes this repo a plugin and its own store
   bin/soloagile           `soloagile build [repo]`, `init`, `home`, `card`, `archive`, `board`, `finished`, `set`, `pictures`, `retake`, `cleanup`, `backup`, `rule`, `usage`, `sizes`, `link`, `shots <url>`, `design` and the hooks. On Claude's PATH while the plugin is on
   hooks/hooks.json        the hooks: the guard and test trim before a tool, rebuild after an edit, session start and end, the Stop check
+  hooks/gate.sh           starts the guard, the test trim and the rebuild in Node only when each has work (#347)
   hooks/fleet-guard.js    the guard: helpers and fleet agents are refused tokens, keys and .env
   hooks/trim-tests.js     cuts a plain test command's output to its last 100 lines
   digest.md               the 10-line rule digest the session start gives
