@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { verdict } from '../bin/fleet-guard.js';
+import { verdict } from '../hooks/fleet-guard.js';
 
-const GUARD = join(dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'fleet-guard.js');
+const GUARD = join(dirname(fileURLToPath(import.meta.url)), '..', 'hooks', 'fleet-guard.js');
 const helper = (tool_name, tool_input) => ({ agent_type: 'soloagile:tobin', tool_name, tool_input });
 const run = (input) => spawnSync('node', [GUARD], { input: JSON.stringify(input), encoding: 'utf8' });
 

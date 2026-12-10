@@ -349,7 +349,7 @@ The six columns, always in this order and always present, even when empty:
   normal (a fleet card has a plan.md in its run), and its share of the week and the 5 hours.
   A table by size sets the fleet's runs beside normal builds of the same points. With no
   usage address, or a window that reset, nothing is written.
-  The fleet guard (`bin/fleet-guard.js`, a PreToolUse hook) refuses a fleet helper, any
+  The fleet guard (`hooks/fleet-guard.js`, a PreToolUse hook) refuses a fleet helper, any
   agent whose type starts `soloagile:`, a token, the environment, a key, a login or a .env
   file. Every other session, the user's own included, is left alone.
 - **IDs are never reused.** `<!-- next-id: N -->` holds the next free ID.

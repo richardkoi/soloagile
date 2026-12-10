@@ -38,7 +38,7 @@ fi
 echo "release: tests"
 node --test >/dev/null
 echo "release: plugin validate"
-claude plugin validate . --strict >/dev/null
+tools/validate.sh
 echo "release: trigger tests (about \$1)"
 eval_ok=0
 claude plugin eval . --ablation none --no-publish --trust-plugin -j 4 --threshold 1 || eval_ok=$?
