@@ -102,7 +102,7 @@ const COMMANDS = [
   ['rules [repo]', "soloagile's rules in full, and what each of this project's habits asks"],
   ['rule "<the rule>" [--from "retro of M3, #12"]', "add a standing rule to the project's CLAUDE.md"],
   ['rule --remove <n>', 'take standing rule n out of CLAUDE.md and renumber the rest'],
-  ['usage', "the week's and the 5 hours' usage, from the address set as usageUrl; exits 3 when either reaches the stop"],
+  ['usage', "the week's and the 5 hours' usage, from the address set as usageUrl; exits 3 when either reaches the stop, 4 when the address gives no reading"],
   ['sizes [repo]', "each size's usual build time, with finished cards as examples"],
   ['guess [repo] [--replay]', "a new card's time range from the finished cards; --replay checks it on the past"],
   ['guess --batch next|M3|<n>', 'a batch of cards: likely and surely, and when it would end'],
@@ -632,7 +632,8 @@ if (cmd === 'herdr') {
 if (cmd === 'usage') {
   const u = await readUsage();
   console.log(`soloagile: ${u.said}`);
-  process.exit(u.stop ? 3 : 0);
+  // 3: past the stop. 4: an address is set but gave no reading (#336). 0: go on, or no address.
+  process.exit(u.stop ? 3 : u.unread ? 4 : 0);
 }
 
 if (cmd === 'guess') {

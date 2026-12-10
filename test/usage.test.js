@@ -30,3 +30,25 @@ test('the 5 hours as well as the week: each named, and a stop when either reache
   assert.equal(half.stop, true);
   assert.match(half.said, /gave no number at windows\.seven_day\.used_pct/);
 });
+
+test('usage that can\'t be read is flagged unread, soloagile usage exits 4, and away stops after two in a row (#336)', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const { mkdtempSync, writeFileSync, readFileSync } = await import('node:fs');
+  const { join, dirname } = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const set = { usageUrl: 'http://u.test/budget', usagePath: 'windows.seven_day.used_pct' };
+  assert.equal((await readUsage(set, async () => { throw new Error('refused'); })).unread, true, 'the address failed');
+  assert.equal((await readUsage(set, answer({}))).unread, true, 'no number at its path');
+  assert.equal((await readUsage(set, answer({ windows: { seven_day: { used_pct: 40 } } }))).unread, undefined, 'a reading');
+  assert.equal((await readUsage({}, answer({}))).unread, undefined, 'no address set is not unread');
+  const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+  const own = mkdtempSync(join(process.env.TMPDIR, 'usage-'));
+  // Port 9 on 127.0.0.1 answers with a refusal at once.
+  writeFileSync(join(own, 'settings.json'), JSON.stringify({ usageUrl: 'http://127.0.0.1:9/budget' }));
+  const run = spawnSync(join(root, 'bin', 'soloagile'), ['usage'], { encoding: 'utf8', env: { ...process.env, SOLOAGILE_DIR: own } });
+  assert.equal(run.status, 4, run.stdout + run.stderr);
+  assert.match(run.stdout, /couldn't read/);
+  const away = readFileSync(join(root, 'skills', 'away', 'SKILL.md'), 'utf8');
+  assert.match(away, /4 when the address gives no reading/);
+  assert.match(away, /Two 4s in\s+a row mean stop/);
+});

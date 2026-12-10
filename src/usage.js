@@ -21,8 +21,10 @@ export const maskUrl = (url) => String(url).replace(/^([a-z][\w+.-]*:\/\/)[^/?#]
 // Any login inside free text, such as a fetch error naming the address with a trailing slash.
 const maskLogins = (text) => String(text).replace(/([a-z][\w+.-]*:\/\/)[^\s/?#@]*@/gi, '$1***@');
 
-// { pct, pcts, stop, said, resets }: pct is the highest of them, pcts each by name, and stop
-// is true once any of them has reached the stop. resets, only with usageResets set, is each
+// { pct, pcts, stop, said, resets, unread }: pct is the highest of them, pcts each by name, and
+// stop is true once any of them has reached the stop. unread is true when an address is set
+// but gave no number (it failed, or had none at its paths): `soloagile usage` then exits 4, and
+// away stops after two in a row, rather than running on with no 98% stop (#336). resets, only with usageResets set, is each
 // window's minutes until it resets.
 export async function readUsage(settings = readSettings(), get = fetch) {
   const limit = settings.usageStop ?? 98;
@@ -34,7 +36,7 @@ export async function readUsage(settings = readSettings(), get = fetch) {
     json = await res.json();
   } catch (err) {
     const shown = maskUrl(settings.usageUrl);
-    return { pct: null, stop: false, said: `couldn't read ${shown}: ${maskLogins(String(err.message).split(settings.usageUrl).join(shown))}` };
+    return { pct: null, stop: false, unread: true, said: `couldn't read ${shown}: ${maskLogins(String(err.message).split(settings.usageUrl).join(shown))}` };
   }
   const pcts = {};
   const missing = [];
@@ -45,7 +47,8 @@ export async function readUsage(settings = readSettings(), get = fetch) {
   }
   const names = Object.keys(pcts);
   const noNumber = missing.length ? `${maskUrl(settings.usageUrl)} gave no number at ${missing.join(', ')}` : '';
-  if (!names.length) return { pct: null, stop: false, said: noNumber };
+  // An address that answers with no number at all is as good as unread (#336).
+  if (!names.length) return { pct: null, stop: false, unread: true, said: noNumber };
   // "the week is 51% used, the 5 hours 77%"
   const told = names.map((n, i) => (i ? `the ${n} ${pcts[n]}%` : `the ${n} is ${pcts[n]}% used`)).join(', ');
   const past = names.filter((n) => pcts[n] >= limit);
