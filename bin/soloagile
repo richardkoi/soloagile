@@ -41,6 +41,7 @@ import { archiveProject, finishedCards, openBoard, readArchive } from '../src/ar
 import { buildProject } from '../src/build.js';
 import { endAway, startAway } from '../src/away.js';
 import { testsFirst } from '../src/testsfirst.js';
+import { stopCheck } from '../src/stopcheck.js';
 import { freeLock, holderText, listLocks, locksText, takeLock } from '../src/lock.js';
 import { boardJson, cardPictures } from '../src/json.js';
 import { CARD_USAGE, MILESTONE_CARDS, MILESTONE_USAGE, Refused, addDecision, cardCommits, milestoneCount, moveMilestone, runCard } from '../src/card.js';
@@ -108,6 +109,7 @@ const COMMANDS = [
   ['lock [<name> --card <n>]', "take a machine-wide lock on a shared thing (godot, gpu, laptop) for this project's card; exits 2 when another project's live session holds it; alone, list the locks"],
   ['unlock <name> [--force]', "free this project's lock"],
   ['tests-first <branch> [--card <n>]', "before a helper's branch merges: its first commit is the card's tests alone, and no test changed after it unless the card says why in a tests changed: line; exits 1 if not"],
+  ['stop-check', "the Stop hook: with the check-on-stop habit on, runs the project's checks when a turn ends with uncommitted changes"],
   ['link [repo]', "print the address of the project's page"],
   ['shots <url> [dir] | shots --card <n> [dir] [--click …] [--type …] [--press …] [--wait …]', "four screenshots: desktop and phone, dark and light; --card builds the page from card-<n>'s copy first"],
   ['design <card> <letter> <mock-up> [width]', "a mock-up's picture, under an option of a waiting card"],
@@ -124,6 +126,26 @@ if (cmd === 'session-start') {
   } catch {}
   process.exit(0);
 }
+if (cmd === 'stop-check') {
+  // The Stop hook (#313): the project's checks before Claude finishes, with the check-on-stop habit on.
+  let text = '';
+  for await (const chunk of process.stdin) text += chunk;
+  let input = null;
+  try {
+    input = JSON.parse(text);
+  } catch {
+    process.exit(0);
+  }
+  try {
+    const { readSettings } = await import('../src/settings.js');
+    // Usage is read only when an address is set, so the hook adds no wait without one.
+    const usageStop = async () => Boolean(readSettings().usageUrl) && (await readUsage()).stop;
+    const out = await stopCheck(input, { usageStop });
+    if (out) process.stdout.write(JSON.stringify(out));
+  } catch {} // a broken check never traps Claude in its turn
+  process.exit(0);
+}
+
 if (cmd === 'session-end') {
   try {
     const { cwd } = JSON.parse(readFileSync(0, 'utf8'));

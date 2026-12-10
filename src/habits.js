@@ -32,6 +32,8 @@ export const HABITS = [
   { key: 'question-batches', name: 'Questions in batches', what: 'Waiting questions are asked together, up to four at a time.', card: 148,
     rule: 'Ask waiting questions together in one round, up to four to a call, each multiple choice with the recommended option first and an open answer last. Gather the questions before starting work, not one at a time between steps.' },
   // off: a habit that starts switched off until the user turns it on (#233).
+  { key: 'check-on-stop', name: 'Checks before Claude finishes', what: 'A turn that ends with uncommitted changes runs the project’s checks; a failure goes back to Claude, 3 tries at most.', card: 313, off: true,
+    rule: "A Stop hook runs the checks under ## Checks when a turn ends with uncommitted changes. When it sends a failure back, fix it before finishing; after its third failure, stop and tell the user what fails." },
   { key: 'fleet', name: 'The build fleet', what: 'A crew of helpers plans, builds, reviews and tests a card marked fleet, ending on a waiting branch.', card: 233, off: true,
     rule: 'When planning a card, mark fleet only a card of 3 points or more, or one of any size touching keys, logins, permissions or data; mark pure visual cards look; other cards build the normal way: soloagile card set <n> --mark fleet|look (the user can mark any card, and none takes it off). Before a fleet run, soloagile fleet preflight <n> refuses a card with no done when, a plain card under 3 points or a dirty tree, locks the card and says which stage to start at; soloagile fleet unlock <n> when the run ends.' },
 ];
