@@ -28,10 +28,16 @@ function cardLine(c) {
 function find(lines, id) {
   const at = lines.findIndex((l) => new RegExp(`^- #${id}(?!\\d)`).test(l));
   if (at < 0) return null;
+  // The board reader's own rule (#343): blank lines don't end a card's notes, other text
+  // does, so a blank line inside the notes can't split the card on a move. end is just
+  // past its last note; the blank lines between notes go with it and are not kept.
   let end = at + 1;
-  while (end < lines.length && /^\s{2,}\S/.test(lines[end])) end++;
+  for (let i = at + 1; i < lines.length; i++) {
+    if (/^\s{2,}\S/.test(lines[i])) end = i + 1;
+    else if (lines[i].trim()) break;
+  }
   const lane = lines.slice(0, at).findLast((l) => l.startsWith('## '))?.slice(3).trim();
-  return { at, end, lane, card: parseCardLine(lines[at].slice(2)), details: lines.slice(at + 1, end) };
+  return { at, end, lane, card: parseCardLine(lines[at].slice(2)), details: lines.slice(at + 1, end).filter((l) => l.trim()) };
 }
 
 // Puts a card's lines at the foot of a lane, above the blank line that ends it.
@@ -43,6 +49,9 @@ function put(lines, lane, block) {
   while (end - 1 > head && !lines[end - 1].trim()) end--;
   lines.splice(end, 0, ...block);
 }
+
+// A title is one line (#343): a line break would start a stray line, or a fake lane.
+const singleLine = (title) => (/[\r\n]/.test(title ?? '') ? refuse('a card\'s title is one line: take the line break out, and put the detail in a note') : title);
 
 const laneOf = (word) => LANES[word] ?? refuse(`there is no "${word}" lane; use ${LANE_NAMES.slice(0, -1).join(', ')} or ${LANE_NAMES.at(-1)}`);
 const numberOf = (word) => (/^#?\d+$/.test(word ?? '') ? Number(String(word).replace('#', '')) : refuse(`"${word ?? ''}" is not a card number; give one such as 12`));
@@ -69,6 +78,7 @@ function gone(archiveMd, id) {
 export function addCard(boardMd, planMd, { title, milestone, points = null, guess = null, lane = 'next', doneWhen, notes = [], options = [], stillWorks = [], design = false, today, past = null }) {
   const column = laneOf(lane);
   if (!title?.trim()) refuse('a card needs a title: soloagile card add "<title>" --milestone M3 --points 3');
+  singleLine(title);
   if (column === 'Needs your look' || column === 'Done') refuse(`a new card can't start in ${column}; add it to doing, then move it`);
   checkMilestone(planMd, milestone);
   const question = column === 'Needs your decision' && !design;
@@ -192,7 +202,9 @@ export function noteCard(boardMd, archiveMd, { id, line, first = false }) {
   if (!line?.trim()) refuse('say what to note: soloagile card note 12 "tested: 40 tests pass"');
   const lines = boardMd.split('\n');
   const found = find(lines, id) ?? refuse(gone(archiveMd, id));
-  lines.splice(first ? found.at + 1 : found.end, 0, ...line.trim().split('\n').map((l) => `  ${l.trim()}`));
+  // A note's blank lines are dropped (#343): one would end the card's lines for anything
+  // that reads them more strictly than the board does.
+  lines.splice(first ? found.at + 1 : found.end, 0, ...line.trim().split('\n').map((l) => l.trim()).filter(Boolean).map((l) => `  ${l}`));
   return { board: lines.join('\n'), column: found.lane, said: `noted on #${id}` };
 }
 
@@ -233,7 +245,7 @@ export function rewordCard(boardMd, archiveMd, { id, start, line }) {
   const want = start?.trim().toLowerCase();
   const inDetails = found.details.some((d) => d.trim().toLowerCase().startsWith(want));
   if (want && !inDetails && found.card.title.toLowerCase().startsWith(want)) {
-    lines[found.at] = cardLine({ ...found.card, title: line.trim() });
+    lines[found.at] = cardLine({ ...found.card, title: singleLine(line).trim() });
     return { board: lines.join('\n'), column: found.lane, said: `#${id} is now: ${lines[found.at].slice(2)}` };
   }
   const { hit } = oneLine(lines, archiveMd, id, start);
@@ -286,7 +298,7 @@ export function setCard(boardMd, planMd, archiveMd, { id, milestone, points, gue
     card.guess = guess;
     card.range = null; // a guess set by hand has no range from the past
   }
-  if (title !== undefined) card.title = title.trim() || refuse('a card needs a title');
+  if (title !== undefined) card.title = singleLine(title).trim() || refuse('a card needs a title');
   if (mark !== undefined) {
     // fleet: the crew builds it; look: the short path for visual work; none takes the mark off.
     if (![...MARKS, 'none'].includes(mark)) refuse(`--mark takes fleet, look or none, not "${mark}"`);

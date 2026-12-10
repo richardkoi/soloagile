@@ -313,3 +313,18 @@ test('add --still-works: each becomes a "still works:" line after the done when 
   const card = lane(r.board, 'Up next').find((c) => c.id === 9);
   assert.deepEqual(card.details, ['done when: seen at night', 'still works: day mode keeps its colours', 'still works: the clock still ticks']);
 });
+
+test('a move takes the whole card, blank lines and all; card note drops blank lines; a title with a line break is refused (#343)', () => {
+  const plan = '# P\n\n## Milestones\n\n### M1 — One · in progress\nshort: One\nCards: #1, #2\nDone when: x\n';
+  const board = '# Board\n<!-- next-id: 3 -->\n\n## Ideas\n\n## Up next\n- #1 First · M1 · 1 pt\n  done when: a\n- #2 Second · M1 · 1 pt\n  done when: b\n  tested: a\n\n  more detail\n\n## Doing\n\n## Needs your look\n\n## Needs your decision\n\n## Done\n';
+  const moved = runCard(['move', '2', 'doing'], { board, plan, archive: '', today: '2026-12-10' }).board;
+  const doing = parseBoard(moved).columns.find((c) => c.name === 'Doing').cards;
+  assert.deepEqual(doing[0].details, ['done when: b', 'tested: a', 'more detail'], 'every line went with it');
+  const next = parseBoard(moved).columns.find((c) => c.name === 'Up next').cards;
+  assert.deepEqual(next.map((c) => [c.id, c.details]), [[1, ['done when: a']]], 'nothing was left behind on #1');
+  const noted = runCard(['note', '1', 'tested: a\n\nmore'], { board, plan, archive: '', today: '2026-12-10' }).board;
+  assert.match(noted, /  done when: a\n  tested: a\n  more\n- #2/);
+  for (const argv of [['add', 'Two\n## Doing', '--milestone', 'M1', '--points', '1', '--done-when', 'x'], ['set', '1', '--title', 'A\nB'], ['reword', '1', 'First', 'A\nB']]) {
+    assert.throws(() => runCard(argv, { board, plan, archive: '', today: '2026-12-10' }), /title is one line/, argv[0]);
+  }
+});
