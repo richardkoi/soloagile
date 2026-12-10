@@ -38,8 +38,14 @@ other), the project's checks, and to commit its work on its branch with a messag
 the card. Tests come first (#309): before any code, it writes a test for each "done when",
 runs them to see them fail, and commits only those test files as `tests: #<n> <title>`.
 Then it writes the code until they pass, without changing a test; a test that truly has to
-change is said in its report, with why. Ask it to report the branch, what it changed, and
-its checks' result.
+change is said in its report, with why. No new package (#314): a dependency the project
+doesn't have yet is added only when the card names it and why; otherwise the helper stops
+before adding it and reports the package and what it was for. Ask it to report the branch,
+what it changed, and its checks' result.
+
+A helper that stopped for a package its card doesn't name: don't merge its branch; move the
+card to Needs your decision with the question "add <package> for <what>?" and the options
+"yes, add it" and "build it without", and go on with the others.
 
 **4. Merge back, one helper at a time**, in board order. First
 `soloagile tests-first <branch> --card <n>`: it checks the tests were committed first and

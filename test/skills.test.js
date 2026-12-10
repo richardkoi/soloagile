@@ -134,3 +134,12 @@ test('away ends on "saved, type /clear now", not another save (#331)', () => {
   assert.match(end, /End on this line, on its own: "Saved\. Type \/clear now; there is no need to save again\."/);
   assert.ok(end.indexOf('/soloagile:save') < end.indexOf('Type /clear'), 'after the save');
 });
+
+test('parallel helpers add no new package unless the card names it; one that would is parked while the run goes on (#314)', () => {
+  const text = read('parallel').replace(/\n\s*/g, ' ');
+  const brief = step(text, '**3. Start', '**4.');
+  assert.match(brief, /a dependency the project doesn't have yet is added only when the card names it and why/);
+  assert.match(brief, /otherwise the helper stops before adding it and reports the package and what it was for/);
+  assert.match(brief, /move the card to Needs your decision with the question "add <package> for <what>\?"/);
+  assert.match(brief, /go on with the others/);
+});
