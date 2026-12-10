@@ -108,8 +108,24 @@ test("after an update, the first session start rebuilds every project's old page
   writeFileSync(join(other, 'pm', 'index.html'), old);
   buildProject(current);
   const kept = statSync(join(current, 'pm', 'index.html')).mtimeMs;
-  assert.equal(refreshOldPage(here), true);
+  assert.equal(refreshOldPage(here, { others: 'now' }), true);
   assert.equal(builtBy(join(here, 'pm', 'index.html')), VERSION);
   assert.equal(builtBy(join(other, 'pm', 'index.html')), VERSION, "another project's old page shows the new look too");
   assert.equal(statSync(join(current, 'pm', 'index.html')).mtimeMs, kept, 'a current page is left alone');
+});
+
+test('the session start builds its own page at once and the other old pages in the background: under 3 s with 43 projects (#341)', async () => {
+  const parent = join(SERVED_FOLDER);
+  const old = '<html><meta name="generator" content="soloagile 0.0.1"></html>';
+  const many = Array.from({ length: 43 }, (_, i) => pmProject(parent, `many-${i}`));
+  for (const repo of many) writeFileSync(join(repo, 'pm', 'index.html'), old);
+  const t0 = Date.now();
+  assert.equal(refreshOldPage(many[0]), true);
+  const took = Date.now() - t0;
+  assert.ok(took < 3000, `the hook's part took ${took} ms`);
+  assert.equal(builtBy(join(many[0], 'pm', 'index.html')), VERSION, 'its own page at once');
+  const until = Date.now() + 60000;
+  let left = many;
+  while (Date.now() < until && (left = left.filter((r) => builtBy(join(r, 'pm', 'index.html')) !== VERSION)).length) await new Promise((r) => setTimeout(r, 250));
+  assert.deepEqual(left, [], 'every other page rebuilt within a minute');
 });

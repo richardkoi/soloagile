@@ -51,7 +51,7 @@ import { buildAll, buildHome } from '../src/home.js';
 import { initProject, localDate } from '../src/init.js';
 import { nextText } from '../src/next.js';
 import { parseBoard, parsePlan } from '../src/board.js';
-import { commitHandoff, rulesText, savesAtEnd, sessionStartOutput } from '../src/session.js';
+import { commitHandoff, refreshOthers, rulesText, savesAtEnd, sessionStartOutput } from '../src/session.js';
 import { onHome, pageUrl, projectsFolderOf, readSettings } from '../src/settings.js';
 import { cardPage, parseShotArgs, takeShots } from '../src/shots.js';
 import { readSizes } from '../src/sizes.js';
@@ -120,6 +120,14 @@ const COMMANDS = [
 ].map(([usage, does]) => `  soloagile ${usage}  ${does}`).join('\n');
 
 // Both session hooks run in every project, so, like `soloagile hook`, they never fail a session.
+if (cmd === 'build-old') {
+  // The session start's other pages (#341): run in the background, after a plugin update.
+  const [root, except] = process.argv.slice(3);
+  try {
+    if (root && except) refreshOthers(root, except);
+  } catch {}
+  process.exit(0);
+}
 if (cmd === 'session-start') {
   try {
     const out = sessionStartOutput(JSON.parse(readFileSync(0, 'utf8')));

@@ -124,16 +124,27 @@ const isOld = (repo) => {
   const by = builtBy(join(repo, 'pm', 'index.html'));
   return !by || compareVersions(by, VERSION) < 0;
 };
-export function refreshOldPage(repo) {
+// The other projects are rebuilt in a process of their own (#341, Fable's finding 7): with
+// 43 projects the hook took far longer than a session start should, so it builds only its
+// own page and leaves the rest to `soloagile build-old`, which runs on after the hook ends.
+export function refreshOldPage(repo, { others = 'background' } = {}) {
   repo = resolve(repo);
   if (!isPmProject(repo) || !isOld(repo)) return false;
   buildProject(repo);
   if (onHome(repo)) {
     const root = projectsFolderOf(repo);
-    buildAll(root, (other) => resolve(other) !== repo && existsSync(join(other, 'pm', 'index.html')) && isOld(other));
-    buildHome({ root });
+    if (others === 'now') refreshOthers(root, repo);
+    else spawn(process.execPath, [CLI, 'build-old', root, repo], { detached: true, stdio: 'ignore' }).unref();
   }
   return true;
+}
+
+const CLI = fileURLToPath(new URL('../bin/soloagile', import.meta.url));
+
+// Every old page in root but except's, then the home page: `soloagile build-old <root> <except>`.
+export function refreshOthers(root, except) {
+  buildAll(root, (other) => resolve(other) !== resolve(except) && existsSync(join(other, 'pm', 'index.html')) && isOld(other));
+  buildHome({ root });
 }
 
 // The JSON a SessionStart hook prints, or null to print nothing.
