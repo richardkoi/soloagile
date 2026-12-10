@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFil
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SERVED_FOLDER } from './isolate.js';
-import { initProject } from '../src/init.js';
+import { denySecrets, initProject, SECRET_DENY } from '../src/init.js';
 
 const FILES = ['board.md', 'decisions.md', 'links.md', 'overview.md', 'plan.md', 'releases.md'];
 
@@ -54,4 +54,32 @@ test('links.md lists the page only where a page server serves it', () => {
   assert.doesNotMatch(served, /second address|\{\{/, 'no second address is set, so its line is dropped');
   const elsewhere = links(mkdtempSync(join(tmpdir(), 'pm-init-')));
   assert.doesNotMatch(elsewhere, /This page|pages\.test|\{\{/, 'a page that is a file on this machine is not listed');
+});
+
+test('init gives a new project deny rules for .env, secrets/ and key files, and no ask on git push (#324)', () => {
+  const repo = mkdtempSync(join(tmpdir(), 'pm-deny-'));
+  const { created } = initProject(repo, '2026-10-01');
+  assert.ok(created.includes('.claude/settings.json: no reading .env, secrets/ or key files'));
+  const settings = JSON.parse(readFileSync(join(repo, '.claude', 'settings.json'), 'utf8'));
+  assert.deepEqual(settings.permissions.deny, SECRET_DENY);
+  assert.deepEqual(SECRET_DENY.slice(0, 3), ['Read(.env)', 'Read(.env.*)', 'Read(secrets/**)']);
+  assert.ok(SECRET_DENY.includes('Read(*.pem)') && SECRET_DENY.includes('Read(*.key)'));
+  assert.equal(settings.permissions.ask, undefined, 'no ask rule, so git push is never held up');
+  assert.deepEqual(initProject(repo, '2026-10-02').created, [], 'a second run adds nothing');
+});
+
+test("init merges the deny rules into an existing settings file and leaves the rest alone (#324)", () => {
+  const repo = mkdtempSync(join(tmpdir(), 'pm-deny-'));
+  mkdirSync(join(repo, '.claude'));
+  const mine = { model: 'opus', permissions: { allow: ['Bash(make:*)'], deny: ['Read(.env)', 'Bash(curl *)'] }, hooks: { Stop: [] } };
+  writeFileSync(join(repo, '.claude', 'settings.json'), JSON.stringify(mine));
+  assert.deepEqual(denySecrets(repo), SECRET_DENY.filter((r) => r !== 'Read(.env)'));
+  const after = JSON.parse(readFileSync(join(repo, '.claude', 'settings.json'), 'utf8'));
+  assert.equal(after.model, 'opus');
+  assert.deepEqual(after.hooks, { Stop: [] });
+  assert.deepEqual(after.permissions.allow, ['Bash(make:*)']);
+  assert.deepEqual(after.permissions.deny, ['Read(.env)', 'Bash(curl *)', ...SECRET_DENY.filter((r) => r !== 'Read(.env)')]);
+  writeFileSync(join(repo, '.claude', 'settings.json'), '{ not json');
+  assert.throws(() => denySecrets(repo), /not JSON/);
+  assert.equal(readFileSync(join(repo, '.claude', 'settings.json'), 'utf8'), '{ not json', 'left as it was');
 });

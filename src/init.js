@@ -30,6 +30,31 @@ function fill(text, name, date, [url, url2]) {
   return text.replaceAll('{{page}}', url).replaceAll('{{page2}}', url2);
 }
 
+// Reads Claude never needs in a project (#324): .env files, a secrets/ folder and key files.
+// Bare names match at any depth. Deny rules hold in every permission mode.
+export const SECRET_DENY = ['Read(.env)', 'Read(.env.*)', 'Read(secrets/**)', 'Read(*.pem)', 'Read(*.key)', 'Read(id_rsa*)', 'Read(id_ed25519*)'];
+
+// Adds the missing deny rules to <repo>/.claude/settings.json, keeping everything already
+// there. Returns the rules added; a file that isn't JSON is left alone and refused.
+export function denySecrets(repo) {
+  const file = join(repo, '.claude', 'settings.json');
+  let settings = {};
+  if (existsSync(file)) {
+    try {
+      settings = JSON.parse(readFileSync(file, 'utf8'));
+    } catch {
+      throw new Error('.claude/settings.json is not JSON, so its secret deny rules were not added');
+    }
+  }
+  const deny = settings.permissions?.deny ?? [];
+  const add = SECRET_DENY.filter((r) => !deny.includes(r));
+  if (!add.length) return [];
+  settings.permissions = { ...(settings.permissions ?? {}), deny: [...deny, ...add] };
+  mkdirSync(join(repo, '.claude'), { recursive: true });
+  writeFileSync(file, `${JSON.stringify(settings, null, 2)}\n`);
+  return add;
+}
+
 export function initProject(repoPath, today = localDate()) {
   const repo = resolve(repoPath);
   const dir = join(repo, 'pm');
@@ -42,6 +67,11 @@ export function initProject(repoPath, today = localDate()) {
   }
   if (ensureLine(join(repo, '.gitignore'), 'pm/index.html')) created.push('.gitignore: pm/index.html');
   if (ensureLine(join(repo, '.dockerignore'), 'pm/')) created.push('.dockerignore: pm/');
+  try {
+    if (denySecrets(repo).length) created.push('.claude/settings.json: no reading .env, secrets/ or key files');
+  } catch (err) {
+    created.push(`.claude/settings.json left alone (${err.message})`);
+  }
   const { out, problems } = buildProject(repo);
   return { created, url: pageUrl(repo), out, problems };
 }
