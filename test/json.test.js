@@ -29,7 +29,7 @@ const BOARD = `# Board
 ## Needs your look
 - #7 Light/dark page · M2 · 1 pt · live 2026-11-04
   tested: shots at 360px
-- #11 A pass overhead · M2 · 1 pt · from 2026-12-01
+- #11 A pass overhead · M2 · 1 pt · from 2099-12-01
 
 ## Needs your decision
 - #13 Which one? · M2 · asked 2026-11-04
