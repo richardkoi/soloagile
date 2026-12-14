@@ -25,6 +25,10 @@ terminal, the desktop app or an editor.
 So far it has been tried on Linux only, with Chrome, Chromium and Brave. A Mac, Windows,
 Firefox and Safari are untried.
 
+After an update, a window that was already open keeps the old skills. The next time a session
+starts in it, such as after `/clear`, soloagile says so: type `/reload-plugins`, or open a new
+window.
+
 It has one option: commit and push the board when a session ends. It is off unless you
 turn it on, in `/config`.
 
@@ -112,6 +116,7 @@ always wins, and a tool that isn't in your list is never touched. In a session t
 already open, skills switch at once, plugins after `/reload-plugins`, and MCP servers the
 next time you start Claude. Turning off an MCP server that comes from your claude.ai account
 makes Claude Code say it is "blocked by enterprise policy"; that's only this setting.
+If the project's `.claude` folder is read-only, soloagile names it and the fix, and changes nothing.
 With no list, everything works as it did without one.
 
 ## Guard rails
