@@ -24,3 +24,4 @@ Lessons from retros, kept by `soloagile rule`. Each says where it came from.
 20. Take line counts in a commit message from git diff --stat, never from memory. (From retro of M49-M52, #349.)
 21. When a test run fails, save the failing test's name before rerunning. (From retro of M49-M52, #349.)
 22. After a release, try it in a fresh session before its cards go to Needs your look. (From retro of M49-M52, #347.)
+23. When a look only shows in real work, give it a not before line and leave it out of the questions until then. (From retro of M54, #360.)
