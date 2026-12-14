@@ -7,6 +7,9 @@ import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { lstatSync, readFileSync, symlinkSync } from 'node:fs';
+import { sessionStartOutput } from '../src/session.js';
+import { listFile, newTools, readList, saveList } from '../src/toollist.js';
 import { findTools, toolsIn, toolsText } from '../src/tools.js';
 
 const BIN = join(dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'soloagile');
@@ -31,6 +34,7 @@ function installTools() {
 beforeEach(() => {
   rmSync(home, { recursive: true, force: true });
   mkdirSync(home, { recursive: true });
+  for (const f of ['tools.json', 'tools-offered.json', 'projects.json']) rmSync(join(process.env.SOLOAGILE_DIR, f), { force: true });
 });
 
 test('tools finds plugins, synced plugins, personal skills and MCP servers, with what each is for (#355)', () => {
@@ -69,4 +73,39 @@ test('soloagile tools prints no secret from an MCP server, in words or as JSON (
     assert.match(r.stdout, /shelf/);
     assert.doesNotMatch(r.stdout, /sk-secret-1|hush|API_KEY/);
   }
+});
+
+const PRINTER = { types: ['hardware'], stages: ['parts'], use: 'prints a case' };
+
+test('a saved list keeps what was there, takes off a null, and stays a link to the copy in git (#356)', () => {
+  assert.equal(readList(), null);
+  const kept = join(project(), 'tools.json');
+  saveList({ tools: { 'skill:printer': PRINTER, 'mcp:shelf': { types: ['all'] } } });
+  put(kept, readFileSync(listFile(), 'utf8'));
+  rmSync(listFile());
+  symlinkSync(kept, listFile());
+  saveList({ types: ['hardware', 'robot'], tools: { 'mcp:shelf': null, 'plugin:paint@shop': { types: ['robot'] } } });
+  assert.ok(lstatSync(listFile()).isSymbolicLink());
+  assert.deepEqual(JSON.parse(readFileSync(kept, 'utf8')), { types: ['hardware', 'robot'], tools: { 'skill:printer': PRINTER, 'plugin:paint@shop': { types: ['robot'] } } });
+});
+
+test('a wrong list is refused with every mistake named, and nothing is written (#356)', () => {
+  assert.throws(
+    () => saveList({ tools: { printer: PRINTER, 'skill:a': { types: ['boats'] }, 'skill:b': { types: ['game'], stages: ['lunch'] }, 'skill:c': {} } }),
+    (err) => ['"printer" must start with', 'no type "boats"', 'no stage "lunch"', 'skill:c needs types'].every((w) => err.message.includes(w)),
+  );
+  assert.equal(readList(), null);
+});
+
+test('a tool installed after the list was made is offered once at a session start, and never without a list (#356)', () => {
+  installTools();
+  const repo = project();
+  put(join(repo, 'pm', 'board.md'), '# Board\n<!-- next-id: 1 -->\n');
+  const start = () => sessionStartOutput({ cwd: repo }).hookSpecificOutput.additionalContext;
+  assert.doesNotMatch(start(), /tool list/);
+  saveList({ tools: { 'skill:printer': PRINTER } });
+  assert.deepEqual(newTools(), []);
+  put(join(home, 'skills', 'lathe', 'SKILL.md'), '---\nname: lathe\ndescription: Turns wood\n---\n');
+  assert.match(start(), /New since the user's tool list was made: lathe\./);
+  assert.doesNotMatch(start(), /lathe/);
 });

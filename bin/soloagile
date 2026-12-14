@@ -67,6 +67,7 @@ import { HABITS, habitOn, habitStates, setHabit } from '../src/habits.js';
 import { newerInstall } from '../src/version.js';
 import { herdrText, installHerdr } from '../src/herdr.js';
 import { toolsIn, toolsText } from '../src/tools.js';
+import { listFile, readList, saveList } from '../src/toollist.js';
 import { logCost, recordUsageStart } from '../src/costs.js';
 import { cardBase, clash, clashText, reviewPack, runMilo, scanCard, scanText } from '../src/review.js';
 
@@ -114,6 +115,7 @@ const COMMANDS = [
   ['tests-first <branch> [--card <n>]', "before a helper's branch merges: its first commit is the card's tests alone, and no test changed after it unless the card says why in a tests changed: line; exits 1 if not"],
   ['stop-check', "the Stop hook: with the check-on-stop habit on, runs the project's checks when a turn ends with uncommitted changes"],
   ['tools [repo] [--json]', "the plugins, personal skills and MCP servers you have installed, each on or off in this project"],
+  ['tools list | tools save <file.json>', "your own list of which project types and moments each tool is for; save adds to it (- reads stdin)"],
   ['link [repo]', "print the address of the project's page"],
   ['shots <url> [dir] | shots --card <n> [dir] [--click …] [--type …] [--press …] [--wait …]', "four screenshots: desktop and phone, dark and light; --card builds the page from card-<n>'s copy first"],
   ['design <card> <letter> <mock-up> [width]', "a mock-up's picture, under an option of a waiting card"],
@@ -295,6 +297,23 @@ if (cmd === 'tools') {
   if (unknown.length) {
     console.error(`soloagile: tools doesn't know ${unknown.join(', ')}`);
     process.exit(2);
+  }
+  const [what, arg] = positionals;
+  try {
+    if (what === 'list') {
+      const list = readList();
+      console.log(list ? JSON.stringify(list, null, 2) : 'No tool list yet: /soloagile:tools makes one.');
+      process.exit(0);
+    }
+    if (what === 'save') {
+      if (!arg) throw new Error('tools save <file.json>, or - to read it from stdin');
+      const list = saveList(JSON.parse(readFileSync(arg === '-' ? 0 : arg, 'utf8')));
+      console.log(`soloagile: ${Object.keys(list.tools).length} tools in ${listFile()}`);
+      process.exit(0);
+    }
+  } catch (err) {
+    console.error(`soloagile: ${err.message}`);
+    process.exit(1);
   }
   const tools = toolsIn(resolve(positionals[0] ?? process.cwd()));
   console.log(values.json ? JSON.stringify(tools, null, 2) : toolsText(tools));

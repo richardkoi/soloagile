@@ -17,6 +17,7 @@ import { batchGuess, batchText, readGuess } from './guess.js';
 import { habitOn, habitStates, habitsText } from './habits.js';
 import { weeklyCleanup } from './cleanup.js';
 import { refreshHerdr } from './herdr.js';
+import { offerNewTools } from './toollist.js';
 import { VERSION, builtBy, compareVersions } from './version.js';
 
 // The short rules, which the start hook gives Claude in a project with a board. A plugin's
@@ -168,6 +169,11 @@ export function sessionStartOutput(payload) {
   try {
     const said = refreshHerdr();
     if (said) summary.message += ` · ${said}`;
+  } catch {}
+  // A tool installed since the user sorted theirs is offered once (#356).
+  try {
+    const said = summary.context && offerNewTools();
+    if (said) summary.context += `\n${said}`;
   } catch {}
   return {
     systemMessage: summary.message,
