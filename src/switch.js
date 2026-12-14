@@ -3,7 +3,7 @@
 // for one person and out of git, so nobody's tools reach a repo other people share. What was
 // changed is kept in ~/.soloagile/projects.json, so it can all be put back:
 //   { "/path/to/project": { "type": "hardware", "also": ["skill:lathe"], "set": { "<key>": { "was": …, "now": … } } } }
-import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { git } from './git.js';
 import { ownDir } from './settings.js';
@@ -33,15 +33,23 @@ const writeObject = (file, value) => changing(file, () => {
   writeWhole(existsSync(file) ? realpathSync(file) : file, `${JSON.stringify(value, null, 2)}\n`);
 });
 
+// Why a folder is shut, and the command that opens it: chmod is refused to anyone but its owner.
+export function cantWrite(dir, code, me = process.getuid?.()) {
+  const left = "so this project's tools were left as they were";
+  if (code === 'EROFS') return `${dir} is on a read-only disk, ${left}`;
+  if (me !== undefined && statSync(dir).uid !== me) return `${dir} belongs to another user, ${left}; to make it yours: sudo chown "$USER" "${dir}"`;
+  return `${dir} is read-only, ${left}; to let soloagile write there: chmod u+w "${dir}"`;
+}
+
 // A folder that can't be written to is named, with the fix, in place of Node's EACCES (#370).
 function changing(file, change) {
   try {
     change();
   } catch (err) {
-    if (err.code !== 'EACCES' && err.code !== 'EPERM') throw err;
+    if (!['EACCES', 'EPERM', 'EROFS'].includes(err.code)) throw err;
     let dir = dirname(existsSync(file) ? realpathSync(file) : file);
     while (!existsSync(dir)) dir = dirname(dir);
-    throw new Error(`${dir} is read-only, so this project's tools were left as they were; to let soloagile write there: chmod u+w "${dir}"`);
+    throw new Error(cantWrite(dir, err.code));
   }
 }
 

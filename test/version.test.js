@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SERVED_FOLDER } from './isolate.js';
 import { buildProject } from '../src/build.js';
-import { refreshOldPage, sessionStartOutput } from '../src/session.js';
+import { refreshOldPage } from '../src/session.js';
 import { ROOT, VERSION, builtBy, compareVersions, newerInstall } from '../src/version.js';
 
 const PM = join(dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'soloagile');
@@ -133,21 +133,45 @@ test('the session start builds its own page at once and the other old pages in t
 // Found on 2026-12-14: /clear kept 1.37.0's skills after 1.38.0 was installed, and nothing said so.
 test('a window that loaded an older soloagile is told both versions and /reload-plugins; a current one is not (#369)', () => {
   const repo = pmProject();
-  const start = (root) => {
-    const r = spawnSync(PM, ['session-start'], { input: JSON.stringify({ cwd: repo, source: 'clear' }), encoding: 'utf8', env: { ...process.env, CLAUDE_PLUGIN_ROOT: root } });
+  // What Claude Code says is installed: one entry per scope.
+  const install = (...versions) => {
+    const dir = join(process.env.CLAUDE_CONFIG_DIR, 'plugins');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'installed_plugins.json'), JSON.stringify({ plugins: { 'other@shop': [{ version: '50.0.0' }], 'soloagile@soloagile': versions.map((version) => ({ version })) } }));
+  };
+  const start = (root, source = 'clear') => {
+    const r = spawnSync(PM, ['session-start'], { input: JSON.stringify({ cwd: repo, source }), encoding: 'utf8', env: { ...process.env, CLAUDE_PLUGIN_ROOT: root } });
     assert.equal(r.status, 0, r.stderr);
     const out = JSON.parse(r.stdout);
     return { message: out.systemMessage, context: out.hookSpecificOutput.additionalContext };
   };
-  const old = start('/cache/soloagile/soloagile/0.1.1');
+  const cached = (v) => `/cache/soloagile/soloagile/${v}`;
+  install('2.0.0');
+  const old = start(cached('1.9.0'));
   for (const text of [old.message, old.context]) {
-    assert.ok(text.includes('0.1.1') && text.includes(VERSION), text);
+    assert.ok(text.includes('1.9.0') && text.includes('2.0.0'), text);
     assert.match(text, /\/reload-plugins/);
   }
-  const current = start(`/cache/soloagile/soloagile/${VERSION}`);
-  for (const other of [current, start('/cache/soloagile/soloagile/99.0.0'), start('/src/soloagile'), start('')]) {
-    assert.doesNotMatch(other.message + other.context, /reload-plugins/);
-    assert.equal(other.context, current.context, 'no extra text');
-  }
-  assert.ok(sessionStartOutput({ cwd: repo }).systemMessage, 'and with no plugin folder at all');
+  const current = start(cached('2.0.0'));
+  const quiet = (other, why) => {
+    assert.doesNotMatch(other.message + other.context, /reload-plugins/, why);
+    assert.equal(other.context, current.context, why);
+  };
+  quiet(current, 'the installed one');
+  quiet(start(cached('3.0.0')), 'a newer one');
+  quiet(start('/src/soloagile'), 'a checkout');
+  quiet(start(''), 'no plugin folder');
+  // From the code review: a compaction comes in the middle of work, maybe in an away run.
+  quiet(start(cached('1.9.0'), 'compact'), 'a compaction');
+  // And after going back a version, or with one project on its own, the window is right as it is.
+  install('1.9.0');
+  quiet(start(cached('1.9.0')), 'gone back to 1.9.0, with newer folders left in the cache');
+  install('2.0.0', '1.9.0');
+  quiet(start(cached('1.9.0')), 'this one is installed too');
+  install();
+  quiet(start(cached('1.9.0')), 'nothing known to be installed');
+});
+
+test("the tests read no plugin folder from the session that runs them (#369)", () => {
+  assert.equal(process.env.CLAUDE_PLUGIN_ROOT, undefined);
 });

@@ -6,6 +6,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { installedVersions } from './tools.js';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const VERSION = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
@@ -33,12 +34,16 @@ export function newerInstall(root = ROOT, version = VERSION) {
   return newest && join(dirname(root), newest, 'bin', 'soloagile');
 }
 
-// The version this window loaded, when it is older than this one; otherwise null. Claude Code
-// gives a hook its plugin's folder as CLAUDE_PLUGIN_ROOT, and a hand-off passes that on, so
-// even a window on a release from before this check is found (#369).
-export function staleWindow(root = process.env.CLAUDE_PLUGIN_ROOT, version = VERSION) {
+// { loaded, installed } when this window loaded an older version than the one installed;
+// otherwise null. Claude Code gives a hook its plugin's folder as CLAUDE_PLUGIN_ROOT, and a
+// hand-off passes that on, so even a window on a release from before this check is found (#369).
+// The cache keeps old folders, so what is installed comes from Claude Code's own list: a
+// version still on it, after going back one or in a project of its own, is not old.
+export function staleWindow(root = process.env.CLAUDE_PLUGIN_ROOT, versions = installedVersions('soloagile')) {
   const loaded = basename(root ?? '');
-  return SEMVER.test(loaded) && compareVersions(loaded, version) < 0 ? loaded : null;
+  const installed = versions.filter((v) => SEMVER.test(v)).sort(compareVersions).at(-1);
+  if (!SEMVER.test(loaded) || !installed || versions.includes(loaded) || compareVersions(loaded, installed) >= 0) return null;
+  return { loaded, installed };
 }
 
 // The version that built a page, from its generator line; null for a page built before 0.1.12.

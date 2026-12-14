@@ -57,6 +57,12 @@ function findPlugins() {
   return [...found].map(([name, description]) => ({ key: `plugin:${name}`, kind: 'plugin', name, description }));
 }
 
+// The versions of a plugin that Claude Code has installed, one for each scope it is installed in.
+export const installedVersions = (plugin) =>
+  Object.entries(readJson(join(claudeDir(), 'plugins', 'installed_plugins.json')).plugins ?? {})
+    .filter(([name, installs]) => name.startsWith(`${plugin}@`) && Array.isArray(installs))
+    .flatMap(([, installs]) => installs.map((i) => i?.version));
+
 const readSynced = (dir) => {
   const list = readJson(join(dir, 'manifest.json')).plugins;
   return Array.isArray(list) ? list.filter((p) => typeof p?.name === 'string') : [];

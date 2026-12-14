@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sessionStartOutput } from '../src/session.js';
 import { listFile, saveList } from '../src/toollist.js';
-import { applyTools, projectTools, toolsFor, undoTools } from '../src/switch.js';
+import { applyTools, cantWrite, projectTools, toolsFor, undoTools } from '../src/switch.js';
 import { toolsIn } from '../src/tools.js';
 
 // Claude Code often adds the settings file to the user's own git ignore list, which would hide
@@ -193,4 +193,17 @@ test('a read-only folder is named with its fix, and the settings and the saved t
   } finally {
     chmodSync(join(bare, '.claude'), 0o755);
   }
+});
+
+test('the fix fits why the folder is shut: its own owner, another user, or a read-only disk (#370)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'shut-'));
+  const mine = process.getuid();
+  assert.match(cantWrite(dir, 'EACCES', mine), /is read-only.*chmod u\+w "/);
+  const theirs = cantWrite(dir, 'EACCES', mine + 1);
+  assert.match(theirs, /belongs to another user.*sudo chown "\$USER" "/);
+  assert.doesNotMatch(theirs, /chmod/);
+  const disk = cantWrite(dir, 'EROFS', mine);
+  assert.match(disk, /is on a read-only disk/);
+  assert.doesNotMatch(disk, /chmod|chown/);
+  for (const said of [theirs, disk]) assert.ok(said.includes(dir) && /left as they were/.test(said), said);
 });

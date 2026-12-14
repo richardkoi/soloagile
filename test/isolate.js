@@ -17,4 +17,5 @@ process.env.SOLOAGILE_DIR = dir;
 process.env.TMPDIR = join(dir, 'tmp');
 process.env.HERDR_CONFIG_DIR = join(dir, 'herdr-app'); // never the user's own Herdr
 process.env.CLAUDE_CONFIG_DIR = join(dir, 'claude'); // never the user's own Claude Code settings
+delete process.env.CLAUDE_PLUGIN_ROOT; // the Stop hook runs the tests with its own plugin's folder set
 process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
