@@ -102,7 +102,7 @@ A hardware project then loads `bench-parts` and `my-notes`, and not `level-desig
 | Command | What it does |
 |---|---|
 | `soloagile tools` | Lists what you have installed, on or off in this project |
-| `soloagile tools type "game"` | Gives this project a type and its tools; `--also skill:level-design` adds one more |
+| `soloagile tools type "game"` | Gives this project a type and its tools; `--also skill:level-design` adds one more, and `--without` takes it off again |
 | `soloagile tools apply` | Works a project out again after your list changes |
 | `soloagile tools undo` | Puts the project's settings back as they were |
 

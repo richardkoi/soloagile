@@ -680,19 +680,22 @@ soloagile names no one's tools. It finds what is installed and follows a list th
 - **Found (#355).** `soloagile tools` reads Claude Code's own files, never writing them:
   `plugins/installed_plugins.json`, the plugins a claude.ai account brings
   (`plugins/synced/*/manifest.json`), `skills/*/SKILL.md`, and the names, only the names, of
-  the MCP servers in `~/.claude.json`. `CLAUDE_CONFIG_DIR` moves them all.
+  the MCP servers in `~/.claude.json` and the project's `.mcp.json`, with the ones switched
+  off for the project there read as off. `CLAUDE_CONFIG_DIR` moves them all.
 - **The list (#356)** is `~/.soloagile/tools.json`, which may be a link to a copy in git:
   `types`, the project types, and `tools`, one entry a tool, keyed `plugin:<name>@<marketplace>`,
   `skill:<name>`, `mcp:<server>` or `agent:<name>`. Each has `types` (`["all"]`, or `[]` for no
   project) and may have `stages`: `interview`, `plan`, `parts`, `deploy`, `retro`, each with what
   the tool does then. `/soloagile:tools` drafts it, asks once, and saves with `soloagile tools
-  save`, which refuses a wrong list whole. A tool installed later is offered once, at a session start.
+  save`, which refuses a wrong list whole, and a list that is a link to a missing file. A tool installed later is offered once, at a session start.
 - **Switched per project (#357).** `soloagile tools type "<type>"` writes `enabledPlugins`,
   `skillOverrides` and `deniedMcpServers` in the project's `.claude/settings.local.json`, only
   where a tool's state must change. The user's own switch in that file wins; a file in git, or
   not JSON, is refused untouched; where nothing ignores the file, `.git/info/exclude` does.
   soloagile never turns itself off, and an agent has no switch. `~/.soloagile/projects.json`
-  holds each project's type, extras, and what each switch was, for `soloagile tools undo`.
+  holds each project's type, extras, and what each switch was, for `soloagile tools undo`; a
+  renamed folder is known by the switches that moved with it. `--also` adds to the extras,
+  `--without` takes one off.
 - **A new project (#358, #359).** `/soloagile:init` interviews in two rounds
   (`skills/init/interview.md`), gives the project its type, runs the tools listed for `plan`,
   shows one plan and asks once before it fills the board.

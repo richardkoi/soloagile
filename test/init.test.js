@@ -92,3 +92,11 @@ test('a new project, with a brief or without, gets the interview, and one with h
   writeFileSync(join(repo, 'NEXT_SESSION.md'), '# Next\n');
   assert.equal(interviewFor(repo), null);
 });
+
+test('a new project that only ran openspec init still gets the interview', () => {
+  const repo = mkdtempSync(join(tmpdir(), 'pm-init-'));
+  mkdirSync(join(repo, 'openspec', 'changes', 'archive'), { recursive: true });
+  assert.match(interviewFor(repo), /Round 2/);
+  mkdirSync(join(repo, 'openspec', 'changes', 'add-login'));
+  assert.equal(interviewFor(repo), null);
+});

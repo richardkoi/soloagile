@@ -117,7 +117,7 @@ const COMMANDS = [
   ['tests-first <branch> [--card <n>]', "before a helper's branch merges: its first commit is the card's tests alone, and no test changed after it unless the card says why in a tests changed: line; exits 1 if not"],
   ['stop-check', "the Stop hook: with the check-on-stop habit on, runs the project's checks when a turn ends with uncommitted changes"],
   ['tools [repo] [--json]', "the plugins, personal skills and MCP servers you have installed, each on or off in this project"],
-  ['tools type "<type>" [--also <tool>]… | tools apply | tools undo', "give this project its type and load only that type's tools, work it out again after the list changes, or put it back"],
+  ['tools type "<type>" [--also <tool>]… [--without <tool>]… | tools apply | tools undo', "give this project its type and load only that type's tools, work it out again after the list changes, or put it back"],
   ['tools for interview|plan|parts|deploy|retro', "this project's tools for that moment, and what each does then; prints nothing when there are none"],
   ['tools list | tools save <file.json>', "your own list of which project types and moments each tool is for; save adds to it (- reads stdin)"],
   ['link [repo]', "print the address of the project's page"],
@@ -297,7 +297,7 @@ if (cmd === 'tests-first') {
 
 if (cmd === 'tools') {
   // The plugins, skills and MCP servers on this machine, and which this project loads (#355).
-  const { values, positionals, unknown } = readFlags(process.argv.slice(3), { json: 'boolean', also: 'strings' });
+  const { values, positionals, unknown } = readFlags(process.argv.slice(3), { json: 'boolean', also: 'strings', without: 'strings' });
   if (unknown.length) {
     console.error(`soloagile: tools doesn't know ${unknown.join(', ')}`);
     process.exit(2);
@@ -320,8 +320,8 @@ if (cmd === 'tools') {
       process.exit(0);
     }
     if (what === 'type' || what === 'apply') {
-      const change = what === 'type' ? { type: arg, also: values.also } : values.also.length ? { also: values.also } : {};
-      console.log(appliedText(process.cwd(), applyTools(process.cwd(), change)));
+      const { also, without } = values;
+      console.log(appliedText(process.cwd(), applyTools(process.cwd(), { type: what === 'type' ? arg : undefined, also, without })));
       process.exit(0);
     }
     if (what === 'for') {

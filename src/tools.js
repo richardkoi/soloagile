@@ -70,13 +70,29 @@ function findSkills() {
 }
 
 // Names only: a server's settings can hold keys and passwords, so nothing else of it is read out.
-function findServers() {
+// A server can be this project's alone: kept under its path in Claude Code's file, or in .mcp.json.
+function findServers(repo) {
   const own = readJson(claudeJson());
-  const names = new Set([...Object.keys(own.mcpServers ?? {}), ...(Array.isArray(own.claudeAiMcpEverConnected) ? own.claudeAiMcpEverConnected : [])]);
+  const names = new Set([
+    ...Object.keys(own.mcpServers ?? {}),
+    ...list(own.claudeAiMcpEverConnected),
+    ...(repo ? [...Object.keys(ownEntry(repo).mcpServers ?? {}), ...Object.keys(readJson(join(resolve(repo), '.mcp.json')).mcpServers ?? {})] : []),
+  ]);
   return [...names].filter((n) => typeof n === 'string').map((name) => ({ key: `mcp:${name}`, kind: 'mcp', name, description: '' }));
 }
 
-export const findTools = () => [...findPlugins(), ...findSkills(), ...findServers()];
+const list = (v) => (Array.isArray(v) ? v : []);
+const ownEntry = (repo) => readJson(claudeJson()).projects?.[resolve(repo)] ?? {};
+
+// With a repo, the servers only that project has are there too.
+export const findTools = (repo = null) => [...findPlugins(), ...findSkills(), ...findServers(repo)];
+
+// The servers the user switched off for this project inside Claude Code, in the shape of a
+// settings file, so isOn reads them beside the others.
+export function switchedOff(repo) {
+  const { disabledMcpServers, disabledMcpjsonServers } = ownEntry(repo);
+  return { deniedMcpServers: [...list(disabledMcpServers), ...list(disabledMcpjsonServers)].map((serverName) => ({ serverName })) };
+}
 
 // The settings files Claude Code reads for a project, weakest first.
 export const settingsFiles = (repo) => [join(claudeDir(), 'settings.json'), join(resolve(repo), '.claude', 'settings.json'), join(resolve(repo), '.claude', 'settings.local.json')];
@@ -91,8 +107,8 @@ export function isOn(tool, settings) {
 
 // Every tool found, with whether this project loads it.
 export function toolsIn(repo) {
-  const settings = settingsFiles(repo).map(readJson);
-  return findTools().map((t) => ({ ...t, on: isOn(t, settings) }));
+  const settings = [switchedOff(repo), ...settingsFiles(repo).map(readJson)];
+  return findTools(repo).map((t) => ({ ...t, on: isOn(t, settings) }));
 }
 
 const KINDS = { plugin: 'Plugins', skill: 'Personal skills', mcp: 'MCP servers' };

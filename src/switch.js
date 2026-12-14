@@ -8,7 +8,7 @@ import { dirname, join, resolve } from 'node:path';
 import { git } from './git.js';
 import { ownDir } from './settings.js';
 import { STAGES, readList } from './toollist.js';
-import { findTools, isOn, settingsFiles } from './tools.js';
+import { findTools, isOn, settingsFiles, switchedOff } from './tools.js';
 import { writeWhole } from './write.js';
 
 const stateFile = () => join(ownDir(), 'projects.json');
@@ -33,17 +33,36 @@ const writeObject = (file, value) => {
   writeWhole(existsSync(file) ? realpathSync(file) : file, `${JSON.stringify(value, null, 2)}\n`);
 };
 
+// The path the project is kept under: its own, or its old one after the folder was renamed or
+// moved. An old path counts when it is gone and every switch it was given is in this
+// project's file, since the file moved with the folder. Null when neither is there.
+function keptUnder(all, repo) {
+  const key = at(repo);
+  if (Object.hasOwn(all, key)) return key;
+  let local;
+  try {
+    local = readObject(localFile(key));
+  } catch {
+    return null;
+  }
+  const same = ([name, { now }]) => SWITCH[split(name).kind]?.get(local, split(name).name) === now;
+  const moved = Object.entries(all).filter(([path, { set }]) => Object.keys(set ?? {}).length && !existsSync(path) && Object.entries(set).every(same));
+  // Two that differ can't be told apart, so neither is taken.
+  return moved.length && moved.every(([, e]) => e.type === moved[0][1].type) ? moved[0][0] : null;
+}
+
 // What the project was given: { type, also, set }, or null when it has no type yet.
 export function projectTools(repo) {
   const all = readObject(stateFile());
-  const key = at(repo);
-  return Object.hasOwn(all, key) ? all[key] : null;
+  const key = keptUnder(all, repo);
+  return key === null ? null : all[key];
 }
 
 function keep(repo, entry) {
   const all = readObject(stateFile());
+  const old = keptUnder(all, repo);
+  if (old !== null) delete all[old];
   if (entry) all[at(repo)] = entry;
-  else delete all[at(repo)];
   writeObject(stateFile(), all);
 }
 
@@ -92,17 +111,20 @@ function takeBack(local, set = {}) {
 const wants = (entry, key, { type, also }) => entry.types.includes('all') || entry.types.includes(type) || also.includes(key);
 
 // Works out the project's switches afresh from its type and the list, and writes them.
+// also adds to the extras it had, and without takes some off.
 // Returns { on, off, kept, missing }: kept are the user's own switches that say otherwise.
-export function applyTools(repo, { type, also } = {}) {
+export function applyTools(repo, { type, also: more = [], without = [] } = {}) {
   repo = at(repo);
   const list = readList();
   if (!list) throw new Error('no tool list yet: /soloagile:tools makes one');
   const before = projectTools(repo);
   type ??= before?.type;
-  also = [...new Set(also ?? before?.also ?? [])];
   if (!type) throw new Error(`which type is this project? soloagile tools type "<type>", one of: ${list.types.join(', ')}`);
   if (!list.types.includes(type)) throw new Error(`there is no type "${type}"; the types are ${list.types.join(', ')}`);
-  for (const key of also) if (!Object.hasOwn(list.tools, key)) throw new Error(`${key} isn't in the tool list; soloagile tools list prints it`);
+  for (const key of more) if (!Object.hasOwn(list.tools, key)) throw new Error(`${key} isn't in the tool list; soloagile tools list prints it`);
+  // An extra it had that has since left the list goes with it.
+  const had = (before?.also ?? []).filter((key) => Object.hasOwn(list.tools, key));
+  const also = [...new Set([...had, ...more])].filter((key) => !without.includes(key));
 
   const file = localFile(repo);
   // Checked in, the file is everyone's, so one person's tools don't belong in it.
@@ -111,7 +133,8 @@ export function applyTools(repo, { type, also } = {}) {
   takeBack(local, before?.set);
 
   const [user, shared] = settingsFiles(repo).map((f, i) => (i < 2 ? readObject(f) : {}));
-  const installed = new Set(findTools().map((t) => t.key));
+  const outside = [user, shared, switchedOff(repo)];
+  const installed = new Set(findTools(repo).map((t) => t.key));
   const result = { on: [], off: [], kept: [], missing: [] };
   const set = {};
   for (const [key, entry] of Object.entries(list.tools)) {
@@ -123,7 +146,7 @@ export function applyTools(repo, { type, also } = {}) {
       if (want) result.missing.push(key);
       continue;
     }
-    if (isOn(tool, [user, shared, local]) !== want) {
+    if (isOn(tool, [...outside, local]) !== want) {
       const was = sw.get(local, tool.name);
       const now = sw.value(want);
       // Their own switch in this file, or a server denied somewhere else, wins over the list.
@@ -136,10 +159,17 @@ export function applyTools(repo, { type, also } = {}) {
     }
     result[want ? 'on' : 'off'].push(key);
   }
-  // Kept first: if the second write fails, an undo still knows of every switch.
-  keep(repo, { type, also, set, made: before ? before.made : !existsSync(file) });
+  const made = before ? before.made : !existsSync(file);
   if (Object.keys(set).length) ignoreLocally(repo);
-  writeOrRemove(file, local, before ? before.made : !existsSync(file));
+  // Kept first, so an undo knows of every switch in the file; when the file can't be written,
+  // what was kept before is put back, because the old switches are still in it.
+  keep(repo, { type, also, set, made });
+  try {
+    writeOrRemove(file, local, made);
+  } catch (err) {
+    keep(repo, before);
+    throw err;
+  }
   return result;
 }
 
@@ -156,8 +186,13 @@ export function undoTools(repo) {
   const file = localFile(repo);
   const local = readObject(file);
   takeBack(local, before.set);
-  writeOrRemove(file, local, before.made);
   keep(repo, null);
+  try {
+    writeOrRemove(file, local, before.made);
+  } catch (err) {
+    keep(repo, before);
+    throw err;
+  }
   return true;
 }
 
@@ -169,7 +204,8 @@ function ignoreLocally(repo) {
   const file = resolve(repo, git(repo, 'rev-parse', '--git-path', 'info/exclude').stdout.trim());
   mkdirSync(dirname(file), { recursive: true });
   const text = existsSync(file) ? readFileSync(file, 'utf8') : '';
-  appendFileSync(file, `${text && !text.endsWith('\n') ? '\n' : ''}.claude/settings.local.json\n`);
+  // "**/" because the project may be a folder inside the repo, and the line is read from its top.
+  appendFileSync(file, `${text && !text.endsWith('\n') ? '\n' : ''}**/.claude/settings.local.json\n`);
 }
 
 // The tools to offer at a moment: those the list gives that stage, for this project's type,
@@ -180,14 +216,15 @@ export function toolsFor(repo, stage) {
   if (!list) return [];
   repo = at(repo);
   const { type = null, also = [] } = projectTools(repo) ?? {};
-  const settings = settingsFiles(repo).map((f) => {
+  const files = settingsFiles(repo).map((f) => {
     try {
       return readObject(f);
     } catch {
       return {}; // a broken file is Claude Code's to report; a moment's tools are only a hint
     }
   });
-  const installed = new Set(findTools().map((t) => t.key));
+  const settings = [switchedOff(repo), ...files];
+  const installed = new Set(findTools(repo).map((t) => t.key));
   return Object.entries(list.tools)
     .filter(([key, t]) => Object.hasOwn(t.stages ?? {}, stage) && wants(t, key, { type, also }))
     .map(([key, t]) => ({ ...split(key), does: t.stages[stage] }))

@@ -65,7 +65,8 @@ const line = (c) => `#${c.id} ${c.title}`;
 
 // What the start hook says: `message` for the user's screen, ending with the page's link
 // so they can open it, and `context` for Claude. `url` and `today` are only overridden by the tests.
-export function startSummary(repo, { url = pageUrl(repo), today = localDate() } = {}) {
+// extra: () => one more line for the end, or null; asked only in a project with a page.
+export function startSummary(repo, { url = pageUrl(repo), today = localDate(), extra = null } = {}) {
   repo = resolve(repo);
   if (!isPmProject(repo)) {
     return existsSync(join(repo, 'NEXT_SESSION.md'))
@@ -104,12 +105,14 @@ export function startSummary(repo, { url = pageUrl(repo), today = localDate() } 
   const upNextGuess = g ? `Up next, all ${queued} card${queued === 1 ? '' : 's'}: ${batchText(g, { clock: new Date() })} of building, from ${g.days} past days (soloagile guess --batch).` : '';
   const on = habitStates(repo).filter((h) => h.rule && h.on).map((h) => h.key);
   const offers = moments(repo);
+  const more = extra?.();
   const tail = () => [
     '',
     ...(upNextGuess ? [upNextGuess] : []),
     ...(on.length ? [`Habits on: ${on.join(', ')}. What each asks: soloagile rules.`] : []),
     ...(offers ? [offers] : []),
     'When the user greets you or asks where things stand ("catch me up", "what\'s next"), run the soloagile:catchup skill.',
+    ...(more ? [more] : []),
   ];
   // Claude Code cuts a hook's text over 10,000 characters down to a short preview, rules and
   // all (#177). So the start text keeps under START_BUDGET: Up next is cut from the bottom
@@ -167,7 +170,15 @@ export function sessionStartOutput(payload) {
       refreshOldPage(payload.cwd);
     } catch {}
   }
-  const summary = typeof payload?.cwd === 'string' ? startSummary(payload.cwd) : null;
+  // A tool installed since the user sorted theirs is offered once (#356).
+  const fresh = () => {
+    try {
+      return offerNewTools();
+    } catch {
+      return null;
+    }
+  };
+  const summary = typeof payload?.cwd === 'string' ? startSummary(payload.cwd, { extra: fresh }) : null;
   if (!summary) return null;
   // The weekly-cleanup habit: once a week, clear what can be made again, and say how much.
   try {
@@ -180,11 +191,6 @@ export function sessionStartOutput(payload) {
   try {
     const said = refreshHerdr();
     if (said) summary.message += ` · ${said}`;
-  } catch {}
-  // A tool installed since the user sorted theirs is offered once (#356).
-  try {
-    const said = summary.context && offerNewTools();
-    if (said) summary.context += `\n${said}`;
   } catch {}
   return {
     systemMessage: summary.message,

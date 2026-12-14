@@ -48,7 +48,7 @@ as printed above; `null` in place of an entry takes a tool off the list.
 
 **Then this project**, when it has a `pm/` folder or the user asks: suggest its type from what
 it is, and a tool or two it needs besides, and ask once. On a yes run `soloagile tools type
-"<type>"`, with `--also <key>` for each extra. It switches off the listed tools the type
+"<type>"`, with `--also <key>` for each extra (`--without <key>` takes one off again). It switches off the listed tools the type
 doesn't need, in this project alone, and prints what changed. After the list changes,
 `soloagile tools apply` works a sorted project out again; `soloagile tools undo` puts it back.
 

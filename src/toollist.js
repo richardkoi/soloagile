@@ -5,7 +5,7 @@
 //     "tools": { "skill:printer": { "types": ["hardware"], "stages": { "parts": "prints a case" } } } }
 // stages: the moments Claude offers it, each with what it does then; a tool may have none.
 // types: ["all"] is for every project, and [] for none, so it is off in every sorted project.
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ownDir } from './settings.js';
 import { findTools } from './tools.js';
@@ -57,7 +57,11 @@ export function checkList(list) {
 // The saved list, or null when the person has none: then soloagile works as it did before.
 export function readList() {
   const file = listFile();
-  if (!existsSync(file)) return null;
+  if (!existsSync(file)) {
+    // A link to a copy that isn't there now, such as on an unplugged drive: they have a list.
+    if (lstatSync(file, { throwIfNoEntry: false })) throw new Error(`${file} is a link to ${readlinkSync(file)}, which isn't there`);
+    return null;
+  }
   let list;
   try {
     list = JSON.parse(readFileSync(file, 'utf8'));
@@ -71,8 +75,23 @@ export function readList() {
   }
 }
 
+// A word it doesn't know would be dropped without a sound, so the change is refused instead.
+function checkChange(change) {
+  const wrong = [];
+  const extra = (v, known) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).filter((k) => !known.includes(k)) : []).map((k) => `"${k}"`).join(', ');
+  if (change?.types === undefined && change?.tools === undefined) wrong.push('nothing to save: it needs types or tools');
+  const top = extra(change, ['types', 'tools']);
+  if (top) wrong.push(`${top}: only types and tools go at the top`);
+  for (const [key, t] of Object.entries(change?.tools ?? {})) {
+    const odd = extra(t, ['types', 'stages']);
+    if (odd) wrong.push(`${key}: ${odd} isn't one of types and stages`);
+  }
+  if (wrong.length) throw new Error(wrong.join('\n'));
+}
+
 // Adds entries to the list, or replaces them, keeping the rest. A null entry takes a tool off.
 export function saveList(change) {
+  checkChange(change);
   const now = readList() ?? { types: DEFAULT_TYPES, tools: {} };
   const tools = { ...now.tools, ...(change?.tools ?? {}) };
   for (const [key, t] of Object.entries(tools)) if (t === null) delete tools[key];
@@ -107,10 +126,11 @@ export function newTools() {
   return findTools().filter((t) => !seen.has(t.key));
 }
 
+const NAMED = 10; // a batch of new tools names this many, so the start text stays short
 // One line for the session start, said once for each new tool.
 export function offerNewTools() {
   const fresh = newTools();
   if (!fresh.length) return null;
   markOffered(fresh.map((t) => t.key));
-  return `New since the user's tool list was made: ${fresh.map((t) => t.name).join(', ')}. Offer once to sort ${fresh.length === 1 ? 'it' : 'them'} with /soloagile:tools.`;
+  return `New since the user's tool list was made: ${fresh.slice(0, NAMED).map((t) => t.name).join(', ')}${fresh.length > NAMED ? ` and ${fresh.length - NAMED} more` : ''}. Offer once to sort ${fresh.length === 1 ? 'it' : 'them'} with /soloagile:tools.`;
 }
