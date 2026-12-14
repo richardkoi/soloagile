@@ -203,3 +203,22 @@ test('moves, renames and reformatting commit apart from behaviour changes, in th
   assert.match(read('commit').replace(/\n\s*/g, ' '), /make two commits/);
   assert.match(read('commit').replace(/\n\s*/g, ' '), /the tidy-up first/);
 });
+
+// #358: a new project is interviewed, with or without a tool list, and one with history is not.
+test('init interviews a new project in two rounds by type, and keeps its way with handoff files', () => {
+  const skill = read('init');
+  const ask = readFileSync(join(SKILLS, 'init', 'interview.md'), 'utf8');
+  assert.match(skill, /skills\/init\/interview\.md/);
+  const [fresh, history] = skill.split('## A project with history');
+  assert.match(fresh, /Interview first/);
+  assert.doesNotMatch(history, /[Ii]nterview/, 'a project with handoff files is not interviewed');
+  assert.match(history, /Read cheaply/);
+  for (const type of ['Hardware', 'Web app', 'Game', 'Any other type']) {
+    const set = ask.split(`**${type}**\n`)[1]?.split('\n\n')[0] ?? '';
+    const asked = set.match(/^\d\. /gm) ?? [];
+    assert.ok(asked.length >= 3 && asked.length <= 4, `${type}: ${asked.length} questions, one AskUserQuestion call`);
+  }
+  assert.match(ask, /soloagile tools for interview/);
+  assert.match(ask, /leave out every question it answers/);
+  assert.match(ask, /otherwise hardware, game, web app and other/, 'it works with no tool list');
+});

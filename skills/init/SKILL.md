@@ -2,7 +2,7 @@
 name: init
 description: Give this project its page — board, plan, release notes, docs and links. A project with history gets them built from its handoff files. Use when the user says "give this project its page" or "set up soloagile here".
 argument-hint: "[optional: what the project is for]"
-allowed-tools: Read, Write, Edit, Glob, Grep, Bash(git status:*), Bash(git log:*), Bash(wc:*), Bash(ls:*), Bash(soloagile init:*), Bash(soloagile card:*), Bash(soloagile build:*), Bash(grep:*), Bash(echo:*), Bash(${CLAUDE_PLUGIN_ROOT}/bin/soloagile:*)
+allowed-tools: Read, Write, Edit, Glob, Grep, AskUserQuestion, Skill, Bash(soloagile tools:*), Bash(git status:*), Bash(git log:*), Bash(wc:*), Bash(ls:*), Bash(soloagile init:*), Bash(soloagile card:*), Bash(soloagile build:*), Bash(grep:*), Bash(echo:*), Bash(${CLAUDE_PLUGIN_ROOT}/bin/soloagile:*)
 ---
 
 Set up this project's page. What the user said about the project: **$ARGUMENTS**
@@ -17,10 +17,16 @@ If the result says "already set up", say so in one line and stop.
 Otherwise, read the board and plan sections of `${CLAUDE_PLUGIN_ROOT}/SPEC.md`, then
 fill in the starter files.
 
-## A new project (no handoff files above)
+## A new project (no handoff files above, or only a brief and no work yet)
 
-Fill them from what the user has said about the project (this conversation, the
-arguments above, the README):
+A `BUILD-BRIEF.md` with no commits of work is a new project with a brief, not one with history.
+
+**Interview first.** Read `${CLAUDE_PLUGIN_ROOT}/skills/init/interview.md` and follow it:
+two short rounds, less whatever the user has already said. When the user can't be asked
+(nobody answers, or they said to get on with it), use what they gave and leave the rest as
+starter text.
+
+Then fill the files from the answers and from what the user has said:
 - `pm/plan.md`: the `#` heading is the project's name as the page should show it,
   then one paragraph of goal and the first milestone, with a "Done when" the user can check.
 - `pm/board.md`: cards for the first milestone only. That's one card per result the

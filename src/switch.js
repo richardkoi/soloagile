@@ -7,7 +7,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSy
 import { dirname, join, resolve } from 'node:path';
 import { git } from './git.js';
 import { ownDir } from './settings.js';
-import { readList } from './toollist.js';
+import { STAGES, readList } from './toollist.js';
 import { findTools, isOn, settingsFiles } from './tools.js';
 import { writeWhole } from './write.js';
 
@@ -171,6 +171,31 @@ function ignoreLocally(repo) {
   const text = existsSync(file) ? readFileSync(file, 'utf8') : '';
   appendFileSync(file, `${text && !text.endsWith('\n') ? '\n' : ''}.claude/settings.local.json\n`);
 }
+
+// The tools to offer at a moment: those the list gives that stage, for this project's type,
+// that this project loads. A project with no type gets only the tools meant for every project.
+export function toolsFor(repo, stage) {
+  if (!Object.hasOwn(STAGES, stage)) throw new Error(`there is no stage "${stage}"; the stages are ${Object.keys(STAGES).join(', ')}`);
+  const list = readList();
+  if (!list) return [];
+  repo = at(repo);
+  const { type = null, also = [] } = projectTools(repo) ?? {};
+  const settings = settingsFiles(repo).map((f) => {
+    try {
+      return readObject(f);
+    } catch {
+      return {}; // a broken file is Claude Code's to report; a moment's tools are only a hint
+    }
+  });
+  const installed = new Set(findTools().map((t) => t.key));
+  return Object.entries(list.tools)
+    .filter(([key, t]) => Object.hasOwn(t.stages ?? {}, stage) && wants(t, key, { type, also }))
+    .map(([key, t]) => ({ ...split(key), does: t.stages[stage] }))
+    .filter((t) => t.kind === 'agent' || (installed.has(t.key) && isOn(t, settings)));
+}
+
+const KIND = { plugin: 'plugin', skill: 'skill', mcp: 'MCP server', agent: 'agent' };
+export const stageText = (tools) => tools.map((t) => `- ${t.name.replace(/@.*/, '')} (${KIND[t.kind]}): ${t.does}`).join('\n');
 
 const names = (keys) => keys.map((k) => split(k).name).join(', ');
 

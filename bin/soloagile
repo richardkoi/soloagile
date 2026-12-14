@@ -68,7 +68,7 @@ import { newerInstall } from '../src/version.js';
 import { herdrText, installHerdr } from '../src/herdr.js';
 import { toolsIn, toolsText } from '../src/tools.js';
 import { listFile, readList, saveList } from '../src/toollist.js';
-import { appliedText, applyTools, projectTools, undoTools } from '../src/switch.js';
+import { appliedText, applyTools, projectTools, stageText, toolsFor, undoTools } from '../src/switch.js';
 import { logCost, recordUsageStart } from '../src/costs.js';
 import { cardBase, clash, clashText, reviewPack, runMilo, scanCard, scanText } from '../src/review.js';
 
@@ -117,6 +117,7 @@ const COMMANDS = [
   ['stop-check', "the Stop hook: with the check-on-stop habit on, runs the project's checks when a turn ends with uncommitted changes"],
   ['tools [repo] [--json]', "the plugins, personal skills and MCP servers you have installed, each on or off in this project"],
   ['tools type "<type>" [--also <tool>]… | tools apply | tools undo', "give this project its type and load only that type's tools, work it out again after the list changes, or put it back"],
+  ['tools for interview|plan|parts|deploy|retro', "this project's tools for that moment, and what each does then; prints nothing when there are none"],
   ['tools list | tools save <file.json>', "your own list of which project types and moments each tool is for; save adds to it (- reads stdin)"],
   ['link [repo]', "print the address of the project's page"],
   ['shots <url> [dir] | shots --card <n> [dir] [--click …] [--type …] [--press …] [--wait …]', "four screenshots: desktop and phone, dark and light; --card builds the page from card-<n>'s copy first"],
@@ -320,6 +321,12 @@ if (cmd === 'tools') {
     if (what === 'type' || what === 'apply') {
       const change = what === 'type' ? { type: arg, also: values.also } : values.also.length ? { also: values.also } : {};
       console.log(appliedText(process.cwd(), applyTools(process.cwd(), change)));
+      process.exit(0);
+    }
+    if (what === 'for') {
+      // Nothing to offer prints nothing, so a skill that asks gets no extra text.
+      const text = stageText(toolsFor(process.cwd(), arg ?? ''));
+      if (text) console.log(text);
       process.exit(0);
     }
     if (what === 'undo') {

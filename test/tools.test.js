@@ -11,7 +11,7 @@ import { lstatSync, readFileSync, symlinkSync } from 'node:fs';
 import { sessionStartOutput } from '../src/session.js';
 import { listFile, newTools, readList, saveList } from '../src/toollist.js';
 import { existsSync } from 'node:fs';
-import { applyTools, projectTools, undoTools } from '../src/switch.js';
+import { applyTools, projectTools, stageText, toolsFor, undoTools } from '../src/switch.js';
 import { findTools, toolsIn, toolsText } from '../src/tools.js';
 
 const BIN = join(dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'soloagile');
@@ -210,4 +210,21 @@ test('no list, an unknown type, a file in git or one that is not JSON is refused
   spawnSync('git', ['-C', repo, 'add', '-f', '.claude/settings.local.json']);
   assert.throws(() => applyTools(repo, { type: 'game' }), /in this project's git/);
   assert.equal(projectTools(repo), null);
+});
+
+test("a moment's tools are the ones its stage names, for this project's type, installed and on (#358)", () => {
+  installTools();
+  const repo = gitProject();
+  const at = (stage) => toolsFor(repo, stage).map((t) => t.key);
+  assert.deepEqual(at('plan'), [], 'no list, nothing to offer');
+  saveList(LIST);
+  assert.deepEqual(at('plan'), ['mcp:shelf'], 'no type yet: only what every project uses');
+  assert.deepEqual(at('interview'), []);
+  applyTools(repo, { type: 'game' });
+  assert.equal(stageText(toolsFor(repo, 'interview')), '- game-talk (plugin): asks about the game');
+  assert.deepEqual(at('deploy'), ['agent:checker']);
+  assert.deepEqual(at('parts'), []);
+  assert.throws(() => at('lunch'), /no stage "lunch"/);
+  const r = spawnSync(BIN, ['tools', 'for', 'parts'], { cwd: repo, encoding: 'utf8' });
+  assert.equal(r.status + r.stdout, '0', 'a stage with no tools prints nothing');
 });
