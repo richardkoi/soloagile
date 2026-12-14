@@ -73,7 +73,7 @@ test('card move to doing records the start reading, and to look logs the cost (#
 
 // #286: the percentages are whole at the source, so a short build reads 0 or 1%. The tokens
 // come from Claude Code's own logs for the project (and its fleet copies), counted between
-// the card's move to Doing and now, each message once, as TokenSentinel and ccusage count.
+// the card's move to Doing and now, each message once, as ccusage count.
 import { formatTokens, projectTokens, projectSlug } from '../src/tokens.js';
 import { minute } from '../src/history.js';
 
@@ -105,7 +105,7 @@ test("a card's tokens are the project's and its fleet copies' log lines inside i
   const n = projectTokens(dir, Date.parse('2026-11-18T10:00:00Z'), Date.parse('2026-11-18T11:00:00Z'), { projectsDir });
   assert.equal(n, 4 * (100 + 50 + 25));
   assert.equal(projectTokens(dir, 0, 1, { projectsDir: join(projectsDir, 'none') }), null, 'no logs folder: not measured');
-  assert.equal(projectSlug('/mnt/data/apps/projects/soloagile'), '-mnt-data-apps-projects-soloagile');
+  assert.equal(projectSlug('/srv/code/projects/soloagile'), '-srv-code-projects-soloagile');
   assert.deepEqual([12, 1234, 56789, 1234567, 2.5e9].map(formatTokens), ['12', '1.2k', '57k', '1.2M', '2.5B']);
 });
 

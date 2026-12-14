@@ -1,4 +1,4 @@
-// A live away run on the page (#330, Rich's pick a: a strip under the title).
+// A live away run on the page (#330, the user's pick a: a strip under the title).
 // `soloagile away start` leaves pm/away.json with the run's start; each card move rebuilds
 // the page, which reads it and says the card in hand, the cards done since the start and the
 // likely finish. `soloagile away end` takes the file away, and the strip with it.

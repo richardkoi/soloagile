@@ -1,6 +1,6 @@
 // Projects take turns on shared things (#332): Godot, the graphics card, the laptop. A card
 // that needs one says so in a "needs: godot" line, and its build holds a machine-wide lock
-// for it: a file per thing in ~/.local/state/soloagile/locks (Rich's pick a), naming the
+// for it: a file per thing in ~/.local/state/soloagile/locks (the user's pick a), naming the
 // project, the card and the Claude session's process. A lock whose process has gone is
 // stale and is cleared by the next taker.
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';

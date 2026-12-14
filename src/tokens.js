@@ -1,8 +1,8 @@
 // A card's tokens, counted from Claude Code's own logs (#286). The usage percentages are
 // whole numbers at their source, so a short build reads 0 or 1%; tokens are exact. Asking
-// TokenSentinel for a project's total took 24 s on weatherglider, too slow for every card
+// another tool for a project's total took 24 s on weatherglider, too slow for every card
 // move, so this reads only the log files touched since the card started, and only their
-// lines inside its time. It counts the way TokenSentinel and ccusage do: input + output +
+// lines inside its time. It counts the way ccusage do: input + output +
 // cache writes + cache reads, each assistant message once (the last line for its message id
 // and request id, since a message streams partial usage first).
 import { readdirSync, readFileSync, statSync } from 'node:fs';

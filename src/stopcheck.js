@@ -32,7 +32,7 @@ export function dirty(repo) {
   return r.stdout.split('\n').filter(Boolean).some((l) => !/^.. "?pm\//.test(l));
 }
 
-// What this session's Stop hook last found (#340, Rich's pick a): { hash, result, failed,
+// What this session's Stop hook last found (#340, the user's pick a): { hash, result, failed,
 // reason }. hash is the tree's changes when it last looked; result is pass, fail or gave-up.
 const stateFile = (session) => join(ownDir(), 'stop-tries', `${String(session).replace(/[^\w.-]/g, '_')}.json`);
 const readState = (session) => {

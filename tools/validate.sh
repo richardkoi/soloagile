@@ -2,7 +2,7 @@
 # usage: tools/validate.sh
 # Runs `claude plugin validate .` and passes when its only warning is the known bin/ one
 # (claude.ai refuses a plugin with files in bin/; Claude Code loads it, and soloagile's
-# command lives there, Rich's choice on #315). Any other warning or error fails.
+# command lives there, the user's choice on #315). Any other warning or error fails.
 # SOLOAGILE_VALIDATE_CMD replaces the validate command, for tests.
 set -uo pipefail
 cmd=${SOLOAGILE_VALIDATE_CMD:-claude plugin validate .}

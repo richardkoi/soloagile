@@ -1,6 +1,6 @@
 #!/bin/sh
 # usage: gate.sh guard|trim|rebuild   (from hooks/hooks.json; the hook's JSON on stdin)
-# Starts Node only when the hook has work (#347, Rich's pick b, Fable's finding 15). Every
+# Starts Node only when the hook has work (#347, the user's pick b, Fable's finding 15). Every
 # Bash call started Node three times, about 360 ms, in every project:
 #   guard    only a subagent's call is guarded, and only a subagent's JSON has agent_type
 #   trim     only a test command is trimmed, so the command must name a test runner

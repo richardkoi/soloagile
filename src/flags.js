@@ -1,4 +1,4 @@
-// The one flag reader every command uses (#346, Rich's pick a: Node's own util.parseArgs).
+// The one flag reader every command uses (#346, the user's pick a: Node's own util.parseArgs).
 // spec names each flag and its kind: 'boolean', 'string', or 'strings' for one that may
 // repeat; ':x' adds a one-letter short form, as 'string:m' for -m. It reads leniently, so
 // each command keeps its own words for a mistake: unknown lists flags it doesn't know and

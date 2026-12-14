@@ -198,7 +198,7 @@ function renderCard(c, column, laneKey, modalId, later, pictures, today, shorts)
   if (left === meta) meta = '';
   // Once built, a guessed card says how close the guess came, under its foot.
   const tookLine = built ? `<p class="card-took">guessed ${spoken(c.guess)}, took ${spoken(c.took)}</p>` : '';
-  // The range a guess came with (#208) shows in the pop-up only; the chip keeps the middle (#207, Rich's pick b).
+  // The range a guess came with (#208) shows in the pop-up only; the chip keeps the middle (#207, the user's pick b).
   const rangeLine = c.range ? `<p class="card-range">usually ${spoken(c.range[0])} to ${spoken(c.range[1])} for a card like this</p>` : '';
   // data-ms and data-later are for the milestone filter, data-id for the search box (template/refresh.html).
   const li = `<li class="card-x card-${tone}" data-ms="${esc(c.milestone ?? '')}"${c.id !== null ? ` data-id="${c.id}"` : ''}${later ? ' data-later' : ''}>`;

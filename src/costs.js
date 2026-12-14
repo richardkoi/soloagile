@@ -119,7 +119,7 @@ export function tokensSince(root, at, now, projectsDir) {
   return n == null ? '–' : formatTokens(n);
 }
 
-// A card's start reading (#271), kept when it moves to Doing. TokenSentinel gives each window's used share, so a run's cost is
+// A card's start reading (#271), kept when it moves to Doing. A usage address can give each window's used share, so a run's cost is
 // the end reading minus the one at its start. The start is kept in pm/runs/<n>/usage-start.json
 // as { at, pcts, resetAt }, or { at, said } when there were no numbers. A resumed run keeps a
 // start with numbers; a start with none (or one that can't be read) gives way to a later one

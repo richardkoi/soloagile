@@ -44,7 +44,7 @@ It installs as a Claude Code plugin:
 
 | Way | What it takes | Fits |
 |---|---|---|
-| a) Install the plugin as a skill | one install (Rich's yes); Orla's skill pick (#252) already offers installed skills to Cora and Tobin | best: nothing in soloagile changes |
+| a) Install the plugin as a skill | one install (the user's yes); Orla's skill pick (#252) already offers installed skills to Cora and Tobin | best: nothing in soloagile changes |
 | b) A checklist in Cora's prompt | five lines in `agents/cora.md`, from the list above | works without the install, but gets out of date |
 | c) A prompt line telling Tobin to run the search command | one line in `agents/tobin.md` | needs npx and the network on every run |
 
@@ -54,6 +54,6 @@ It installs as a Claude Code plugin:
 change to soloagile, because Orla already chooses installed skills per card. Its guides stay
 up to date, and Tobin loads only the guide a card needs.
 
-Not tried yet: installing anything needs Rich's yes, so the search and retrieve commands
+Not tried yet: installing anything needs the user's yes, so the search and retrieve commands
 haven't been run here. The first fleet run on a card with a screen after the install
 (#236 or #242) would show whether Orla picks it.

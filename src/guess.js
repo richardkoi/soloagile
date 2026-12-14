@@ -230,7 +230,7 @@ export function replayBatches(events) {
   return { held, of, under };
 }
 
-// "likely 3.5 h · surely 5 h", the way a batch's guess is said (#207, Rich's pick a).
+// "likely 3.5 h · surely 5 h", the way a batch's guess is said (#207, the user's pick a).
 export const batchText = (g, { clock = null } = {}) => {
   const at = (m) => (clock ? ` (by ${byWhen(clock, m)})` : '');
   return `likely ${spoken(g.likely)}${at(g.likely)} · surely ${spoken(g.surely)}${at(g.surely)}`;
@@ -278,7 +278,7 @@ export function overrunning(events, board, now = new Date()) {
   return out;
 }
 
-// When each Doing card should be done (#272, Rich's pick: a clock time): its guess after
+// When each Doing card should be done (#272, the user's pick: a clock time): its guess after
 // the open spell in Doing began, less the minutes earlier spells already spent. Map id → Date;
 // a card with no guess has none.
 export function dueTimes(events, board) {
