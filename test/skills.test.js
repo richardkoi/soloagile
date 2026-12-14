@@ -222,3 +222,14 @@ test('init interviews a new project in two rounds by type, and keeps its way wit
   assert.match(ask, /leave out every question it answers/);
   assert.match(ask, /otherwise hardware, game, web app and other/, 'it works with no tool list');
 });
+
+// #359: the planning tools run, one plan is shown, and the board fills only on a yes.
+test('init runs the listed planning tools, skips one that fails, and asks once before it fills the board', () => {
+  const [fresh] = read('init').split('## A project with history');
+  const order = ['Interview first', 'soloagile tools for plan', 'Show one plan, and ask once', 'On the yes, fill the files', '`pm/board.md`: cards'].map((w) => fresh.indexOf(w));
+  assert.ok(order.every((i) => i > 0), order.join());
+  assert.deepEqual(order, [...order].sort((a, b) => a - b));
+  assert.match(fresh, /name it, skip it and go on/);
+  assert.match(fresh, /with no list it prints\s+nothing/);
+  assert.match(fresh, /from <tool>: <what it found>/);
+});

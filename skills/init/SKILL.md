@@ -26,12 +26,30 @@ two short rounds, less whatever the user has already said. When the user can't b
 (nobody answers, or they said to get on with it), use what they gave and leave the rest as
 starter text.
 
-Then fill the files from the answers and from what the user has said:
+**Then the planning tools.** Run `soloagile tools for plan`. It prints the tools the user
+listed for planning this type of project, and what each does then; with no list it prints
+nothing, and you go straight to the plan. Use each one, the research ones first, for this
+idea only: a few searches, not a study. A server's tools may need loading first; a plugin
+switched on just now needs the user to type `/reload-plugins`. When a tool fails or isn't
+there, name it, skip it and go on. Keep what changes the plan, each with the tool it came from.
+
+**Show one plan, and ask once.** In the chat, short enough to read in one look:
+- the goal, and what it won't be;
+- the first milestone, its "Done when" and its cards, 3 to 8, with points;
+- what the tools found and what it changed, one line each, naming the tool; and any that failed.
+Then one question: "Fill the board with this plan?" with "Yes, fill it (Recommended)",
+"Change something first" and "Leave the board empty for now". Say the goal and the
+milestone in the question too, as the user may see only the dialog. Change what they ask
+and show only that part again. When the user can't be asked, fill it and say so.
+
+**On the yes, fill the files** from the plan, the answers and what the user has said:
 - `pm/plan.md`: the `#` heading is the project's name as the page should show it,
   then one paragraph of goal and the first milestone, with a "Done when" the user can check.
 - `pm/board.md`: cards for the first milestone only. That's one card per result the
   user would recognise, 3 to 8 cards, with titles of eight words or fewer and story
-  points on each. Update `next-id`.
+  points on each. Update `next-id`. A card that rests on something a tool found gets a
+  detail line, `from <tool>: <what it found>`, with the address or file it named.
+- `pm/decisions.md`: one entry for the interview, with the answers that still shape the work.
 - `pm/overview.md`: only what's known so far.
 
 ## A project with history (handoff files above)
