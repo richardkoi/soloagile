@@ -2,7 +2,8 @@
 // it helps (M54). It is theirs alone, in ~/.soloagile/tools.json, so nobody's tools are named
 // in soloagile. Claude drafts it in /soloagile:tools and saves it here on the user's yes.
 //   { "types": ["hardware", "game", "web app", "other"],
-//     "tools": { "skill:printer": { "types": ["hardware"], "stages": ["parts"], "use": "prints a case" } } }
+//     "tools": { "skill:printer": { "types": ["hardware"], "stages": { "parts": "prints a case" } } } }
+// stages: the moments Claude offers it, each with what it does then; a tool may have none.
 // types: ["all"] is for every project, and [] for none, so it is off in every sorted project.
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -39,9 +40,15 @@ export function checkList(list) {
       if (!KEY.test(key)) wrong.push(`"${key}" must start with plugin:, skill:, mcp: or agent:`);
       if (!strings(t?.types)) wrong.push(`${key} needs types: a list, ["all"], or [] for no project`);
       else for (const x of t.types) if (x !== 'all' && strings(types) && !types.includes(x)) wrong.push(`${key}: there is no type "${x}"; the types are ${types.join(', ')}`);
-      if (t?.stages !== undefined && !strings(t.stages)) wrong.push(`${key}: stages must be a list`);
-      else for (const s of t?.stages ?? []) if (!Object.hasOwn(STAGES, s)) wrong.push(`${key}: there is no stage "${s}"; the stages are ${Object.keys(STAGES).join(', ')}`);
-      if (t?.use !== undefined && (typeof t.use !== 'string' || /[\r\n]/.test(t.use))) wrong.push(`${key}: use must be one line`);
+      if (t?.stages === undefined) continue;
+      if (!t.stages || typeof t.stages !== 'object' || Array.isArray(t.stages)) {
+        wrong.push(`${key}: stages must be an object, each stage with what the tool does then`);
+        continue;
+      }
+      for (const [s, does] of Object.entries(t.stages)) {
+        if (!Object.hasOwn(STAGES, s)) wrong.push(`${key}: there is no stage "${s}"; the stages are ${Object.keys(STAGES).join(', ')}`);
+        else if (typeof does !== 'string' || !does.trim() || /[\r\n]/.test(does)) wrong.push(`${key}: say in one line what it does at ${s}`);
+      }
     }
   if (wrong.length) throw new Error(wrong.join('\n'));
   return { types, tools };

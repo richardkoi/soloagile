@@ -77,7 +77,7 @@ test('soloagile tools prints no secret from an MCP server, in words or as JSON (
   }
 });
 
-const PRINTER = { types: ['hardware'], stages: ['parts'], use: 'prints a case' };
+const PRINTER = { types: ['hardware'], stages: { parts: 'prints a case' } };
 
 test('a saved list keeps what was there, takes off a null, and stays a link to the copy in git (#356)', () => {
   assert.equal(readList(), null);
@@ -93,8 +93,8 @@ test('a saved list keeps what was there, takes off a null, and stays a link to t
 
 test('a wrong list is refused with every mistake named, and nothing is written (#356)', () => {
   assert.throws(
-    () => saveList({ tools: { printer: PRINTER, 'skill:a': { types: ['boats'] }, 'skill:b': { types: ['game'], stages: ['lunch'] }, 'skill:c': {} } }),
-    (err) => ['"printer" must start with', 'no type "boats"', 'no stage "lunch"', 'skill:c needs types'].every((w) => err.message.includes(w)),
+    () => saveList({ tools: { printer: PRINTER, 'skill:a': { types: ['boats'] }, 'skill:b': { types: ['game'], stages: { lunch: 'eats' } }, 'skill:c': {}, 'skill:d': { types: ['game'], stages: { plan: '' } } } }),
+    (err) => ['"printer" must start with', 'no type "boats"', 'no stage "lunch"', 'skill:c needs types', 'skill:d: say in one line'].every((w) => err.message.includes(w)),
   );
   assert.equal(readList(), null);
 });
@@ -117,11 +117,11 @@ const LIST = {
   tools: {
     'plugin:solder-helper@bench': { types: ['hardware'] },
     'plugin:paint@shop': { types: ['game'] },
-    'plugin:game-talk@synced': { types: ['game'], stages: ['interview'] },
-    'skill:printer': { types: ['hardware'], stages: ['parts'] },
-    'mcp:shelf': { types: ['all'], stages: ['plan'], use: 'finds old research' },
+    'plugin:game-talk@synced': { types: ['game'], stages: { interview: 'asks about the game' } },
+    'skill:printer': { types: ['hardware'], stages: { parts: 'prints a case' } },
+    'mcp:shelf': { types: ['all'], stages: { plan: 'finds old research' } },
     'mcp:claude.ai Travel': { types: [] },
-    'agent:checker': { types: ['game'], stages: ['deploy'] },
+    'agent:checker': { types: ['game'], stages: { deploy: 'checks the repo' } },
   },
 };
 const gitProject = () => {

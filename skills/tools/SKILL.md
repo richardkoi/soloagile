@@ -20,10 +20,10 @@ With no tools installed, say so in one line and stop: soloagile works without a 
 - `types`: the project types it is for. They start as hardware, game, web app and other; add
   one the user's projects call for, such as an Android app. `["all"]` is for a tool every
   project uses, and `[]` for one no project needs, which is then off in every sorted project.
-- `stages`: when Claude should offer it, if ever: `interview` (a new project's questions),
+- `stages`: the moments Claude should offer it, if any, each with what it does then in a
+  few words: `interview` (a new project's questions),
   `plan` (planning a project or a milestone), `parts` (before buying or wiring), `deploy`
   (before the first deploy), `retro`. Most tools need none: Claude uses them when asked.
-- `use`: what it does at that moment, in a few words.
 
 A tool left out of the list is never switched on or off.
 
@@ -44,7 +44,7 @@ are `plugin:<name>@<marketplace>`, `skill:<name>`, `mcp:<name>` and `agent:<name
 as printed above; `null` in place of an entry takes a tool off the list.
 
     { "types": ["hardware", "game", "web app", "other"],
-      "tools": { "skill:bench-notes": { "types": ["hardware"], "stages": ["parts"], "use": "checks what you own" } } }
+      "tools": { "skill:bench-notes": { "types": ["hardware"], "stages": { "parts": "checks what you own" } } } }
 
 **Then this project**, when it has a `pm/` folder or the user asks: suggest its type from what
 it is, and a tool or two it needs besides, and ask once. On a yes run `soloagile tools type
