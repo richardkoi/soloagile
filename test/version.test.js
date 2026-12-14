@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SERVED_FOLDER } from './isolate.js';
 import { buildProject } from '../src/build.js';
-import { refreshOldPage } from '../src/session.js';
+import { refreshOldPage, sessionStartOutput } from '../src/session.js';
 import { ROOT, VERSION, builtBy, compareVersions, newerInstall } from '../src/version.js';
 
 const PM = join(dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'soloagile');
@@ -128,4 +128,26 @@ test('the session start builds its own page at once and the other old pages in t
   let left = many;
   while (Date.now() < until && (left = left.filter((r) => builtBy(join(r, 'pm', 'index.html')) !== VERSION)).length) await new Promise((r) => setTimeout(r, 250));
   assert.deepEqual(left, [], 'every other page rebuilt within a minute');
+});
+
+// Found on 2026-12-14: /clear kept 1.37.0's skills after 1.38.0 was installed, and nothing said so.
+test('a window that loaded an older soloagile is told both versions and /reload-plugins; a current one is not (#369)', () => {
+  const repo = pmProject();
+  const start = (root) => {
+    const r = spawnSync(PM, ['session-start'], { input: JSON.stringify({ cwd: repo, source: 'clear' }), encoding: 'utf8', env: { ...process.env, CLAUDE_PLUGIN_ROOT: root } });
+    assert.equal(r.status, 0, r.stderr);
+    const out = JSON.parse(r.stdout);
+    return { message: out.systemMessage, context: out.hookSpecificOutput.additionalContext };
+  };
+  const old = start('/cache/soloagile/soloagile/0.1.1');
+  for (const text of [old.message, old.context]) {
+    assert.ok(text.includes('0.1.1') && text.includes(VERSION), text);
+    assert.match(text, /\/reload-plugins/);
+  }
+  const current = start(`/cache/soloagile/soloagile/${VERSION}`);
+  for (const other of [current, start('/cache/soloagile/soloagile/99.0.0'), start('/src/soloagile'), start('')]) {
+    assert.doesNotMatch(other.message + other.context, /reload-plugins/);
+    assert.equal(other.context, current.context, 'no extra text');
+  }
+  assert.ok(sessionStartOutput({ cwd: repo }).systemMessage, 'and with no plugin folder at all');
 });

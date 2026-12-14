@@ -659,6 +659,7 @@ stay as they are; the stage says how far round a card is.
 | Claude creates anything with an address (site, port, artifact, doc, repo) | It goes in `links.md` straight away |
 | Any `pm/*.md` file is edited | A hook rebuilds `pm/index.html`. Open pages refresh themselves within a few seconds, once any open card is closed |
 | A session starts after a plugin update | Its project's page, built by the older version, is rebuilt, and so is every other project's old page on the home page, so all of them show the new look without a card moving |
+| A session starts in a window that loaded an older soloagile than the one installed | The user and Claude are told both versions, and to type `/reload-plugins` or open a new window: commands hand themselves to the newest install, but skills don't (#369) |
 | A session starts in a project with `pm/` | Claude gets the 10-line rule digest (`digest.md`), the waiting and Doing cards, the top 5 of Up next and the habits on in one line, about 4 KB; `soloagile rules` prints the full rules (#318) |
 | A card changes lane, stage, points, milestone or title | The same rebuild adds a line to `history.md`, with the time |
 | `/soloagile:catchup` | Reads the board without its finished cards: the two "Needs your…" columns first, then Up next |

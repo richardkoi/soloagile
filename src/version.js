@@ -4,7 +4,7 @@
 // started with. Without a hand-off, a session started before an update would rebuild
 // pages with the old code, over pages the new code had built.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -31,6 +31,14 @@ export function newerInstall(root = ROOT, version = VERSION) {
     if (existsSync(join(dirname(root), v, 'bin', 'soloagile'))) newest = v;
   }
   return newest && join(dirname(root), newest, 'bin', 'soloagile');
+}
+
+// The version this window loaded, when it is older than this one; otherwise null. Claude Code
+// gives a hook its plugin's folder as CLAUDE_PLUGIN_ROOT, and a hand-off passes that on, so
+// even a window on a release from before this check is found (#369).
+export function staleWindow(root = process.env.CLAUDE_PLUGIN_ROOT, version = VERSION) {
+  const loaded = basename(root ?? '');
+  return SEMVER.test(loaded) && compareVersions(loaded, version) < 0 ? loaded : null;
 }
 
 // The version that built a page, from its generator line; null for a page built before 0.1.12.

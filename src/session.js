@@ -19,7 +19,7 @@ import { weeklyCleanup } from './cleanup.js';
 import { refreshHerdr } from './herdr.js';
 import { offerNewTools } from './toollist.js';
 import { momentsText } from './switch.js';
-import { VERSION, builtBy, compareVersions } from './version.js';
+import { VERSION, builtBy, compareVersions, staleWindow } from './version.js';
 
 // The short rules, which the start hook gives Claude in a project with a board. A plugin's
 // own CLAUDE.md is never loaded, so this is how they arrive. They end with where the full
@@ -178,8 +178,13 @@ export function sessionStartOutput(payload) {
       return null;
     }
   };
-  const summary = typeof payload?.cwd === 'string' ? startSummary(payload.cwd, { extra: fresh }) : null;
+  // Commands hand themselves to the newest install, so an old window's skills are all that is old.
+  const loaded = staleWindow();
+  const stale = loaded && `This window loaded soloagile ${loaded}, and ${VERSION} is installed: commands already run ${VERSION}, but the skills are ${loaded}'s. Before any other work, tell the user to type /reload-plugins, or to open a new window.`;
+  const extra = () => [stale, fresh()].filter(Boolean).join('\n') || null;
+  const summary = typeof payload?.cwd === 'string' ? startSummary(payload.cwd, { extra }) : null;
   if (!summary) return null;
+  if (stale) summary.message += ` · this window has soloagile ${loaded}'s skills, not ${VERSION}'s: type /reload-plugins or open a new window`;
   // The weekly-cleanup habit: once a week, clear what can be made again, and say how much.
   try {
     if (isPmProject(payload.cwd) && habitOn(payload.cwd, 'weekly-cleanup')) {
