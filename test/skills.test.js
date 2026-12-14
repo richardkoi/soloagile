@@ -208,9 +208,12 @@ test('moves, renames and reformatting commit apart from behaviour changes, in th
 test('init interviews a new project in two rounds by type, and keeps its way with handoff files', () => {
   const skill = read('init');
   const ask = readFileSync(join(SKILLS, 'init', 'interview.md'), 'utf8');
-  assert.match(skill, /skills\/init\/interview\.md/);
-  const [fresh, history] = skill.split('## A project with history');
+  assert.match(skill, /bin\/soloagile" init --interview/, 'the interview comes with the skill, so it is never missed (#364)');
+  const [fresh, rest] = skill.split('## A project with history');
+  const history = rest.split('## The interview')[0];
   assert.match(fresh, /Interview first/);
+  assert.match(fresh, /Give it its type\*\*, every time/, 'two of three try-outs skipped it (#364)');
+  assert.ok(fresh.indexOf('Give it its type') < fresh.indexOf('soloagile tools for plan'), 'its type decides which tools plan');
   assert.doesNotMatch(history, /[Ii]nterview/, 'a project with handoff files is not interviewed');
   assert.match(history, /Read cheaply/);
   for (const type of ['Hardware', 'Web app', 'Game', 'Any other type']) {
@@ -219,7 +222,7 @@ test('init interviews a new project in two rounds by type, and keeps its way wit
     assert.ok(asked.length >= 3 && asked.length <= 4, `${type}: ${asked.length} questions, one AskUserQuestion call`);
   }
   assert.match(ask, /soloagile tools for interview/);
-  assert.match(ask, /leave out every question it answers/);
+  assert.match(ask, /leave out every question it answers, except the type: always ask that/);
   assert.match(ask, /otherwise hardware, game, web app and other/, 'it works with no tool list');
 });
 

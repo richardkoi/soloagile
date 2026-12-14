@@ -2,8 +2,8 @@
 
 Two rounds of multiple-choice questions, up to four to an AskUserQuestion call, then the plan.
 Read what the user has already said first (this conversation, the arguments, a brief, the
-README), and leave out every question it answers; with a brief that covers both rounds, ask
-only the type, if even that isn't plain. Write the options for this idea, not general ones,
+README), and leave out every question it answers, except the type: always ask that, with your
+guess first, because it decides which tools the project loads. Write the options for this idea, not general ones,
 the likeliest first. Each question stands on its own: the user may see only the dialog.
 
 When nothing says what the project is, ask that first, as one plain line, and wait.
@@ -21,9 +21,9 @@ first version bigger than a week of evenings, say so once and offer the smaller 
 4. **What should it not be?** (multiSelect) What people usually add to such a thing that
    this one can do without. The picks become the plan's "Out of scope".
 
-Then give the project its type: `soloagile tools type "<type>"`, when there is a tool list.
-When `soloagile tools for interview` names a tool, use that for the rest of the interview in
-place of round 2, and take its outputs as the answers below.
+Give the project its type now (the init skill says how). When `soloagile tools for interview`
+then names a tool, use that for the rest of the interview in place of round 2, and take its
+outputs as the answers below.
 
 ## Round 2: its own limits, by type
 

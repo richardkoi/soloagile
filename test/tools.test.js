@@ -226,7 +226,9 @@ test("a moment's tools are the ones its stage names, for this project's type, in
   assert.deepEqual(at('parts'), []);
   assert.throws(() => at('lunch'), /no stage "lunch"/);
   const r = spawnSync(BIN, ['tools', 'for', 'parts'], { cwd: repo, encoding: 'utf8' });
-  assert.equal(r.status + r.stdout, '0', 'a stage with no tools prints nothing');
+  assert.equal(r.status + r.stdout + r.stderr, '0', 'a stage with no tools prints nothing');
+  const untyped = spawnSync(BIN, ['tools', 'for', 'parts'], { cwd: gitProject(), encoding: 'utf8' });
+  assert.match(untyped.stderr, /no type yet, so it loads every tool.*hardware, game/, 'a project with no type is told so (#364)');
 });
 
 test('a session is told which tools to offer at each later moment, and a project with none gets no extra text (#360)', () => {

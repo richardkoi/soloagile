@@ -21,10 +21,16 @@ fill in the starter files.
 
 A `BUILD-BRIEF.md` with no commits of work is a new project with a brief, not one with history.
 
-**Interview first.** Read `${CLAUDE_PLUGIN_ROOT}/skills/init/interview.md` and follow it:
-two short rounds, less whatever the user has already said. When the user can't be asked
-(nobody answers, or they said to get on with it), use what they gave and leave the rest as
-starter text.
+**Interview first**, as the interview at the end of this page says: two short rounds, less
+whatever the user has already said. When the user can't be asked (nobody answers, or they
+said to get on with it), use what they gave and leave the rest as starter text.
+
+**Give it its type**, every time, asked or not, as soon as it is known: `soloagile tools type
+"<type>"`, with a type from their tool list below. It turns on the tools that type needs
+and turns the rest off, in this project only. Without it the project loads everything. Skip
+this only when there is no tool list.
+
+Their tool list: !`"${CLAUDE_PLUGIN_ROOT}/bin/soloagile" tools list 2>&1 || echo "none"`
 
 **Then the planning tools.** Run `soloagile tools for plan`. It prints the tools the user
 listed for planning this type of project, and what each does then; with no list it prints
@@ -101,3 +107,7 @@ disagree or don't say, leave the starter text in place and name it at the end.
 
 Finish with the page link from the result, how many cards went in each column, and one
 line naming anything left as starter text or that you couldn't place.
+
+## The interview, for a new project only
+
+!`"${CLAUDE_PLUGIN_ROOT}/bin/soloagile" init --interview 2>&1 || echo "none"`

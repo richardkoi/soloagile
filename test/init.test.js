@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFil
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SERVED_FOLDER } from './isolate.js';
-import { denySecrets, initProject, SECRET_DENY } from '../src/init.js';
+import { denySecrets, initProject, interviewFor, SECRET_DENY } from '../src/init.js';
 
 const FILES = ['board.md', 'decisions.md', 'links.md', 'overview.md', 'plan.md', 'releases.md'];
 
@@ -82,4 +82,13 @@ test("init merges the deny rules into an existing settings file and leaves the r
   writeFileSync(join(repo, '.claude', 'settings.json'), '{ not json');
   assert.throws(() => denySecrets(repo), /not JSON/);
   assert.equal(readFileSync(join(repo, '.claude', 'settings.json'), 'utf8'), '{ not json', 'left as it was');
+});
+
+test('a new project, with a brief or without, gets the interview, and one with handoff files does not (#364)', () => {
+  const repo = mkdtempSync(join(tmpdir(), 'pm-init-'));
+  assert.match(interviewFor(repo), /^# The interview for a new project/);
+  writeFileSync(join(repo, 'BUILD-BRIEF.md'), '# Brief\n');
+  assert.match(interviewFor(repo), /Round 2/);
+  writeFileSync(join(repo, 'NEXT_SESSION.md'), '# Next\n');
+  assert.equal(interviewFor(repo), null);
 });

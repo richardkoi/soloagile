@@ -55,6 +55,14 @@ export function denySecrets(repo) {
   return add;
 }
 
+// What a project with history has (the init skill builds its page from these). A brief alone
+// is a new project that came with its answers.
+const HANDOFF = ['NEXT_SESSION.md', 'QUESTIONS.md', 'ROADMAP.md', 'TODO.md', join('openspec', 'changes')];
+const INTERVIEW = join(dirname(fileURLToPath(import.meta.url)), '..', 'skills', 'init', 'interview.md');
+
+// The interview's text for a new project, or null for one with handoff files.
+export const interviewFor = (repo) => (HANDOFF.some((f) => existsSync(join(repo, f))) ? null : readFileSync(INTERVIEW, 'utf8').trim());
+
 export function initProject(repoPath, today = localDate()) {
   const repo = resolve(repoPath);
   const dir = join(repo, 'pm');

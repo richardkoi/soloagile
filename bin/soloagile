@@ -2,6 +2,7 @@
 // soloagile — builds a project's private page (pm/index.html) from its pm/*.md files.
 // Usage: soloagile build [repo]     (repo defaults to the current directory)
 //        soloagile init [repo]      give a project its pm/ folder from the starter files
+//        soloagile init --interview print a new project's interview, for the init skill
 //        soloagile home             build the home page that lists every project's page
 //        soloagile build-all        rebuild every project's page in the projects folder, then the home page
 //        soloagile card add|move|note|set|show …   change a card, checked before it is written (`soloagile card` lists them)
@@ -51,7 +52,7 @@ import { CARD_USAGE, MILESTONE_CARDS, MILESTONE_USAGE, Refused, addDecision, car
 import { addPicture } from '../src/design.js';
 import { isPmProject, runHook } from '../src/hook.js';
 import { buildAll, buildHome } from '../src/home.js';
-import { initProject, localDate } from '../src/init.js';
+import { initProject, interviewFor, localDate } from '../src/init.js';
 import { nextText } from '../src/next.js';
 import { parseBoard, parsePlan } from '../src/board.js';
 import { commitHandoff, refreshOthers, rulesText, savesAtEnd, sessionStartOutput } from '../src/session.js';
@@ -327,6 +328,8 @@ if (cmd === 'tools') {
       // Nothing to offer prints nothing, so a skill that asks gets no extra text.
       const text = stageText(toolsFor(process.cwd(), arg ?? ''));
       if (text) console.log(text);
+      const list = readList();
+      if (list && !projectTools(process.cwd())) console.error(`soloagile: this project has no type yet, so it loads every tool; soloagile tools type "<type>", one of: ${list.types.join(', ')}`);
       process.exit(0);
     }
     if (what === 'undo') {
@@ -789,6 +792,12 @@ if (cmd === 'card') {
     console.error(`soloagile: ${err instanceof Refused ? 'refused: ' : ''}${err.message}`);
     process.exit(1);
   }
+  process.exit(0);
+}
+
+if (cmd === 'init' && process.argv.includes('--interview')) {
+  // For the init skill: a new project's interview, or nothing in one with handoff files (#364).
+  console.log(interviewFor(process.cwd()) ?? 'This project has handoff files, so it gets no interview.');
   process.exit(0);
 }
 
