@@ -28,10 +28,22 @@ function readObject(file) {
   return v;
 }
 
-const writeObject = (file, value) => {
+const writeObject = (file, value) => changing(file, () => {
   mkdirSync(dirname(file), { recursive: true });
   writeWhole(existsSync(file) ? realpathSync(file) : file, `${JSON.stringify(value, null, 2)}\n`);
-};
+});
+
+// A folder that can't be written to is named, with the fix, in place of Node's EACCES (#370).
+function changing(file, change) {
+  try {
+    change();
+  } catch (err) {
+    if (err.code !== 'EACCES' && err.code !== 'EPERM') throw err;
+    let dir = dirname(existsSync(file) ? realpathSync(file) : file);
+    while (!existsSync(dir)) dir = dirname(dir);
+    throw new Error(`${dir} is read-only, so this project's tools were left as they were; to let soloagile write there: chmod u+w "${dir}"`);
+  }
+}
 
 // The path the project is kept under: its own, or its old one after the folder was renamed or
 // moved. An old path counts when it is gone and every switch it was given is in this
@@ -175,7 +187,7 @@ export function applyTools(repo, { type, also: more = [], without = [] } = {}) {
 
 function writeOrRemove(file, local, made) {
   if (Object.keys(local).length || (existsSync(file) && !made)) writeObject(file, local);
-  else rmSync(file, { force: true });
+  else changing(file, () => rmSync(file, { force: true }));
 }
 
 // Puts the project's settings back as they were, and forgets its type. False when it had none.

@@ -142,3 +142,55 @@ test('a list that is a link to a place that is not there is never replaced by a 
   assert.ok(lstatSync(listFile()).isSymbolicLink());
   assert.equal(cli(project(), ['list']).status, 1, 'it is not called "no list yet"');
 });
+
+// Found on 2026-12-14: a .claude folder left read-only by Windows gave a raw EACCES (#370).
+test('a read-only folder is named with its fix, and the settings and the saved type stay as they were (#370)', () => {
+  const repo = project();
+  const dir = join(repo, '.claude');
+  const refused = (...args) => {
+    const r = cli(repo, args);
+    assert.equal(r.status, 1);
+    assert.ok(r.stderr.includes(`${dir} is read-only`), r.stderr);
+    assert.ok(r.stderr.includes(`chmod u+w "${dir}"`), r.stderr);
+    assert.doesNotMatch(r.stderr, /EACCES|\.tmp/);
+  };
+  put(localOf(repo), { permissions: { allow: ['Read'] } });
+  const before = readFileSync(localOf(repo), 'utf8');
+  chmodSync(dir, 0o555);
+  try {
+    refused('type', 'game');
+    assert.equal(readFileSync(localOf(repo), 'utf8'), before);
+    assert.equal(projectTools(repo), null, 'it still has no type');
+    chmodSync(dir, 0o755);
+    applyTools(repo, { type: 'hardware' });
+    const hardware = readFileSync(localOf(repo), 'utf8');
+    chmodSync(dir, 0o555);
+    refused('type', 'game');
+    refused('undo');
+    assert.equal(readFileSync(localOf(repo), 'utf8'), hardware);
+    assert.equal(projectTools(repo).type, 'hardware');
+  } finally {
+    chmodSync(dir, 0o755);
+  }
+  // With no .claude yet, the folder it would go in is the one to name; and a settings file
+  // soloagile made itself is taken away again by undo, which a read-only folder stops too.
+  const bare = project();
+  chmodSync(bare, 0o555);
+  try {
+    const r = cli(bare, ['type', 'game']);
+    assert.equal(r.status, 1);
+    assert.ok(r.stderr.includes(`chmod u+w "${bare}"`), r.stderr);
+  } finally {
+    chmodSync(bare, 0o755);
+  }
+  applyTools(bare, { type: 'game' });
+  chmodSync(join(bare, '.claude'), 0o555);
+  try {
+    const r = cli(bare, ['undo']);
+    assert.equal(r.status, 1);
+    assert.ok(r.stderr.includes(`chmod u+w "${join(bare, '.claude')}"`), r.stderr);
+    assert.equal(projectTools(bare).type, 'game');
+  } finally {
+    chmodSync(join(bare, '.claude'), 0o755);
+  }
+});

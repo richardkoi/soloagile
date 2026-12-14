@@ -694,7 +694,8 @@ soloagile names no one's tools. It finds what is installed and follows a list th
   where a tool's state must change. The user's own switch in that file wins; a file in git, or
   not JSON, is refused untouched; where nothing ignores the file, `.git/info/exclude` does.
   soloagile never turns itself off, and an agent has no switch. `~/.soloagile/projects.json`
-  holds each project's type, extras, and what each switch was, for `soloagile tools undo`; a
+  holds each project's type, extras, and what each switch was, for `soloagile tools undo`; a read-only
+  folder is named with its fix and nothing changes (#370); a
   renamed folder is known by the switches that moved with it. `--also` adds to the extras,
   `--without` takes one off.
 - **A new project (#358, #359).** `/soloagile:init` interviews in two rounds
