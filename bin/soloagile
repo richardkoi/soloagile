@@ -20,6 +20,7 @@
 //        soloagile sizes [repo]     each size's usual build time, with finished cards as examples
 //        soloagile guess [repo] [--replay]  a new card's time range from the finished cards
 //          --batch next|M3|<n> [--helpers N]   a batch's time instead: likely and surely, and when
+//        soloagile tools [repo] [--json]   the Claude Code tools installed here, on or off in this project (src/tools.js)
 //        soloagile link [repo]      print where the project's page opens: a page server's address, or its file
 //        soloagile shots <url> [dir]  four screenshots with nobody watching: desktop and phone, dark and light
 //        soloagile shots --card <n>[#fragment] [dir]   the same of the page built from card-<n>'s copy
@@ -65,6 +66,7 @@ import { makePictures, parsePictureArgs, takeScript } from '../src/pictures.js';
 import { HABITS, habitOn, habitStates, setHabit } from '../src/habits.js';
 import { newerInstall } from '../src/version.js';
 import { herdrText, installHerdr } from '../src/herdr.js';
+import { toolsIn, toolsText } from '../src/tools.js';
 import { logCost, recordUsageStart } from '../src/costs.js';
 import { cardBase, clash, clashText, reviewPack, runMilo, scanCard, scanText } from '../src/review.js';
 
@@ -111,6 +113,7 @@ const COMMANDS = [
   ['unlock <name> [--force]', "free this project's lock"],
   ['tests-first <branch> [--card <n>]', "before a helper's branch merges: its first commit is the card's tests alone, and no test changed after it unless the card says why in a tests changed: line; exits 1 if not"],
   ['stop-check', "the Stop hook: with the check-on-stop habit on, runs the project's checks when a turn ends with uncommitted changes"],
+  ['tools [repo] [--json]', "the plugins, personal skills and MCP servers you have installed, each on or off in this project"],
   ['link [repo]', "print the address of the project's page"],
   ['shots <url> [dir] | shots --card <n> [dir] [--click …] [--type …] [--press …] [--wait …]', "four screenshots: desktop and phone, dark and light; --card builds the page from card-<n>'s copy first"],
   ['design <card> <letter> <mock-up> [width]', "a mock-up's picture, under an option of a waiting card"],
@@ -284,6 +287,18 @@ if (cmd === 'tests-first') {
     console.error(`soloagile: ${err.message}`);
     process.exit(1);
   }
+}
+
+if (cmd === 'tools') {
+  // The plugins, skills and MCP servers on this machine, and which this project loads (#355).
+  const { values, positionals, unknown } = readFlags(process.argv.slice(3), { json: 'boolean' });
+  if (unknown.length) {
+    console.error(`soloagile: tools doesn't know ${unknown.join(', ')}`);
+    process.exit(2);
+  }
+  const tools = toolsIn(resolve(positionals[0] ?? process.cwd()));
+  console.log(values.json ? JSON.stringify(tools, null, 2) : toolsText(tools));
+  process.exit(0);
 }
 
 if (cmd === 'link') {

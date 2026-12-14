@@ -16,4 +16,5 @@ writeFileSync(join(dir, 'settings.json'), JSON.stringify({ pageUrl: 'http://page
 process.env.SOLOAGILE_DIR = dir;
 process.env.TMPDIR = join(dir, 'tmp');
 process.env.HERDR_CONFIG_DIR = join(dir, 'herdr-app'); // never the user's own Herdr
+process.env.CLAUDE_CONFIG_DIR = join(dir, 'claude'); // never the user's own Claude Code settings
 process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
