@@ -29,7 +29,8 @@ A tool left out of the list is never switched on or off.
 
 **Draft one table** from each tool's own description, reading its SKILL.md or asking the
 user only where that isn't enough. Keep what their list already says, and mark what is new.
-Leave out soloagile itself, and tools you can't place: name those under the table.
+Leave out soloagile itself, tools you can't place, and a tool that is off in every project
+because the user switched it off: name those under the table.
 
 **Ask once**, with the table shown first: "Save this list?" with "Save it (Recommended)",
 "Change something first" and "Leave it as it was". Say in the question what it changes: a
@@ -44,5 +45,11 @@ as printed above; `null` in place of an entry takes a tool off the list.
 
     { "types": ["hardware", "game", "web app", "other"],
       "tools": { "skill:bench-notes": { "types": ["hardware"], "stages": ["parts"], "use": "checks what you own" } } }
+
+**Then this project**, when it has a `pm/` folder or the user asks: suggest its type from what
+it is, and a tool or two it needs besides, and ask once. On a yes run `soloagile tools type
+"<type>"`, with `--also <key>` for each extra. It switches off the listed tools the type
+doesn't need, in this project alone, and prints what changed. After the list changes,
+`soloagile tools apply` works a sorted project out again; `soloagile tools undo` puts it back.
 
 Finish with how many tools are listed, which types there are, and any tool left out.

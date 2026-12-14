@@ -79,7 +79,7 @@ function findServers() {
 export const findTools = () => [...findPlugins(), ...findSkills(), ...findServers()];
 
 // The settings files Claude Code reads for a project, weakest first.
-const settingsFiles = (repo) => [join(claudeDir(), 'settings.json'), join(resolve(repo), '.claude', 'settings.json'), join(resolve(repo), '.claude', 'settings.local.json')];
+export const settingsFiles = (repo) => [join(claudeDir(), 'settings.json'), join(resolve(repo), '.claude', 'settings.json'), join(resolve(repo), '.claude', 'settings.local.json')];
 
 // Is a tool on in this project? For plugins and skills the last file that names it wins; an
 // MCP server is off when any file denies it. A plugin is off until something turns it on.

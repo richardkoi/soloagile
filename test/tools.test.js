@@ -10,6 +10,8 @@ import { fileURLToPath } from 'node:url';
 import { lstatSync, readFileSync, symlinkSync } from 'node:fs';
 import { sessionStartOutput } from '../src/session.js';
 import { listFile, newTools, readList, saveList } from '../src/toollist.js';
+import { existsSync } from 'node:fs';
+import { applyTools, projectTools, undoTools } from '../src/switch.js';
 import { findTools, toolsIn, toolsText } from '../src/tools.js';
 
 const BIN = join(dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'soloagile');
@@ -108,4 +110,104 @@ test('a tool installed after the list was made is offered once at a session star
   put(join(home, 'skills', 'lathe', 'SKILL.md'), '---\nname: lathe\ndescription: Turns wood\n---\n');
   assert.match(start(), /New since the user's tool list was made: lathe\./);
   assert.doesNotMatch(start(), /lathe/);
+});
+
+const LIST = {
+  types: ['hardware', 'game'],
+  tools: {
+    'plugin:solder-helper@bench': { types: ['hardware'] },
+    'plugin:paint@shop': { types: ['game'] },
+    'plugin:game-talk@synced': { types: ['game'], stages: ['interview'] },
+    'skill:printer': { types: ['hardware'], stages: ['parts'] },
+    'mcp:shelf': { types: ['all'], stages: ['plan'], use: 'finds old research' },
+    'mcp:claude.ai Travel': { types: [] },
+    'agent:checker': { types: ['game'], stages: ['deploy'] },
+  },
+};
+const gitProject = () => {
+  const repo = project();
+  spawnSync('git', ['init', '-q', repo]);
+  return repo;
+};
+const localOf = (repo) => join(repo, '.claude', 'settings.local.json');
+
+test("a project's type turns on its tools and turns off the rest, and leaves git clean (#357)", () => {
+  installTools();
+  saveList(LIST);
+  const repo = gitProject();
+  const r = applyTools(repo, { type: 'game' });
+  assert.deepEqual(state(repo), { 'plugin:solder-helper@bench': false, 'plugin:paint@shop': true, 'plugin:game-talk@synced': true, 'skill:printer': false, 'mcp:shelf': true, 'mcp:claude.ai Travel': false });
+  assert.deepEqual(r.off.sort(), ['mcp:claude.ai Travel', 'plugin:solder-helper@bench', 'skill:printer']);
+  assert.equal(spawnSync('git', ['-C', repo, 'status', '--porcelain'], { encoding: 'utf8' }).stdout, '');
+  assert.equal(projectTools(repo).type, 'game');
+});
+
+test('changing the type, or applying twice, works from the start each time, and --also keeps one more (#357)', () => {
+  installTools();
+  saveList(LIST);
+  const repo = gitProject();
+  applyTools(repo, { type: 'game' });
+  applyTools(repo, { type: 'hardware', also: ['plugin:paint@shop'] });
+  applyTools(repo);
+  assert.deepEqual(state(repo), { 'plugin:solder-helper@bench': true, 'plugin:paint@shop': true, 'plugin:game-talk@synced': false, 'skill:printer': true, 'mcp:shelf': true, 'mcp:claude.ai Travel': false });
+  undoTools(repo);
+  assert.equal(existsSync(localOf(repo)), false);
+  assert.equal(projectTools(repo), null);
+});
+
+test('settings already in the file stay as they were, and undo puts the file back (#357)', () => {
+  installTools();
+  saveList(LIST);
+  const repo = gitProject();
+  const own = { permissions: { allow: ['Bash(ls:*)'] }, enabledPlugins: { 'solder-helper@bench': true, 'other@place': false }, deniedMcpServers: [{ serverName: 'noisy' }] };
+  put(localOf(repo), `${JSON.stringify(own, null, 2)}\n`);
+  const r = applyTools(repo, { type: 'game' });
+  const after = JSON.parse(readFileSync(localOf(repo), 'utf8'));
+  assert.deepEqual(after.permissions, own.permissions);
+  assert.equal(after.enabledPlugins['solder-helper@bench'], true);
+  assert.equal(after.enabledPlugins['other@place'], false);
+  assert.ok(after.deniedMcpServers.some((d) => d.serverName === 'noisy'));
+  assert.deepEqual(r.kept, ['plugin:solder-helper@bench']);
+  assert.equal(undoTools(repo), true);
+  assert.equal(readFileSync(localOf(repo), 'utf8'), `${JSON.stringify(own, null, 2)}\n`);
+  assert.equal(undoTools(repo), false);
+});
+
+test('a switch the user changed after is theirs: applying again and undo leave it (#357)', () => {
+  installTools();
+  saveList(LIST);
+  const repo = gitProject();
+  applyTools(repo, { type: 'game' });
+  const s = JSON.parse(readFileSync(localOf(repo), 'utf8'));
+  s.skillOverrides.printer = 'on';
+  put(localOf(repo), s);
+  assert.deepEqual(applyTools(repo).kept, ['skill:printer']);
+  undoTools(repo);
+  assert.deepEqual(JSON.parse(readFileSync(localOf(repo), 'utf8')), { skillOverrides: { printer: 'on' } });
+});
+
+test('a tool in no list is left alone, and soloagile never turns itself off (#357)', () => {
+  installTools();
+  put(join(home, 'settings.json'), { enabledPlugins: { 'solder-helper@bench': true, 'soloagile@soloagile': true } });
+  put(join(home, 'skills', 'lathe', 'SKILL.md'), '---\nname: lathe\ndescription: Turns wood\n---\n');
+  saveList({ types: ['game'], tools: { 'plugin:soloagile@soloagile': { types: [] }, 'skill:printer': { types: [] } } });
+  const repo = gitProject();
+  applyTools(repo, { type: 'game' });
+  assert.deepEqual(JSON.parse(readFileSync(localOf(repo), 'utf8')), { skillOverrides: { printer: 'off' } });
+});
+
+test('no list, an unknown type, a file in git or one that is not JSON is refused, and nothing is written (#357)', () => {
+  installTools();
+  const repo = gitProject();
+  assert.throws(() => applyTools(repo, { type: 'game' }), /no tool list yet/);
+  saveList(LIST);
+  assert.throws(() => applyTools(repo), /which type is this project\?/);
+  assert.throws(() => applyTools(repo, { type: 'boat' }), /no type "boat"/);
+  put(localOf(repo), '{ oops');
+  assert.throws(() => applyTools(repo, { type: 'game' }), /not valid JSON, so nothing was changed/);
+  assert.equal(readFileSync(localOf(repo), 'utf8'), '{ oops');
+  put(localOf(repo), '{}');
+  spawnSync('git', ['-C', repo, 'add', '-f', '.claude/settings.local.json']);
+  assert.throws(() => applyTools(repo, { type: 'game' }), /in this project's git/);
+  assert.equal(projectTools(repo), null);
 });
