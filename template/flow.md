@@ -47,6 +47,7 @@ option off, nothing is saved until you say so. `/config` changes it.
 - **"done for today"** or `/soloagile:save`: end the session
 - **"what needs me"** or `/soloagile:needs`: answer everything waiting on you, as multiple choice
 - **"retro"** or `/soloagile:retro`: when a milestone's last card is approved, look back and pick what's next
-- `/soloagile:init`: gives a project its page, built from its old handoff files if it has any
+- `/soloagile:init`: gives a project its page. A new project gets two short rounds of questions and one plan to approve; one with old handoff files gets its board built from those
+- **"sort my tools"** or `/soloagile:tools`: which of your plugins, skills and MCP servers each type of project loads
 - `/clear`: a new task that shares nothing with the last one
 - **Esc Esc**: go back to before a wrong turn

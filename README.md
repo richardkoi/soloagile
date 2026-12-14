@@ -36,7 +36,10 @@ Open Claude in a project's folder and type:
 /soloagile:init
 ```
 
-Claude gives the project a `pm/` folder and builds its page. A project that already has
+Claude gives the project a `pm/` folder and builds its page. For a new project it asks two
+short rounds of questions first (what type it is, who it's for, what the first version must
+do, how it's powered or hosted), shows you one plan, and fills the board on your yes. Bring a
+brief and it asks only what the brief leaves open. A project that already has
 notes or a to-do list gets its board built from those. Claude prints the page's link:
 open it in a browser and leave it open. It refreshes itself as cards move.
 
@@ -58,9 +61,58 @@ to Light or Dark instead.
 | "build these in parallel" | Helpers build independent cards at once, each in its own copy of the code, then Claude merges them. Each helper commits failing tests first, adds no new package its card doesn't name, and is refused keys, tokens and .env; each branch gets a security scan, and a big or risky one a blind review, before it merges |
 | "what order should we build these in?" | Claude suggests an order for the milestones and Up next with a reason each, asks you questions to tweak it, then applies it. "Put #12 first" just moves that card |
 
+| "sort my tools" | Claude sorts the plugins, skills and MCP servers you have installed by project type, in one table you approve (see below) |
+
 Each habit, away mode among them, can be switched off on the page's Settings tab.
 
 Each one is also a command, such as `/soloagile:catchup`.
+
+## Your own tools, only where they help
+
+You may have Claude Code plugins, skills and MCP servers that suit some projects and not
+others. Each one loads into every session, needed or not. soloagile comes with no list of
+tools: it finds the ones **you** have installed, and keeps your list on your computer, in
+`~/.soloagile/tools.json`.
+
+1. Say **"sort my tools"**. Claude drafts a table: which project types each tool is for
+   (hardware, game, web app, other, or types of your own), and at which moments it helps. You
+   change what you like and say yes, once. A tool you install later is offered once.
+2. `/soloagile:init` asks a new project's type, turns on that type's tools and turns the
+   rest off, in that project only. A tool you listed for a moment steps in then: your own
+   interview for that type of project, or a search while the plan is made.
+3. Later, Claude **offers** your tools when you plan a milestone, before you buy or wire
+   parts, before the first deploy, and at the retro. Only the ones you pick run.
+
+Say you have a `bench-parts` server that knows your parts drawer, a `level-design` skill,
+and a `my-notes` server:
+
+```json
+{
+  "types": ["hardware", "game", "web app", "other"],
+  "tools": {
+    "mcp:bench-parts": { "types": ["hardware"], "stages": { "parts": "checks what you already own" } },
+    "skill:level-design": { "types": ["game"] },
+    "mcp:my-notes": { "types": ["all"], "stages": { "plan": "finds what you wrote about this before" } }
+  }
+}
+```
+
+A hardware project then loads `bench-parts` and `my-notes`, and not `level-design`.
+
+| Command | What it does |
+|---|---|
+| `soloagile tools` | Lists what you have installed, on or off in this project |
+| `soloagile tools type "game"` | Gives this project a type and its tools; `--also skill:level-design` adds one more |
+| `soloagile tools apply` | Works a project out again after your list changes |
+| `soloagile tools undo` | Puts the project's settings back as they were |
+
+The switches go in the project's `.claude/settings.local.json`, which stays out of git, so
+your tools never reach anyone you share the project with. A switch you set there yourself
+always wins, and a tool that isn't in your list is never touched. In a session that is
+already open, skills switch at once, plugins after `/reload-plugins`, and MCP servers the
+next time you start Claude. Turning off an MCP server that comes from your claude.ai account
+makes Claude Code say it is "blocked by enterprise policy"; that's only this setting.
+With no list, everything works as it did without one.
 
 ## Guard rails
 

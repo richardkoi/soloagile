@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lstatSync, readFileSync, symlinkSync } from 'node:fs';
 import { rulesText, sessionStartOutput, startSummary } from '../src/session.js';
-import { listFile, newTools, readList, saveList } from '../src/toollist.js';
+import { checkList, listFile, newTools, readList, saveList } from '../src/toollist.js';
 import { existsSync } from 'node:fs';
 import { applyTools, projectTools, stageText, toolsFor, undoTools } from '../src/switch.js';
 import { findTools, toolsIn, toolsText } from '../src/tools.js';
@@ -258,4 +258,11 @@ test('the session start stays at about 4 KB with a full tool list (#360)', () =>
   const added = startSummary(repo, { url: 'x' }).context.length - without;
   assert.ok(added > 100 && added < 700, `${added} characters added`);
   assert.ok(without + added < 4096, `${without + added} characters in all, with an empty board`);
+});
+
+test("the README's example list is one soloagile takes (#361)", () => {
+  const readme = readFileSync(join(dirname(BIN), '..', 'README.md'), 'utf8');
+  const example = JSON.parse(/```json\n([\s\S]*?)```/.exec(readme)[1]);
+  assert.equal(Object.keys(checkList(example).tools).length, 3);
+  for (const word of ['tools type', 'tools apply', 'tools undo']) assert.ok(readme.includes(`soloagile ${word}`), word);
 });

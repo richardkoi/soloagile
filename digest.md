@@ -11,7 +11,7 @@ This project's page (board, plan, reports, releases, docs, links) is kept in `pm
 - Release: commit without being asked, before Needs your look; deploy where there's a server; write the release note.
 - Questions are multiple choice with an open option; one that can wait becomes a Needs your decision card; answers go in `pm/decisions.md`.
 - Card notes are one short line. Every address you create goes in `pm/links.md`, never as `file://`.
-- Plain words run the skills: "catch me up" catchup, "commit" commit, "what needs me" needs, "done for today" save, "retro" retro, "I'm off to bed" or "I'm off to work" away, "build these in parallel" parallel, "what order" order.
+- Plain words run the skills: "catch me up" catchup, "commit" commit, "what needs me" needs, "done for today" save, "retro" retro, "I'm off to bed" or "I'm off to work" away, "build these in parallel" parallel, "what order" order, "sort my tools" tools.
 
 ## Compact instructions
 When this conversation is compacted, keep: the card in hand (its number, stage and done when), the names of failing tests and what they said, and each decision the user made this session.

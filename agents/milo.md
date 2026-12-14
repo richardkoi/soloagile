@@ -1,6 +1,6 @@
 ---
 name: milo
-description: Milo the Mole, the fleet's blind reviewer. Judges one card's change from its "done when", its diff and the changed code in full alone, with no tools. Started only by the fleet skill, never for ordinary work.
+description: Milo the Mole, the blind reviewer. Judges one card's change from its "done when", its diff and the changed code in full alone, with no tools. Started only by the parallel skill, through `soloagile fleet milo`, never for ordinary work.
 model: sonnet
 tools: []
 maxTurns: 3

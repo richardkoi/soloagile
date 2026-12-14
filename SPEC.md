@@ -671,6 +671,34 @@ stay as they are; the stage says how far round a card is.
 
 The whole flow, for the user, is the home page's Session flow tab (`template/flow.md`).
 
+## The user's own tools (1.38.0)
+
+soloagile names no one's tools. It finds what is installed and follows a list the user approved.
+
+- **Found (#355).** `soloagile tools` reads Claude Code's own files, never writing them:
+  `plugins/installed_plugins.json`, the plugins a claude.ai account brings
+  (`plugins/synced/*/manifest.json`), `skills/*/SKILL.md`, and the names, only the names, of
+  the MCP servers in `~/.claude.json`. `CLAUDE_CONFIG_DIR` moves them all.
+- **The list (#356)** is `~/.soloagile/tools.json`, which may be a link to a copy in git:
+  `types`, the project types, and `tools`, one entry a tool, keyed `plugin:<name>@<marketplace>`,
+  `skill:<name>`, `mcp:<server>` or `agent:<name>`. Each has `types` (`["all"]`, or `[]` for no
+  project) and may have `stages`: `interview`, `plan`, `parts`, `deploy`, `retro`, each with what
+  the tool does then. `/soloagile:tools` drafts it, asks once, and saves with `soloagile tools
+  save`, which refuses a wrong list whole. A tool installed later is offered once, at a session start.
+- **Switched per project (#357).** `soloagile tools type "<type>"` writes `enabledPlugins`,
+  `skillOverrides` and `deniedMcpServers` in the project's `.claude/settings.local.json`, only
+  where a tool's state must change. The user's own switch in that file wins; a file in git, or
+  not JSON, is refused untouched; where nothing ignores the file, `.git/info/exclude` does.
+  soloagile never turns itself off, and an agent has no switch. `~/.soloagile/projects.json`
+  holds each project's type, extras, and what each switch was, for `soloagile tools undo`.
+- **A new project (#358, #359).** `/soloagile:init` interviews in two rounds
+  (`skills/init/interview.md`), gives the project its type, runs the tools listed for `plan`,
+  shows one plan and asks once before it fills the board.
+- **Later moments (#360).** The session start and `soloagile rules` carry one line naming the
+  tools to offer when planning a milestone, before buying or wiring, before the first deploy
+  and at the retro, or nothing when there are none. `soloagile tools for <stage>` says what
+  each does. The user picks; an away run doesn't offer.
+
 ## Away runs, parallel helpers and guard rails (1.35.0)
 
 - **Away weighs its work against the time away (#328).** Its plan line compares
@@ -761,6 +789,9 @@ soloagile/
   src/learning.js         the Reports tab's "Are the guesses learning?" (tested)
   src/guess.js            soloagile guess: a new card's time range from its finished cards; card add and the session start use it (tested)
   src/next.js             soloagile next: the board in a few lines and the one next move; the catchup skill loads it (tested)
+  src/switch.js           a project's type, its tool switches and their undo, the tools for a moment (tested)
+  src/toollist.js         the user's own tool list, checked and saved whole (tested)
+  src/tools.js            the plugins, skills and MCP servers installed, on or off in a project (tested)
   src/settings.js         where things are: worked out, or read from ~/.soloagile/settings.json (tested)
   src/session.js          the session hooks: start summary, handoff commit at the end
   src/board.js            reads board.md into columns (tested)
