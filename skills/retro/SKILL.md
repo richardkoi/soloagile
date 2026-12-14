@@ -13,6 +13,8 @@ Plan: !`cat pm/plan.md 2>/dev/null || echo "no pm/plan.md"`
 
 Recent commits: !`git log --date=short --format='%ad %h %s' -40 2>/dev/null || echo "-"`
 
+The user's own tools for a retro, and what each does then (often none): !`"${CLAUDE_PLUGIN_ROOT}/bin/soloagile" tools for retro 2>/dev/null || echo "none"`
+
 Page: !`"${CLAUDE_PLUGIN_ROOT}/bin/soloagile" link 2>/dev/null || echo "-"`
 
 If there is no board, say so in one line and stop. The format and rules are in
@@ -46,6 +48,9 @@ fewer, and comes from something that happened, not a general truth:
 2. Then one call with three questions, each `multiSelect`: "What worked?", "What should
    change?" and "What's next?". The options are your drafted points; the Other box is
    for the user's own. They pick the ones they agree with.
+
+   When tools are named above, that call has a fourth question, also `multiSelect`: "Use any
+   of these for this retro?", each with what it does. Run only the ones they pick.
 
 **Apply**:
 - The retro goes at the top of `pm/decisions.md`: `## <today> · Retro: <milestone and

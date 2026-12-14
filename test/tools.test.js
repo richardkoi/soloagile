@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lstatSync, readFileSync, symlinkSync } from 'node:fs';
-import { sessionStartOutput } from '../src/session.js';
+import { rulesText, sessionStartOutput, startSummary } from '../src/session.js';
 import { listFile, newTools, readList, saveList } from '../src/toollist.js';
 import { existsSync } from 'node:fs';
 import { applyTools, projectTools, stageText, toolsFor, undoTools } from '../src/switch.js';
@@ -227,4 +227,35 @@ test("a moment's tools are the ones its stage names, for this project's type, in
   assert.throws(() => at('lunch'), /no stage "lunch"/);
   const r = spawnSync(BIN, ['tools', 'for', 'parts'], { cwd: repo, encoding: 'utf8' });
   assert.equal(r.status + r.stdout, '0', 'a stage with no tools prints nothing');
+});
+
+test('a session is told which tools to offer at each later moment, and a project with none gets no extra text (#360)', () => {
+  installTools();
+  const repo = gitProject();
+  put(join(repo, 'pm', 'board.md'), '# Board\n<!-- next-id: 1 -->\n');
+  const start = () => startSummary(repo, { url: 'x' }).context;
+  const before = start();
+  saveList({ ...LIST, tools: { ...LIST.tools, 'mcp:shelf': { types: ['all'] } } });
+  applyTools(repo, { type: 'hardware', also: [] });
+  assert.match(start(), /own tools to offer here: before buying or wiring parts \(parts\): printer\. At each moment/);
+  assert.doesNotMatch(start(), /game-talk|interview/, "the interview is init's own");
+  assert.match(rulesText(repo), /own tools to offer here/);
+  saveList({ tools: { 'skill:printer': { types: ['hardware'] } } });
+  applyTools(repo);
+  assert.equal(start(), before);
+  writeFileSync(listFile(), '{ oops');
+  assert.equal(start(), before, 'a broken list never stops a session start');
+});
+
+test('the session start stays at about 4 KB with a full tool list (#360)', () => {
+  installTools();
+  const repo = gitProject();
+  put(join(repo, 'pm', 'board.md'), '# Board\n<!-- next-id: 1 -->\n');
+  const without = startSummary(repo, { url: 'x' }).context.length;
+  const all = { plan: 'finds', parts: 'checks', deploy: 'ships', retro: 'tells' };
+  saveList({ types: ['game'], tools: Object.fromEntries(['skill:printer', 'mcp:shelf', 'plugin:solder-helper@bench', 'plugin:game-talk@synced'].map((k) => [k, { types: ['game'], stages: all }])) });
+  applyTools(repo, { type: 'game' });
+  const added = startSummary(repo, { url: 'x' }).context.length - without;
+  assert.ok(added > 100 && added < 700, `${added} characters added`);
+  assert.ok(without + added < 4096, `${without + added} characters in all, with an empty board`);
 });

@@ -197,6 +197,19 @@ export function toolsFor(repo, stage) {
 const KIND = { plugin: 'plugin', skill: 'skill', mcp: 'MCP server', agent: 'agent' };
 export const stageText = (tools) => tools.map((t) => `- ${t.name.replace(/@.*/, '')} (${KIND[t.kind]}): ${t.does}`).join('\n');
 
+// What a session is told of the later moments (#360): which of the user's tools to offer, and
+// when. Claude offers; nothing runs that the user didn't pick. Null with none to offer, so
+// such a project gets no extra text. The interview is init's own, so it isn't said here.
+export function momentsText(repo) {
+  const moments = Object.entries(STAGES)
+    .filter(([stage]) => stage !== 'interview')
+    .map(([stage, when]) => [stage, when, toolsFor(repo, stage)])
+    .filter(([, , tools]) => tools.length)
+    .map(([stage, when, tools]) => `${when} (${stage}): ${tools.map((t) => t.name.replace(/@.*/, '')).join(', ')}`);
+  if (!moments.length) return null;
+  return `The user's own tools to offer here: ${moments.join('; ')}. At each moment run \`soloagile tools for <moment>\`, offer its tools in one question (multiSelect), and run only those picked; in an away run, don't offer, and say on the card what wasn't run.`;
+}
+
 const names = (keys) => keys.map((k) => split(k).name).join(', ');
 
 export function appliedText(repo, r) {

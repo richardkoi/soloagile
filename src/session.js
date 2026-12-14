@@ -18,6 +18,7 @@ import { habitOn, habitStates, habitsText } from './habits.js';
 import { weeklyCleanup } from './cleanup.js';
 import { refreshHerdr } from './herdr.js';
 import { offerNewTools } from './toollist.js';
+import { momentsText } from './switch.js';
 import { VERSION, builtBy, compareVersions } from './version.js';
 
 // The short rules, which the start hook gives Claude in a project with a board. A plugin's
@@ -28,7 +29,15 @@ export const rules = () => readFileSync(join(ROOT, 'rules.md'), 'utf8').replace(
 // The session start gives only a digest of them (#318); `soloagile rules` prints them whole,
 // with each habit's rule, when Claude needs them.
 export const digest = () => readFileSync(join(ROOT, 'digest.md'), 'utf8').trim();
-export const rulesText = (repo) => [rules(), habitsText(habitStates(repo))].filter(Boolean).join('\n\n');
+export const rulesText = (repo) => [rules(), habitsText(habitStates(repo)), moments(repo)].filter(Boolean).join('\n\n');
+// A tool list or a settings file with a mistake in it never stops a session start.
+function moments(repo) {
+  try {
+    return momentsText(repo);
+  } catch {
+    return null;
+  }
+}
 // The start shows the top of Up next; soloagile board prints the rest.
 export const UP_NEXT_SHOWN = 5;
 
@@ -94,10 +103,12 @@ export function startSummary(repo, { url = pageUrl(repo), today = localDate() } 
   const g = queued ? batchGuess(events, queued) : null;
   const upNextGuess = g ? `Up next, all ${queued} card${queued === 1 ? '' : 's'}: ${batchText(g, { clock: new Date() })} of building, from ${g.days} past days (soloagile guess --batch).` : '';
   const on = habitStates(repo).filter((h) => h.rule && h.on).map((h) => h.key);
+  const offers = moments(repo);
   const tail = () => [
     '',
     ...(upNextGuess ? [upNextGuess] : []),
     ...(on.length ? [`Habits on: ${on.join(', ')}. What each asks: soloagile rules.`] : []),
+    ...(offers ? [offers] : []),
     'When the user greets you or asks where things stand ("catch me up", "what\'s next"), run the soloagile:catchup skill.',
   ];
   // Claude Code cuts a hook's text over 10,000 characters down to a short preview, rules and

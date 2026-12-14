@@ -15,10 +15,10 @@ export const DEFAULT_TYPES = ['hardware', 'game', 'web app', 'other'];
 // The moments a tool can step in at, in the order a project meets them.
 export const STAGES = {
   interview: "a new project's interview",
-  plan: 'planning a project or a milestone',
+  plan: 'planning a milestone',
   parts: 'before buying or wiring parts',
   deploy: 'before the first deploy',
-  retro: "a milestone's retro",
+  retro: 'at the retro',
 };
 // An agent has no switch of its own, but it can still be named for a stage.
 const KEY = /^(plugin|skill|mcp|agent):\S.*$/;
