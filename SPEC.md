@@ -653,7 +653,7 @@ stay as they are; the stage says how far round a card is.
 | Claude starts a card of 3 points or more | It goes to **Needs your decision** as a design card, with a picture on each option for anything visual. The user's yes moves it to **Doing** as `develop` |
 | Claude needs a decision | Card goes in **Needs your decision** (this replaces QUESTIONS.md) |
 | Claude needs the user to pick a name | It checks each name is unused where a clash would matter, and offers plain names that say what the thing is |
-| The user approves or answers | Card moves to **Done**; the answer goes to `decisions.md`. `soloagile archive` then moves the card's text to `finished-cards.md` |
+| The user approves or answers | Card moves to **Done**, without its "to look" line; the answer goes to `decisions.md`. `soloagile archive` then moves the card's text to `finished-cards.md` |
 | A deploy | The cards whose work went live move to **Needs your look**, and a release note lists them |
 | A milestone's last card is approved | `/soloagile:retro`: the user picks what worked, what to change and what's next. Then the milestone is set to done and its release note is written, listing the cards whose work shipped in it |
 | Claude creates anything with an address (site, port, artifact, doc, repo) | It goes in `links.md` straight away |

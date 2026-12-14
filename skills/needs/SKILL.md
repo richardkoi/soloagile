@@ -36,7 +36,7 @@ move <number> done` finishes a card and moves its text to `pm/finished-cards.md`
 "…" --first` gives it a new first line. Edit `pm/board.md` by hand only for what the
 command can't do, such as taking a line out, and run `soloagile archive` after a hand
 edit that finished a card.
-- A look the user approved moves to Done, dated today, without its "to look" line.
+- A look the user approved moves to Done, dated today; the move drops its "to look" line.
 - A decision they answered moves to Done, dated today. The answer goes at the top of
   `pm/decisions.md`: `## <today> · <the question>`, then `**Answer:**`, and `**Why:**`
   if they gave a reason.

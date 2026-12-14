@@ -188,7 +188,11 @@ export function moveCard(boardMd, archiveMd, { id, lane, stage, design = false, 
     card.stage = design ? 'design' : null;
     card.date = { label: 'asked', value: today };
   }
-  if (column === 'Done') card.date = { label: null, value: today };
+  if (column === 'Done') {
+    card.date = { label: null, value: today };
+    // It has been looked at, so what to look at goes (#371).
+    details = details.filter((d) => !/^to look:/i.test(d.trim()));
+  }
 
   lines.splice(found.at, found.end - found.at);
   const block = [cardLine(card), ...details];

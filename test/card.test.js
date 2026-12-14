@@ -345,3 +345,12 @@ test('a milestone moves to in progress when its first card starts (#288)', async
   assert.match(r.stdout, /M2 is in progress/);
   assert.match(readFileSync(join(repo, 'pm', 'plan.md'), 'utf8'), /### M2 — Two · in progress/);
 });
+
+test("move to done: the card's to look line goes, and every other line stays (#371)", () => {
+  const board = BOARD.replace('## Needs your look\n', '## Needs your look\n- #5 Built · M2 · 2 pts · live 2026-10-12\n  done when: it works\n  tested: 4 pass\n  To look: open the page\n  note: it has a place to look at\n');
+  const lines = run(['move', '5', 'done'], board).board.split('\n');
+  const at = lines.findIndex((l) => l.startsWith('- #5 '));
+  assert.deepEqual(lines.slice(at + 1, at + 4), ['  done when: it works', '  tested: 4 pass', '  note: it has a place to look at']);
+  assert.doesNotMatch(lines.join('\n'), /open the page/);
+  assert.match(run(['move', '5', 'doing'], board).board, /To look: open the page/, 'a card sent back keeps it');
+});
