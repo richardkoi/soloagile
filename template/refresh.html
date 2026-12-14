@@ -30,6 +30,41 @@
   window.addEventListener('hashchange', mark);
   mark();
 })();
+/* A long tab (#366) is in the page gzipped (packed, src/page.js), and is unpacked the first
+   time it is opened, so a visit to the board never pays for it. Its text is this page's own
+   build, already escaped like the rest. A reload restores the scroll before the text is
+   there, so the place is kept in sessionStorage and put back. */
+(function () {
+  var key = 'soloagile-scroll:' + location.pathname;
+  var kept = null;
+  try { kept = JSON.parse(sessionStorage.getItem(key)); sessionStorage.removeItem(key); } catch (e) {}
+  function unpack() {
+    document.querySelectorAll('script[data-packed]').forEach(function (s) {
+      var panel = s.parentNode;
+      if (!panel.getClientRects().length) return; // its tab is shut
+      s.remove();
+      var hash = location.hash;
+      var bytes = Uint8Array.from(atob(s.textContent), function (c) { return c.charCodeAt(0); });
+      Promise.resolve().then(function () {
+        return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+      }).then(function (html) {
+        panel.innerHTML = html;
+        if (kept && kept.hash === hash && location.hash === hash) window.scrollTo(0, kept.y);
+        kept = null;
+      }).catch(function () {
+        panel.querySelector('[data-unpack]').textContent = 'This browser is too old to open this tab. Update it, or read the files in the pm folder.';
+      });
+    });
+  }
+  if (!document.querySelector('script[data-packed]')) return;
+  window.addEventListener('pagehide', function () {
+    try { sessionStorage.setItem(key, JSON.stringify({ hash: location.hash, y: window.scrollY })); } catch (e) {}
+  });
+  window.addEventListener('hashchange', unpack);
+  // Opened straight at #docs, the tab shows only once the browser has found the target,
+  // which is after this script runs.
+  window.addEventListener('load', unpack);
+})();
 /* A batch's guess on Up next (#209): the build wrote "likely 3.5 h · surely 5 h"; when it
    would end, "(by 16:30)", is counted from the moment the page is opened, and said only
    when that is today (#229). */

@@ -63,7 +63,7 @@ export function buildProject(repoPath, builtAt = new Date()) {
   const page = renderPage({ name, md, builtAt, template, pictures: { ...readPictures(dir), ...cardPages(dir), ...runs }, stampUrl: stampOf(out).url, habits: habitStates(repo), away: readAway(repo) });
   writeWhole(out, page.html);
   const mb = Buffer.byteLength(page.html) / 1024 / 1024;
-  if (mb > PAGE_WARN_MB) problems.push(`index.html is ${mb.toFixed(1)} MB: a page over ${PAGE_WARN_MB} MB is slow to open; look for what is filling it, such as a long decisions.md`);
+  if (mb > PAGE_WARN_MB) problems.push(`index.html is ${mb.toFixed(1)} MB: a page over ${PAGE_WARN_MB} MB is slow to open; look for what is filling it, such as a long plan.md or releases.md`);
   // A file:// address opens only on this machine, never from a phone or another computer (#168).
   for (const line of md.links.split('\n')) {
     const file = line.match(/\]\((file:[^)\s]*)/);

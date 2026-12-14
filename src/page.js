@@ -1,5 +1,6 @@
 // Turns a project's pm/*.md text into the finished page HTML (no file I/O here,
 // so tests can render without touching disk).
+import { gzipSync } from 'node:zlib';
 import { learningReport } from './learning.js';
 import { batchFrom, batchText, byWhen, cardsLeft, dueTimes, shares, spoken } from './guess.js';
 import { Marked, marked } from '../vendor/marked.esm.js';
@@ -473,6 +474,16 @@ function renderLinks(md) {
   });
 }
 
+// A long tab's HTML, gzipped into a script element the browser never runs; template/refresh.html
+// unpacks it the first time the tab is opened (#366). A decisions.md grows for as long as
+// its project does, and few visits read it. The page stays one file, so it still opens
+// from disk and a server needs no new rule. A short tab is left as it is.
+export const PACK_OVER = 100_000;
+export function packed(html) {
+  if (Buffer.byteLength(html) <= PACK_OVER) return html;
+  return `<p class="empty" role="status" data-unpack>Opening…</p><noscript><p class="empty">This tab is long, so it needs JavaScript to open.</p></noscript><script type="text/plain" data-packed>${gzipSync(html, { level: 9 }).toString('base64')}</script>`;
+}
+
 // md: { board, plan, releases, overview, decisions, links, history, finished } — missing files are ''.
 // pictures: design cards' option pictures, keyed "<card>-<letter>" (src/design.js).
 // stampUrl: where the build leaves the page's stamp, for a page opened as a file (src/settings.js).
@@ -503,11 +514,12 @@ export function renderPage({ name, md, builtAt, template, pictures = {}, stampUr
     plan: md.plan.trim() ? renderPlanTab(md.plan, plan, board, batchOf) : empty('plan'),
     reports: renderReports({ history: md.history ?? '', plan, builtAt }) + learningReport(events),
     releases: md.releases.trim() ? renderReleases(md.releases) : empty('releases'),
-    docs:
+    docs: packed(
       (md.overview.trim() ? iconHeadings(block(md.overview), OVERVIEW_ICONS) : empty('overview')) +
       (md.decisions.trim()
         ? `<h2 class="md-sec h-icon">${icon('scale')}Decisions</h2>${datedHeadings(block(md.decisions), 'circle-check')}`
         : ''),
+    ),
     links: md.links.trim() ? renderLinks(md.links) : empty('links'),
     settings: renderSettings(habits),
   };
