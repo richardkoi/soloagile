@@ -140,7 +140,9 @@ function placeAt(lines, id, { top, before, after }) {
 
 // soloagile card move <number> <lane> [stage] [--design] [--from <date>] [--option "…"]…
 //   [--top | --before <number> | --after <number>]: a place in Up next; the lane may be left out.
-export function moveCard(boardMd, archiveMd, { id, lane, stage, design = false, from, options = [], top = false, before, after, today }) {
+// --nothing-to-see "<check>" (#373): with the game habit on, a card nobody needs to see or hear
+//   goes to Done once that check passes, dated "checked" so the session start names it.
+export function moveCard(boardMd, archiveMd, { id, lane, stage, design = false, from, options = [], top = false, before, after, nothingToSee, game = false, today }) {
   const placed = top || before !== undefined || after !== undefined;
   const lines = boardMd.split('\n');
   const found = find(lines, id) ?? refuse(gone(archiveMd, id));
@@ -164,6 +166,12 @@ export function moveCard(boardMd, archiveMd, { id, lane, stage, design = false, 
   if (stage && column !== 'Doing') refuse(`only a Doing card has a stage; "${stage}" can't go on a card in ${column}`);
   if (from && column !== 'Needs your look') refuse('--from is for a look that can\'t happen before a day: soloagile card move 12 look --from 2026-10-20');
   if (design && column !== 'Needs your decision') refuse('--design is for a design waiting in decision: soloagile card move 12 decision --design');
+  if (nothingToSee !== undefined) {
+    if (column !== 'Done') refuse(`--nothing-to-see is for a card going to Done: soloagile card move ${id} done --nothing-to-see "<the check that passed>"`);
+    if (!game) refuse(`only the user's yes moves a card to Done here; --nothing-to-see works only with the game habit on (soloagile set game on)`);
+    if (!nothingToSee.trim()) refuse(`name the check that passed: soloagile card move ${id} done --nothing-to-see "node --test"`);
+    if (has((d) => /^to look:\s*needs your eyes/i.test(d))) refuse(`#${id}'s "to look:" line says it needs the user's eyes, so it waits for their look: soloagile card move ${id} look`);
+  }
   const sized = () => card.points !== null || refuse(`#${id} has no story points; size it first: ${fix} --points 3`);
 
   card.stage = null;
@@ -189,7 +197,8 @@ export function moveCard(boardMd, archiveMd, { id, lane, stage, design = false, 
     card.date = { label: 'asked', value: today };
   }
   if (column === 'Done') {
-    card.date = { label: null, value: today };
+    card.date = { label: nothingToSee !== undefined ? 'checked' : null, value: today };
+    if (nothingToSee !== undefined) details = [...details, `  nothing to see: done when ${nothingToSee.trim()} passed, without a look`];
     // It has been looked at, so what to look at goes (#371).
     details = details.filter((d) => !/^to look:/i.test(d.trim()));
   }
@@ -334,7 +343,7 @@ export function showCard(boardMd, archiveMd, { id }) {
 
 // The command line after "soloagile card": a verb, then words and --flags in any order.
 // Returns { verb, args } with every flag by name; --note and --option may repeat.
-const FLAGS = { '--milestone': 'milestone', '-m': 'milestone', '--points': 'points', '-p': 'points', '--lane': 'lane', '--done-when': 'doneWhen', '--note': 'notes', '--option': 'options', '--from': 'from', '--title': 'title', '--guess': 'guess', '--before': 'before', '--after': 'after', '--mark': 'mark', '--still-works': 'stillWorks' };
+const FLAGS = { '--milestone': 'milestone', '-m': 'milestone', '--points': 'points', '-p': 'points', '--lane': 'lane', '--done-when': 'doneWhen', '--note': 'notes', '--option': 'options', '--from': 'from', '--title': 'title', '--guess': 'guess', '--before': 'before', '--after': 'after', '--mark': 'mark', '--still-works': 'stillWorks', '--nothing-to-see': 'nothingToSee' };
 const SWITCHES = { '--design': 'design', '--first': 'first', '--top': 'top', '--waits-on-run': 'waitsOnRun' };
 export function parseCardArgs(argv) {
   const [verb, ...rest] = argv;
@@ -375,6 +384,7 @@ export const CARD_USAGE = `soloagile card, run in the project's folder:
       doing design|develop|test|release  a Doing card's stage; also changes it
       look --from 2026-10-20             a look that can't happen before that day
       decision --design                  a design waiting for a yes
+      done --nothing-to-see "<check>"    game habit on: Done without a look, once that check passed
       decision --option "…" --option "…" its options, lettered for you, in the same step
   soloagile card move <number> --top | --before <n> | --after <n>   its place in Up next; the next move starts the first card there
   soloagile card note <number> "<line>" [--first]   add a detail line, such as "tested: …"
@@ -412,11 +422,11 @@ export function cardCommits(log, id) {
   return lines.length ? `Commits:\n${lines.map((l) => `- ${l}`).join('\n')}\n` : 'Commits: none name this card\n';
 }
 
-export function runCard(argv, { board, plan, archive, today, past = null }) {
+export function runCard(argv, { board, plan, archive, today, past = null, game = false }) {
   const { verb, args } = parseCardArgs(argv);
   const [first, second, third] = args.words;
   if (verb === 'add') return addCard(board, plan, { ...args, title: first, today, past });
-  if (verb === 'move') return moveCard(board, archive, { ...args, id: numberOf(first), lane: second, stage: third, today });
+  if (verb === 'move') return moveCard(board, archive, { ...args, id: numberOf(first), lane: second, stage: third, game, today });
   if (verb === 'note') return noteCard(board, archive, { id: numberOf(first), line: second, first: args.first });
   if (verb === 'drop') return dropCard(board, archive, { id: numberOf(first), why: second, today });
   if (verb === 'reword') return rewordCard(board, archive, { id: numberOf(first), start: second, line: third });
@@ -522,6 +532,9 @@ export const MILESTONE_USAGE = `soloagile milestone, run in the project's folder
 // A milestone moves to in progress when its first card starts (#288): the plan's heading
 // "### M3 — Name · not started" becomes "· in progress". Returns the new plan, or null
 // when the milestone isn't there or has already started.
+// The milestones in progress, as M-numbers: a game project keeps one open at a time (#373).
+export const openMilestones = (planMd) => [...planMd.matchAll(/^### (M\d+)\s+[—–-]\s+.+?\s+·\s+in progress\s*$/gm)].map((m) => m[1]);
+
 export function startMilestone(planMd, milestone) {
   const heading = new RegExp(`^(### ${milestone}\\s+[—–-]\\s+.+?\\s+·\\s+)not started\\s*$`, 'm');
   return heading.test(planMd) ? planMd.replace(heading, '$1in progress') : null;

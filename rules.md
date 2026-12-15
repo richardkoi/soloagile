@@ -20,7 +20,8 @@ in `pm/`. Follow these rules while you work here.
 - Keep the board live: Doing when a card's own build starts, one at a time, except
   parallel runs: each helper's card sits in Doing while it builds, so several can be there at once; Needs
   your look once live (deployed, or running where the user uses it); Needs your decision
-  when blocked on the user. Only the user's yes moves a card to Done.
+  when blocked on the user. Only the user's yes moves a card to Done, except a nothing-to-see
+  card in a project with the game habit on (the soloagile:game skill).
 - `soloagile board` prints the board without finished cards; `soloagile finished <n or M3>`
   prints finished ones in full.
 - A Doing card ends with its stage: `design`, `develop`, `test` or `release`.

@@ -354,3 +354,47 @@ test("move to done: the card's to look line goes, and every other line stays (#3
   assert.doesNotMatch(lines.join('\n'), /open the page/);
   assert.match(run(['move', '5', 'doing'], board).board, /To look: open the page/, 'a card sent back keeps it');
 });
+
+// #373: the game habit lets a card nobody needs to see go to Done on its check.
+test('move done --nothing-to-see: only with the game habit on, only to Done, never a needs-your-eyes card (#373)', () => {
+  const game = (words, board = BOARD) => runCard(words, { board, plan: PLAN, archive: ARCHIVE, today, game: true });
+  const r = game(['move', '7', 'done', '--nothing-to-see', 'node --test']);
+  const done = lane(r.board, 'Done').find((c) => c.id === 7);
+  assert.deepEqual(done.date, { label: 'checked', value: today });
+  assert.match(r.board, /- #7 In hand · M2 · 3 pts · checked 2026-10-13\n {2}the short line\n {2}nothing to see: done when node --test passed, without a look/);
+  assert.match(r.said, /#7 is in Done, checked 2026-10-13/);
+  assert.throws(() => game(['move', '7', 'look', '--nothing-to-see', 'x']), /--nothing-to-see is for a card going to Done/);
+  assert.throws(() => game(['move', '7', 'done', '--nothing-to-see', ' ']), /name the check that passed/);
+  const eyes = BOARD.replace('  the short line', '  to look: needs your eyes: the new sky');
+  assert.throws(() => game(['move', '7', 'done', '--nothing-to-see', 'node --test'], eyes), /needs the user's eyes, so it waits for their look/);
+  assert.match(game(['move', '7', 'done', '--nothing-to-see', 'node --test'], BOARD.replace('  the short line', '  to look: nothing to see: a refactor')).board, /checked 2026-10-13/);
+});
+
+test('still works: without the game habit a card needs the user\'s yes for Done; a plain move to Done is unchanged (#373)', () => {
+  refused(['move', '7', 'done', '--nothing-to-see', 'node --test'], /only the user's yes moves a card to Done here; --nothing-to-see works only with the game habit on/);
+  const plain = lane(run(['move', '7', 'done']).board, 'Done').find((c) => c.id === 7);
+  assert.deepEqual(plain.date, { label: null, value: today });
+});
+
+test('a game project warns when a second milestone starts while one is open (#373)', async () => {
+  const { openMilestones } = await import('../src/card.js');
+  const plan = '# P\n\n## Milestones\n\n### M1 — One · in progress\nshort: One\n\n### M2 — Two · not started\nshort: Two\n\n### M3 — Three · done 2026-10-01\n';
+  assert.deepEqual(openMilestones(plan), ['M1']);
+  const repo = mkdtempSync(join(tmpdir(), 'pm-game-'));
+  mkdirSync(join(repo, 'pm'));
+  const board = '# Board\n<!-- next-id: 4 -->\n\n## Ideas\n\n## Up next\n- #2 A card · M2 · 1 pt\n  done when: x\n- #3 Another · M2 · 1 pt\n  done when: x\n\n## Doing\n\n## Needs your look\n\n## Needs your decision\n\n## Done\n';
+  const fresh = () => { writeFileSync(join(repo, 'pm', 'plan.md'), plan); writeFileSync(join(repo, 'pm', 'board.md'), board); };
+  const move = () => spawnSync(PM, ['card', 'move', '2', 'doing'], { cwd: repo, encoding: 'utf8' });
+  fresh();
+  assert.doesNotMatch(move().stdout, /warning/, 'without the game habit, no warning');
+  fresh();
+  spawnSync(PM, ['set', 'game', 'on'], { cwd: repo });
+  const r = move();
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /M2 is in progress\nsoloagile: warning: M1 is in progress too; a game keeps one milestone open at a time/);
+  const again = spawnSync(PM, ['card', 'move', '3', 'doing'], { cwd: repo, encoding: 'utf8' });
+  assert.doesNotMatch(again.stdout, /warning/, 'a milestone already open says nothing new');
+  const done = spawnSync(PM, ['card', 'move', '2', 'done', '--nothing-to-see', 'node --test'], { cwd: repo, encoding: 'utf8' });
+  assert.equal(done.status, 0, done.stderr);
+  assert.match(readFileSync(join(repo, 'pm', 'board.md'), 'utf8'), /- #2 A card · M2 · 1 pt · checked \d{4}-\d{2}-\d{2}\n/);
+});

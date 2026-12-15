@@ -48,7 +48,7 @@ import { testsFirst } from '../src/testsfirst.js';
 import { stopCheck } from '../src/stopcheck.js';
 import { freeCardLocks, freeLock, holderText, listLocks, locksText, takeLock } from '../src/lock.js';
 import { boardJson, cardPictures } from '../src/json.js';
-import { CARD_USAGE, MILESTONE_CARDS, MILESTONE_USAGE, Refused, addDecision, cardCommits, milestoneCount, moveMilestone, runCard, startMilestone } from '../src/card.js';
+import { CARD_USAGE, MILESTONE_CARDS, MILESTONE_USAGE, Refused, addDecision, cardCommits, milestoneCount, moveMilestone, openMilestones, runCard, startMilestone } from '../src/card.js';
 import { addPicture } from '../src/design.js';
 import { isPmProject, runHook } from '../src/hook.js';
 import { buildAll, buildHome } from '../src/home.js';
@@ -730,7 +730,7 @@ if (cmd === 'card') {
     if (!existsSync(file)) throw new Refused(`no pm/board.md in ${here}; run this in the project's folder`);
     // A bare number shows the card in full, then the commits that name it.
     const bare = /^#?\d+$/.test(argv[0]);
-    const r = runCard(bare ? ['show', argv[0].replace('#', '')] : argv, { board: read('board.md'), plan: read('plan.md'), archive: readArchive(here), today: localDate(), past: argv[0] !== 'add' ? null : argv.includes('--waits-on-run') ? runRange(readGuess(here), readArchive(here)) : guessRange(readGuess(here)) });
+    const r = runCard(bare ? ['show', argv[0].replace('#', '')] : argv, { board: read('board.md'), plan: read('plan.md'), archive: readArchive(here), today: localDate(), game: habitOn(here, 'game'), past: argv[0] !== 'add' ? null : argv.includes('--waits-on-run') ? runRange(readGuess(here), readArchive(here)) : guessRange(readGuess(here)) });
     if (r.print) {
       process.stdout.write(r.print);
       if (bare) {
@@ -744,8 +744,9 @@ if (cmd === 'card') {
     if (r.decision) writeWhole(resolve(here, 'pm', 'decisions.md'), addDecision(read('decisions.md'), r.decision));
     console.log(`soloagile: ${r.said}`);
     // The milestone-size habit: say so when a new card takes its milestone past about 15.
+    // A game's milestone is a week of work instead, however many cards (#373).
     const ms = argv[0] === 'add' && r.milestone;
-    if (ms && habitOn(here, 'milestone-size')) {
+    if (ms && habitOn(here, 'milestone-size') && !habitOn(here, 'game')) {
       const n = milestoneCount(r.board, readArchive(here), ms);
       if (n > MILESTONE_CARDS) console.log(`soloagile: warning: ${ms} now holds ${n} cards; a milestone holds about ${MILESTONE_CARDS} at most, so think about a new one for the rest`);
     }
@@ -759,6 +760,9 @@ if (cmd === 'card') {
       if (plan) {
         writeWhole(resolve(here, 'pm', 'plan.md'), plan);
         console.log(`soloagile: ${ms} is in progress`);
+        // The game habit keeps one milestone open at a time (#373).
+        const others = openMilestones(plan).filter((m) => m !== ms);
+        if (others.length && habitOn(here, 'game')) console.log(`soloagile: warning: ${others.join(', ')} ${others.length === 1 ? 'is' : 'are'} in progress too; a game keeps one milestone open at a time, so finish or close ${others.length === 1 ? 'it' : 'them'} first`);
       }
     }
     // A lock ends with its card (#338): leaving Doing for a look, a decision or Done frees it.

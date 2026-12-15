@@ -230,3 +230,16 @@ test('the session text tells a compaction to keep the card in hand, failing test
   const { context } = startSummary(pmProject());
   assert.match(context, /^## Compact instructions\nWhen this conversation is compacted, keep: the card in hand \(its number, stage and done when\), the names of failing tests and what they said, and each decision the user made this session\.$/m);
 });
+
+test('the session start names cards done on their check, without a look, in one line; and the game habit (#373)', () => {
+  const checked = BOARD.replace('## Done\n', '## Done\n- #7 A refactor · M1 · checked 2026-10-01\n- #8 A check · M1 · checked 2026-10-01\n- #9 Looked at · M1 · 2026-10-01\n');
+  const repo = pmProject(checked);
+  const { message, context } = startSummary(repo);
+  assert.match(message, / · done without your look: #7, #8 · say "catch me up"/);
+  assert.match(context, /Done on its check, without a look \(tell the user in one line at catchup\):\n- #7 A refactor\n- #8 A check\n/);
+  assert.doesNotMatch(context, /#9 Looked at/);
+  assert.doesNotMatch(startSummary(pmProject()).message, /without your look/, 'none checked, nothing said');
+  assert.doesNotMatch(context, /Game habit on/);
+  writeFileSync(join(repo, 'pm', 'settings.json'), JSON.stringify({ habits: { game: true } }));
+  assert.match(startSummary(repo).context, /Game habit on: follow the soloagile:game skill/);
+});

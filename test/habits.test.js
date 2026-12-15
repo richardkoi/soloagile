@@ -77,3 +77,14 @@ test('card add warns when a milestone passes about 15 cards, unless the habit is
   spawnSync(PM, ['set', 'milestone-size', 'off'], { cwd: repo });
   assert.doesNotMatch(add(17).stdout, /warning/);
 });
+
+test('the game habit is off unless switched on, and switches off the 15-card warning (#373)', () => {
+  const repo = project();
+  assert.deepEqual([stateOf(repo, 'game', HABITS).on, stateOf(repo, 'game', HABITS).from], [false, 'default']);
+  assert.match(habitsText(habitStates(repo)), /- Game development: off\. Don't do it\./);
+  const add = (n) => spawnSync(PM, ['card', 'add', `Card ${n}`, '--milestone', 'M1', '--points', '1', '--done-when', 'x'], { cwd: repo, encoding: 'utf8' });
+  spawnSync(PM, ['set', 'game', 'on'], { cwd: repo });
+  assert.equal(stateOf(repo, 'game', HABITS).on, true);
+  assert.match(habitsText(habitStates(repo)), /- Game development: on\. Follow the soloagile:game skill\./);
+  for (let n = 1; n <= 16; n++) assert.doesNotMatch(add(n).stdout, /warning/, 'a game milestone is a week, however many cards');
+});

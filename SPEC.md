@@ -104,8 +104,18 @@ Claude keeps it current as the work happens; the user reads it on a desktop or a
   page. A habit whose card isn't built yet shows as coming. Built so far: start a card while
   something slow runs, what the user mentions becomes a card, about 15 cards per milestone
   (`card add` warns past it), questions in batches, a page of pictures per card,
-  pictures from a kept script, the weekly clean-up with a day-end backup, and retro
-  lessons as standing rules.
+  pictures from a kept script, the weekly clean-up with a day-end backup, retro
+  lessons as standing rules, and the game habit.
+- **The game habit (#373)** is off unless a project switches it on (`soloagile set game on`),
+  and carries the `/soloagile:game` skill. With it on: a card with nothing to see or hear
+  goes to Done once its named check passes, with `soloagile card move <n> done
+  --nothing-to-see "<check>"`, which adds a `nothing to see: done when <check> passed,
+  without a look` line and dates the card `checked <date>`. The move refuses without the
+  habit, to any lane but Done, and for a card whose "to look:" line says it needs the user's
+  eyes. While such cards stay on the board's Done, the session start names them in one line
+  ("done without your look: #12, #14"). Milestones are a week of work: `card move` warns when
+  a card starts a milestone while another is in progress, and the 15-card warning is off.
+  A small fault found during a card is fixed in that card.
 - **Standing rules**: in a retro, each change the user picks also becomes a numbered rule
   in a `## Standing rules` section of the project's `CLAUDE.md`, said as what to do and
   tagged with its retro and card: `soloagile rule "<the rule>" --from "retro of M3, #12"`.

@@ -64,8 +64,8 @@ to Light or Dark instead.
 | "I'm off to bed" | Claude asks every waiting question now, weighs Up next against your time away (offering Ideas to move up when there's little), builds while you're away, and saves. The page shows the run live: `Away · #318 in hand · 4 done · likely 15:40`. When Up next runs dry, it readies your next planning session instead. It ends on "Saved. Type /clear now." |
 | "build these in parallel" | Helpers build independent cards at once, each in its own copy of the code, then Claude merges them. Each helper commits failing tests first, adds no new package its card doesn't name, and is refused keys, tokens and .env; each branch gets a security scan, and a big or risky one a blind review, before it merges |
 | "what order should we build these in?" | Claude suggests an order for the milestones and Up next with a reason each, asks you questions to tweak it, then applies it. "Put #12 first" just moves that card |
-
 | "sort my tools" | Claude sorts the plugins, skills and MCP servers you have installed by project type, in one table you approve (see below) |
+| "turn the game habit on" | For a game: a card with nothing to see or hear goes to Done once its check passes, and the next session start names it in one line; milestones are a week of work, one open at a time; a small fault found during a card is fixed in that card. Off unless you turn it on, project by project |
 
 Each habit, away mode among them, can be switched off on the page's Settings tab.
 
@@ -151,7 +151,8 @@ Every card goes round six stages, and a bar on the card shows how far round it i
 
 - A card of 3 points or more waits for your yes on its design before any code.
 - A card reaches you already tested, with a line saying what was checked.
-- Only your yes moves a card to Done.
+- Only your yes moves a card to Done. In a game with the game habit on, a card with nothing
+  to see or hear goes to Done once its check passes, and you hear of it in one line.
 
 The lane called **Waiting on you** holds what needs your answer or your look, so you
 can tell at a glance whether Claude is waiting for you.

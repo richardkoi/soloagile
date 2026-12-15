@@ -81,11 +81,15 @@ export function startSummary(repo, { url = pageUrl(repo), today = localDate(), e
   const later = looks.filter((c) => isLater(c, 'Needs your look', today));
   const look = looks.filter((c) => !later.includes(c));
   const waiting = [decide.length && plural(decide.length, 'decision'), look.length && plural(look.length, 'look')].filter(Boolean);
+  // A game's cards that went to Done on their check, without a look (#373): the user hears of
+  // them in one line while they stay on the board's Done, its last 48 hours.
+  const checked = cardsIn(board, 'Done').filter((c) => c.date?.label === 'checked');
+  const told = checked.length ? ` · done without your look: ${checked.map((c) => `#${c.id}`).join(', ')}` : '';
   let behind = null;
   try {
     behind = unreleased(repo);
   } catch {}
-  const message = `${name} · ${waiting.length ? `${waiting.join(' and ')} waiting on you` : 'nothing waiting on you'}${behind ? ` · ${behind}` : ''} · say "catch me up"${url ? ` · ${url}` : ''}`;
+  const message = `${name} · ${waiting.length ? `${waiting.join(' and ')} waiting on you` : 'nothing waiting on you'}${behind ? ` · ${behind}` : ''}${told} · say "catch me up"${url ? ` · ${url}` : ''}`;
 
   const section = (title, cards) => (cards.length ? [`${title}:`, ...cards.map((c) => `- ${line(c)}`)] : []);
   const head = [
@@ -96,6 +100,7 @@ export function startSummary(repo, { url = pageUrl(repo), today = localDate(), e
     ...section('Needs your look', look),
     ...(later.length ? ["Looks that can't happen yet (not waiting on the user):", ...later.map((c) => `- ${line(c)}, from ${c.date.value}`)] : []),
     ...section('Doing', cardsIn(board, 'Doing')),
+    ...section('Done on its check, without a look (tell the user in one line at catchup)', checked),
     ...(behind ? [`Release: ${behind}; release them as a new version unless a card is still being built.`] : []),
   ];
   // The whole of Up next as a batch (#209): catchup says it, so the user knows how long it is.
@@ -110,6 +115,7 @@ export function startSummary(repo, { url = pageUrl(repo), today = localDate(), e
     '',
     ...(upNextGuess ? [upNextGuess] : []),
     ...(on.length ? [`Habits on: ${on.join(', ')}. What each asks: soloagile rules.`] : []),
+    ...(on.includes('game') ? ['Game habit on: follow the soloagile:game skill. Nothing-to-see cards go to Done once their check passes, milestones are a week long and one at a time, small faults are fixed in the card that finds them.'] : []),
     ...(offers ? [offers] : []),
     'When the user greets you or asks where things stand ("catch me up", "what\'s next"), run the soloagile:catchup skill.',
     ...(more ? [more] : []),
