@@ -103,3 +103,8 @@ test('README and SPEC describe M46 to M48, the fleet is marked retired, and DEPL
   assert.match(dep, /claude plugin update soloagile@soloagile/);
   assert.match(dep, /tools\/release\.sh/);
 });
+
+test('rules.md: a look that only shows in real work gets a not before line and stays out of the questions (#372)', () => {
+  const rules = readFileSync(join(ROOT, 'rules.md'), 'utf8').replace(/\s+/g, ' ');
+  assert.match(rules, /A look that only shows in real work gets a `not before` line naming that work, and is left out of the questions until then\./);
+});

@@ -69,7 +69,8 @@ in `pm/`. Follow these rules while you work here.
   server, and write the release note.
 - **Feedback**: the user's look. When a milestone's last card is approved, run
   `/soloagile:retro`. A check that needs days to pass becomes a follow-up card with a
-  `not before <date>` line, and doesn't hold the card open.
+  `not before <date>` line, and doesn't hold the card open. A look that only shows in real
+  work gets a `not before` line naming that work, and is left out of the questions until then.
 
 ## Questions and the session
 - Ask as multiple choice with an open option. A question that can wait becomes a Needs
