@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -358,16 +358,17 @@ test("move to done: the card's to look line goes, and every other line stays (#3
 // #373: the game habit lets a card nobody needs to see go to Done on its check.
 test('move done --nothing-to-see: only with the game habit on, only to Done, never a needs-your-eyes card (#373)', () => {
   const game = (words, board = BOARD) => runCard(words, { board, plan: PLAN, archive: ARCHIVE, today, game: true });
-  const r = game(['move', '7', 'done', '--nothing-to-see', 'node --test']);
+  const ready = BOARD.replace('  the short line', '  the short line\n  tested: 4 pass\n  to look: nothing to see: a refactor');
+  const r = game(['move', '7', 'done', '--nothing-to-see', 'node --test'], ready);
   const done = lane(r.board, 'Done').find((c) => c.id === 7);
   assert.deepEqual(done.date, { label: 'checked', value: today });
-  assert.match(r.board, /- #7 In hand · M2 · 3 pts · checked 2026-10-13\n {2}the short line\n {2}nothing to see: done when node --test passed, without a look/);
+  assert.match(r.board, /- #7 In hand · M2 · 3 pts · checked 2026-10-13\n {2}the short line\n {2}tested: 4 pass\n {2}nothing to see: done when node --test passed, without a look/);
   assert.match(r.said, /#7 is in Done, checked 2026-10-13/);
-  assert.throws(() => game(['move', '7', 'look', '--nothing-to-see', 'x']), /--nothing-to-see is for a card going to Done/);
-  assert.throws(() => game(['move', '7', 'done', '--nothing-to-see', ' ']), /name the check that passed/);
-  const eyes = BOARD.replace('  the short line', '  to look: needs your eyes: the new sky');
+  assert.throws(() => game(['move', '7', 'look', '--nothing-to-see', 'x'], ready), /--nothing-to-see is for a card going to Done/);
+  assert.throws(() => game(['move', '7', 'done', '--nothing-to-see', ' '], ready), /name the check that passed/);
+  const eyes = BOARD.replace('  the short line', '  tested: 4 pass\n  to look: needs your eyes: the new sky');
   assert.throws(() => game(['move', '7', 'done', '--nothing-to-see', 'node --test'], eyes), /needs the user's eyes, so it waits for their look/);
-  assert.match(game(['move', '7', 'done', '--nothing-to-see', 'node --test'], BOARD.replace('  the short line', '  to look: nothing to see: a refactor')).board, /checked 2026-10-13/);
+
 });
 
 test('still works: without the game habit a card needs the user\'s yes for Done; a plain move to Done is unchanged (#373)', () => {
@@ -394,7 +395,27 @@ test('a game project warns when a second milestone starts while one is open (#37
   assert.match(r.stdout, /M2 is in progress\nsoloagile: warning: M1 is in progress too; a game keeps one milestone open at a time/);
   const again = spawnSync(PM, ['card', 'move', '3', 'doing'], { cwd: repo, encoding: 'utf8' });
   assert.doesNotMatch(again.stdout, /warning/, 'a milestone already open says nothing new');
+  spawnSync(PM, ['card', 'note', '2', 'tested: 4 pass'], { cwd: repo });
+  spawnSync(PM, ['card', 'note', '2', 'to look: nothing to see: a check'], { cwd: repo });
+  const shots = join(tmpdir(), 'pm-shots-game373');
+  mkdirSync(shots, { recursive: true });
+  writeFileSync(join(shots, 'for.json'), JSON.stringify({ repo: realpathSync(repo), cards: [2] }));
   const done = spawnSync(PM, ['card', 'move', '2', 'done', '--nothing-to-see', 'node --test'], { cwd: repo, encoding: 'utf8' });
+  assert.equal(existsSync(shots), false, "a card done on its check has its shots folders cleared, as a look's are");
   assert.equal(done.status, 0, done.stderr);
   assert.match(readFileSync(join(repo, 'pm', 'board.md'), 'utf8'), /- #2 A card · M2 · 1 pt · checked \d{4}-\d{2}-\d{2}\n/);
+});
+
+// Code review of #373: the nothing-to-see move fails closed.
+test('--nothing-to-see needs a built card: from Doing or a look, with a tested: line and a "nothing to see" line; any "needs your eyes" refuses (#373 review)', () => {
+  const game = (words, board) => runCard(words, { board, plan: PLAN, archive: ARCHIVE, today, game: true });
+  const with7 = (lines) => BOARD.replace('  the short line', lines.map((l) => `  ${l}`).join('\n'));
+  const go = (board) => game(['move', '7', 'done', '--nothing-to-see', 'node --test'], board);
+  assert.match(go(with7(['tested: 4 pass', 'to look: nothing to see: a refactor'])).board, /checked 2026-10-13/);
+  assert.throws(() => go(with7(['to look: nothing to see: a refactor'])), /no "tested:" line/);
+  assert.throws(() => go(with7(['tested: 4 pass'])), /no "to look: nothing to see" line/);
+  assert.throws(() => go(with7(['tested: 4 pass', 'to look: nothing to see', 'needs your eyes: the Heat button'])), /needs the user's eyes/);
+  assert.throws(() => go(with7(['tested: 4 pass', 'to look, needs your eyes: the sky'])), /needs the user's eyes/);
+  const queued = BOARD.replace('  done when: it is done', '  done when: it is done\n  tested: 4 pass\n  to look: nothing to see');
+  assert.throws(() => game(['move', '8', 'done', '--nothing-to-see', 'node --test'], queued), /only a card built in Doing or waiting for a look/);
 });

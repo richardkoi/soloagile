@@ -770,14 +770,16 @@ if (cmd === 'card') {
       const id = Number(argv[1].replace('#', ''));
       for (const name of freeCardLocks(here, id)) console.log(`soloagile: freed the ${name} lock #${id} held`);
     }
-    // A card's pictures are read by now: its shots folders leave the temp folder.
-    if (argv[0] === 'move' && r.column === 'Needs your look') {
+    // A card's pictures are read by now: its shots folders leave the temp folder. A card done
+    // on its check (#373) skips the look, so it lands here instead.
+    if (argv[0] === 'move' && (r.column === 'Needs your look' || r.checked)) {
       const id = Number(argv[1].replace('#', ''));
       for (const path of clearCardShots(here, id)) console.log(`soloagile: removed #${id}'s shots folder: ${path}`);
     }
     // What the build cost (#280): the usage reading as it starts, and its row in
     // pm/runs/costs.md as it lands, the same way for a fleet run and a normal build.
-    if (argv[0] === 'move' && (r.column === 'Doing' || r.column === 'Needs your look')) {
+    // A card done on its check straight from Doing lands without a look, so its row is written then.
+    if (argv[0] === 'move' && (r.column === 'Doing' || r.column === 'Needs your look' || (r.checked && r.from === 'Doing'))) {
       const id = Number(argv[1].replace('#', ''));
       const usage = await readUsage();
       if (r.column === 'Doing') await recordUsageStart(here, id, usage);

@@ -16,6 +16,7 @@ import { onHome, pageUrl, projectsFolderOf } from './settings.js';
 import { batchGuess, batchText, readGuess } from './guess.js';
 import { habitOn, habitStates, habitsText } from './habits.js';
 import { weeklyCleanup } from './cleanup.js';
+import { doneCutoff } from './archive.js';
 import { refreshHerdr } from './herdr.js';
 import { offerNewTools } from './toollist.js';
 import { momentsText } from './switch.js';
@@ -83,7 +84,7 @@ export function startSummary(repo, { url = pageUrl(repo), today = localDate(), e
   const waiting = [decide.length && plural(decide.length, 'decision'), look.length && plural(look.length, 'look')].filter(Boolean);
   // A game's cards that went to Done on their check, without a look (#373): the user hears of
   // them in one line while they stay on the board's Done, its last 48 hours.
-  const checked = cardsIn(board, 'Done').filter((c) => c.date?.label === 'checked');
+  const checked = cardsIn(board, 'Done').filter((c) => c.date?.label === 'checked' && c.date.value >= doneCutoff(today));
   const told = checked.length ? ` · done without your look: ${checked.map((c) => `#${c.id}`).join(', ')}` : '';
   let behind = null;
   try {

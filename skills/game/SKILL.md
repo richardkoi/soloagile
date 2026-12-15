@@ -26,10 +26,11 @@ Every finished card already gets a "to look:" line that starts **needs your eyes
   passes, the card goes straight to Done, with no look:
   `soloagile card move <n> done --nothing-to-see "<the check that passed>"`
   The check is a command that ran and passed, such as `tools/check.sh smoke` or
-  `godot --headless -s tests/run.gd`. The card's `tested:` line says what it printed.
+  `godot --headless -s tests/run.gd`. The move needs a card in Doing or Needs your look
+  with a `tested:` line saying what the check printed and a `to look: nothing to see: …` line.
 - **Needs your eyes** is anything the user would see, hear or feel: art, sound, feel,
   speed, menus, a level. It goes to Needs your look as before. The move above refuses a card
-  whose "to look:" line says it needs the user's eyes.
+  with "needs your eyes" anywhere on it.
 - When unsure, it needs the user's eyes.
 
 The session start names these cards to the user in one line ("done without your look:

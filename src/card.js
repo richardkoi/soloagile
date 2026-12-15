@@ -170,7 +170,12 @@ export function moveCard(boardMd, archiveMd, { id, lane, stage, design = false, 
     if (column !== 'Done') refuse(`--nothing-to-see is for a card going to Done: soloagile card move ${id} done --nothing-to-see "<the check that passed>"`);
     if (!game) refuse(`only the user's yes moves a card to Done here; --nothing-to-see works only with the game habit on (soloagile set game on)`);
     if (!nothingToSee.trim()) refuse(`name the check that passed: soloagile card move ${id} done --nothing-to-see "node --test"`);
-    if (has((d) => /^to look:\s*needs your eyes/i.test(d))) refuse(`#${id}'s "to look:" line says it needs the user's eyes, so it waits for their look: soloagile card move ${id} look`);
+    // It fails closed (#373 review): built, tested, marked nothing to see, and nothing anywhere
+    // on it saying it needs the user's eyes.
+    if (!['Doing', 'Needs your look'].includes(found.lane)) refuse(`#${id} is in ${found.lane}; --nothing-to-see is only a card built in Doing or waiting for a look`);
+    if (!has((d) => d.startsWith('tested:'))) refuse(`#${id} has no "tested:" line; say what was checked first: soloagile card note ${id} "tested: …"`);
+    if (has((d) => /needs your eyes/i.test(d))) refuse(`#${id} says it needs the user's eyes, so it waits for their look: soloagile card move ${id} look`);
+    if (!has((d) => /^to look:\s*nothing to see/i.test(d))) refuse(`#${id} has no "to look: nothing to see" line; when unsure, it needs the user's eyes: soloagile card move ${id} look`);
   }
   const sized = () => card.points !== null || refuse(`#${id} has no story points; size it first: ${fix} --points 3`);
 
@@ -210,7 +215,7 @@ export function moveCard(boardMd, archiveMd, { id, lane, stage, design = false, 
   else lines.splice(at, 0, ...block);
   if (placed) return { board: lines.join('\n'), column, said: `#${id} is ${top ? 'first' : before !== undefined ? `just before #${numberOf(String(before))}` : `just after #${numberOf(String(after))}`} in Up next` };
   const where = column === 'Doing' ? `Doing, at ${card.stage}` : card.date?.label ? `${column}, ${card.date.label} ${card.date.value}` : column;
-  return { board: lines.join('\n'), column, said: `#${id} is in ${where}` };
+  return { board: lines.join('\n'), column, from: found.lane, checked: nothingToSee !== undefined, said: `#${id} is in ${where}` };
 }
 
 // soloagile card note <number> "<line>" [--first]

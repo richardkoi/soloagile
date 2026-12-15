@@ -111,8 +111,10 @@ Claude keeps it current as the work happens; the user reads it on a desktop or a
   goes to Done once its named check passes, with `soloagile card move <n> done
   --nothing-to-see "<check>"`, which adds a `nothing to see: done when <check> passed,
   without a look` line and dates the card `checked <date>`. The move refuses without the
-  habit, to any lane but Done, and for a card whose "to look:" line says it needs the user's
-  eyes. While such cards stay on the board's Done, the session start names them in one line
+  habit, to any lane but Done, from any lane but Doing or Needs your look, without a
+  `tested:` line or a `to look: nothing to see` line, and for a card with "needs your eyes"
+  anywhere on it. Like a look, it clears the card's shots folders, and from Doing it writes
+  the card's cost row. For their 48 hours on the board's Done, the session start names them in one line
   ("done without your look: #12, #14"). Milestones are a week of work: `card move` warns when
   a card starts a milestone while another is in progress, and the 15-card warning is off.
   A small fault found during a card is fixed in that card.
