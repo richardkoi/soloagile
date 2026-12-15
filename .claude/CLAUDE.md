@@ -24,3 +24,5 @@ Lessons from retros, kept by `soloagile rule`. Each says where it came from.
 20. Take line counts in a commit message from git diff --stat, never from memory. (From retro of M49-M52, #349.)
 21. When a test run fails, save the failing test's name before rerunning. (From retro of M49-M52, #349.)
 22. After a release, try it in a fresh session before its cards go to Needs your look. (From retro of M49-M52, #347.)
+23. Prove a card's done when exactly as written: when it names a fresh session or a real place, try it there, not on a throwaway stand-in. (From retro of M55, #370.)
+24. Before shipping a message that tells the user what to do, try that advice once and see it work. (From retro of M55, #369.)
