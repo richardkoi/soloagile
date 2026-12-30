@@ -151,7 +151,7 @@ test('old-looks approve finishes the group, or the cards named, archived as sing
   const kept = (md) => parseBoard(`## Done\n${md.slice(md.indexOf('- #'))}`).columns[0].cards.map((c) => [c.id, c.details]).sort((a, b) => a[0] - b[0]);
   assert.equal(kept(many.read('finished-cards.md')).length, 2);
   assert.deepEqual(kept(many.read('finished-cards.md')), kept(one.read('finished-cards.md')));
-  assert.deepEqual(looks(run(['old-looks', 'M2', 'approve'], OLD).board).map((c) => c.id), [11, 13, 14, 15]);
+  assert.deepEqual(looks(run(['old-looks', 'M2', 'approve', '10', '12', '16'], OLD).board).map((c) => c.id), [11, 13, 14, 15]);
 });
 
 test('old-looks drop keeps each card and the reason in the decisions; park holds each until its thing is ready (#382)', () => {
@@ -162,7 +162,7 @@ test('old-looks drop keeps each card and the reason in the decisions; park holds
   assert.match(read('decisions.md'), /#12 dropped: Card 12\n/);
   assert.match(read('decisions.md'), /note: kept/);
   assert.ok(!read('board.md').includes('#12'));
-  const parked = run(['old-looks', 'M2', 'park', '--waits-for', 'the new screen'], OLD).board;
+  const parked = run(['old-looks', 'M2', 'park', '10', '12', '16', '--waits-for', 'the new screen'], OLD).board;
   assert.deepEqual(looks(parked).filter((c) => c.details.includes('held: the new screen')).map((c) => c.id), [10, 12, 16]);
   assert.match(run(['old-looks'], parked).print, /: 1, by milestone/, 'a parked card is not asked again');
 });
@@ -178,9 +178,26 @@ test('old-looks refuses the whole call when one card is wrong, and writes nothin
   refused(['old-looks', 'M9', 'approve'], /M9 has no look waiting over 14 days/, OLD);
   refused(['old-looks', 'M2'], /approve, drop or park/, OLD);
   refused(['old-looks', 'M2', 'drop'], /--why/, OLD);
+  // Milo's finding: with no numbers it must never mean all of them.
+  refused(['old-looks', 'M2', 'approve'], /name the cards the user answered for: .*approve 12 10 16/, OLD);
+  refused(['old-looks', 'M2', 'drop', '--why', 'x'], /name the cards/, OLD);
+  refused(['old-looks', 'M2', 'park', '--waits-for', 'x'], /name the cards/, OLD);
   refused(['old-looks', 'M2', 'park'], /--waits-for/, OLD);
   // A number a hand edit used twice: the first card with it is in Doing, and must not be touched.
   refused(['old-looks', 'M2', 'approve', '10'], /#10/, OLD.replace('- #7 In hand', '- #10 In hand'));
+});
+
+test('a parked look from before the to look: line can be let go again (#382, #385)', () => {
+  const bare = OLD.replace('  tested: 4 pass\n  to look: needs your eyes: page 12\n', '');
+  const parked = run(['old-looks', 'M2', 'park', '12', '--waits-for', 'the printer'], bare).board;
+  const back = looks(run(['move', '12', 'look'], parked).board).find((c) => c.id === 12);
+  assert.ok(!back.details.some((d) => d.startsWith('held:')));
+  assert.deepEqual(back.date, { label: 'live', value: today });
+});
+
+test('a held: note from the build does not hide the card when it comes to a look (#385)', () => {
+  const b = run(['move', '7', 'look'], EYES.replace('  tested: 4 pass', '  tested: 4 pass\n  held: two retries')).board;
+  assert.equal(isLater(looks(b).find((c) => c.id === 7), 'Needs your look', today), false);
 });
 
 // ---- #384 ----

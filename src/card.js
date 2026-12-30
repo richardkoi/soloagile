@@ -169,8 +169,10 @@ export function moveCard(boardMd, archiveMd, { id, lane, stage, design = false, 
   if (found.lane === 'Done' && column === 'Needs your look' && card.date?.label === 'checked') {
     details = [...details.filter((d) => !/^nothing to see:/i.test(d.trim())), '  to look: needs your eyes: brought back after it was done on its check'];
   }
-  // Any move out of the look lane, or to it again, ends a hold and its count (#385).
-  if (found.lane === 'Needs your look') details = details.filter((d) => !HOLD.test(d.trim()));
+  // Any move out of the look lane, or to it, ends a hold and its count (#385). Letting go of a
+  // held look asks for no new lines: one parked from an old board may never have had them.
+  const letGo = found.lane === 'Needs your look' && column === found.lane && details.some((d) => /^held:/i.test(d.trim()));
+  if (found.lane === 'Needs your look' || column === 'Needs your look') details = details.filter((d) => !HOLD.test(d.trim()));
   if (options.length && column !== 'Needs your decision') refuse(`--option is for a question or design going to decision: soloagile card move ${id} decision --option "…" --option "…"`);
   // Options given with the move are lettered on after any the card has already.
   const had = details.filter((d) => OPTION.test(d.trim())).length;
@@ -229,8 +231,8 @@ export function moveCard(boardMd, archiveMd, { id, lane, stage, design = false, 
   }
   if (column === 'Needs your look') {
     sized();
-    if (!has((d) => d.startsWith('tested:'))) refuse(`#${id} has no "tested:" line; say what was checked first: soloagile card note ${id} "tested: …"`);
-    if (!has((d) => /^to look:\s*\S/i.test(d))) refuse(`#${id} has no "to look:" line; say what the user should look at: soloagile card note ${id} "to look: needs your eyes: …", or "to look: nothing to see: …" when there is nothing to see or hear`);
+    if (!letGo && !has((d) => d.startsWith('tested:'))) refuse(`#${id} has no "tested:" line; say what was checked first: soloagile card note ${id} "tested: …"`);
+    if (!letGo && !has((d) => /^to look:\s*\S/i.test(d))) refuse(`#${id} has no "to look:" line; say what the user should look at: soloagile card note ${id} "to look: needs your eyes: …", or "to look: nothing to see: …" when there is nothing to see or hear`);
     if (from && !isDate(from)) refuse(`--from takes a day as YYYY-MM-DD, not "${from}"`);
     card.date = from ? { label: 'from', value: from } : { label: 'live', value: today };
   }
@@ -394,8 +396,8 @@ function oldLooksText(boardMd, planMd, today) {
   return `Looks waiting over ${OLD_LOOK_DAYS} days: ${count}, by milestone, the longest-waiting first.\n${groups.map((g) => `\n${[g.milestone, titles.get(g.milestone)].filter(Boolean).join(' ')} (${g.cards.length})\n${g.cards.map(line).join('\n')}\n`).join('')}`;
 }
 
-// soloagile card old-looks M3 approve|drop|park [<numbers>…] [--why "…"] [--waits-for "…"]: one
-// answer for a milestone's old looks, or the ones named. Every card is checked before the
+// soloagile card old-looks M3 approve|drop|park <numbers>… [--why "…"] [--waits-for "…"]: one
+// answer for the milestone's old looks named. Every card is checked before the
 // first is changed, and one wrong number refuses them all.
 export function clearOldLooks(boardMd, archiveMd, { milestone, answer, ids, why, waitsFor, today }) {
   if (!['approve', 'drop', 'park'].includes(answer)) refuse(`say the user's answer for ${milestone}: approve, drop or park`);
@@ -403,7 +405,9 @@ export function clearOldLooks(boardMd, archiveMd, { milestone, answer, ids, why,
   if (answer === 'park' && !waitsFor?.trim()) refuse(`say what they wait for: soloagile card old-looks ${milestone} park --waits-for "…"`);
   const old = oldLooks(boardMd, today).find((g) => g.milestone === milestone)?.cards.map((c) => c.id);
   if (!old) refuse(`${milestone} has no look waiting over ${OLD_LOOK_DAYS} days`);
-  const chosen = ids.length ? [...new Set(ids.map(numberOf))] : old;
+  // Never "all of them" by leaving the numbers out: a card the user wasn't asked about could go too.
+  if (!ids.length) refuse(`name the cards the user answered for: soloagile card old-looks ${milestone} ${answer} ${old.join(' ')}`);
+  const chosen = [...new Set(ids.map(numberOf))];
   const before = boardMd.split('\n');
   for (const id of chosen) {
     if (!old.includes(id)) refuse(`#${id} is not an old look of ${milestone} (they are ${old.map((n) => `#${n}`).join(', ')}); nothing was changed`);
@@ -540,7 +544,7 @@ export const CARD_USAGE = `soloagile card, run in the project's folder:
   soloagile card skip-look <number> ["<what it waits for>"]   the user hasn't looked yet: counted once, held the second time;
                                                     when it is ready, move it to look again
   soloagile card old-looks                          the looks waiting over 14 days, by milestone
-  soloagile card old-looks M3 approve|drop|park [<numbers>…]   the user's one answer for all of M3's, or for those cards
+  soloagile card old-looks M3 approve|drop|park <numbers>…   the user's one answer for those cards of M3's
       drop --why "…"  ·  park --waits-for "…"
   soloagile card note <number> "<line>" [--first]   add a detail line, such as "tested: …"
   soloagile card choose <number> <letter>           the user's pick: its options become one "chosen" line
