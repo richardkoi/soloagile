@@ -67,8 +67,9 @@ in `pm/`. Follow these rules while you work here.
 - **Release**: commit without being asked, before Needs your look. Moves, renames and
   reformatting go in a commit of their own, apart from changes in behaviour. Deploy where there's a
   server, and write the release note.
-- **Feedback**: the user's look. When a milestone's last card is approved, run
-  `/soloagile:retro`. A check that needs days to pass becomes a follow-up card with a
+- **Feedback**: the user's look. When a milestone's last card is approved, or once its "Done
+  when" is met, run `/soloagile:retro`, moving any still-open card to another milestone first,
+  so a leftover never holds a finished milestone open. A check that needs days to pass becomes a follow-up card with a
   `not before <date>` line, and doesn't hold the card open. A look that only shows in real
   work gets a `not before` line naming that work, and is left out of the questions until then.
 

@@ -644,6 +644,8 @@ stay as they are; the stage says how far round a card is.
   stage, are left out), and a `file://` address in `links.md`, which opens only on this
   machine.
 
+- **A milestone closes when its "Done when" is met (#377):** its retro runs, and any
+  still-open card moves to another milestone first.
 - **`/soloagile:retro` closes a milestone.** Claude drafts a few points under each part from the
   milestone's cards, decisions and commits, and the user picks, with room for their own. Open
   questions are asked first, one by one. The retro is saved in `decisions.md`; each

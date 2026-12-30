@@ -108,3 +108,11 @@ test('rules.md: a look that only shows in real work gets a not before line and s
   const rules = readFileSync(join(ROOT, 'rules.md'), 'utf8').replace(/\s+/g, ' ');
   assert.match(rules, /A look that only shows in real work gets a `not before` line naming that work, and is left out of the questions until then\./);
 });
+
+test("a milestone closes when its Done when is met, and open cards move on (#377)", () => {
+  const flat = (f) => readFileSync(join(ROOT, f), 'utf8').replace(/\s+/g, ' ');
+  assert.match(flat('rules.md'), /once its "Done when" is met, run `\/soloagile:retro`, moving any still-open card to another milestone first/i);
+  const retro = flat('skills/retro/SKILL.md');
+  assert.match(retro, /"Done when" is met/);
+  assert.match(retro, /soloagile card set <number> --milestone/);
+});

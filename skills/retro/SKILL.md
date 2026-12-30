@@ -22,7 +22,10 @@ If there is no board, say so in one line and stop. The format and rules are in
 
 **Which milestone.** The one the user named. Otherwise the one `in progress` with no card
 in the lanes above: all of its cards are finished. If a card of it is still open, name
-the card and stop: a retro closes a finished milestone.
+the card and check the milestone's "Done when" in the plan. When the "Done when" is met, say
+so and move each open card to the closest other open milestone, with `soloagile card set
+<number> --milestone M<n>`, and carry on: a leftover doesn't hold a finished milestone open.
+When it isn't met, stop: a retro closes a finished milestone.
 
 **Read** before drafting: the milestone's cards and their detail lines, which
 `soloagile finished <milestone>` prints in full (such as `soloagile finished M7`), its entries in
