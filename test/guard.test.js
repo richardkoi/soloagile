@@ -70,3 +70,28 @@ test("a helper is refused Claude's login file, environment dumps in Python and N
     assert.equal(verdict(helper('Bash', { command })), null, command);
   }
 });
+
+test('a helper may search for any text, and read one harmless environment name (#379)', () => {
+  for (const pattern of ['.*?', 'class="x">(.*?)</g>', '\\.env', '.env', 'os.environ', '$GH_TOKEN']) assert.equal(verdict(helper('Grep', { pattern, path: 'src' })), null, pattern);
+  for (const command of ["grep -n '.*?' src/a.js", "grep -rnE 'get|set|env' src", 'grep -n "a\\|set\\|b" src/a.js | head -20', "rg -n 'process.env' src | grep -v '.*?test' | sort -u | wc -l", "grep -rn --include='*.js' '.env' src", "grep -c 'os.environ' a.py",
+    'python3 -c "import os; print(os.environ[\'HOME\'])"', "python3 -c \"import os; os.environ.get('PORT', '80')\"", 'node -e "console.log(process.env.NODE_ENV)"']) {
+    assert.equal(verdict(helper('Bash', { command })), null, command);
+  }
+});
+
+test('the allow-list lets no file, second name or odd command through (#379)', () => {
+  for (const command of [
+    'cat .env', 'cat .e*', 'cat .*', 'echo $GH_TOKEN',
+    // the file a search reads is still checked, however it is written
+    "grep '.*' .env", "grep x '.env'", "grep x .e'n'v", "grep x .e*", 'grep .* x', "grep -r --include='.env*' x .", "grep --include=.env -r x .", "rg --glob='.env' x", "grep x ~/.ssh/id_rsa", "grep x a | grep y .env",
+    // options that make the first word a file, or take a file
+    "grep '.env' -e x", "grep -e x '.env'", "grep -f '.env' x", "grep '.env' --regexp=x", "rg --files '.env'", "rg '.env' -e x", "rg --pre cat x '.env'", "grep -- x '.env'", "grep -A x '.env'",
+    // anything beyond a plain pipe
+    "grep -l '.env' * | xargs cat", "grep '.env' a > b", "grep '.env' a; cat .env", "grep '.*' a && cat .env", "grep '.env' a\ncat .env", 'grep "$(cat .env)" a', "grep 'x' a | cat .env", "grep '.env' a | sh", "grep x a | env", "grep x a || cat .env", "grep x a |& cat .env", "grep x a & cat .env", 'grep "$GH_TOKEN" a', "X='.env' grep x a", "grep x a | sort .env", "grep x <(cat .env)", "grep x .en[v]", "grep '.env' a |",
+    // a name that isn't on the list, isn't alone, or could be a variable
+    "python3 -c \"print(os.environ['GH_PAT'])\"", "python3 -c \"print(os.environ.get('HOME', os.environ))\"", "python3 -c \"os.environ['HOME' and 'GH_PAT']\"", "python3 -c 'HOME=\"GH_PAT\"; print(os.environ['HOME'])'", 'node -e "process.env.HOME_KEY"', 'node -e "process.env[HOME]"', 'node -e "process.env.HOME; process.env"', "cat .env; node -e 'process.env.HOME'",
+  ]) assert.ok(verdict(helper('Bash', { command })), command);
+  assert.ok(verdict(helper('Grep', { pattern: '.*?', path: '/repo/.env' })));
+  assert.ok(verdict(helper('Grep', { pattern: 'x', glob: '.env*' })));
+  assert.ok(verdict(helper('Glob', { pattern: '.env' })));
+});

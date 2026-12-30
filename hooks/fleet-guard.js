@@ -34,11 +34,77 @@ const globsEnv = (text) =>
     }
   });
 
+// The short allow-list (#379). Everything not named here gets the full check above: an
+// earlier try at reading shell text for what is harmless leaked twice, so this stays small.
+
+// 1. One written-out, harmless environment name: os.environ['HOME'], process.env.PORT. The
+// name may appear nowhere else in the command, where it could be a variable holding another.
+const NAMES = 'HOME|PATH|PWD|USER|LOGNAME|SHELL|LANG|TERM|TZ|TMPDIR|CI|PORT|HOST|HOSTNAME|NODE_ENV|DISPLAY|EDITOR|COLUMNS|LINES|DEBUG';
+const HARMLESS_NAME = new RegExp(`\\b(?:os\\.environ\\[|os\\.environ\\.get\\(|os\\.getenv\\(|process\\.env\\[|ENV\\[)(['"])(${NAMES})\\1(?=\\s*[,)\\]])|\\bprocess\\.env\\.(${NAMES})(?![\\w$])`, 'g');
+const withoutHarmlessNames = (command) => {
+  const names = new Set();
+  const rest = command.replace(HARMLESS_NAME, (_, quote, a, b) => (names.add(a ?? b), 'harmless'));
+  return [...names].some((name) => new RegExp(`\\b${name}\\b`).test(rest)) ? command : rest;
+};
+
+// 2. A plain grep or rg pipe: its search pattern is text, not a file. Plain means every
+// word is bare or simply quoted, every option is listed here, and each stage after the
+// first is another search or a trimmer reading the pipe. No redirect, variable, newline,
+// ; or &&. Returns the command without its patterns, or null when it isn't plain.
+const WORD = /(?:[\w.,:\/@%+=~*?-]|'[^'\n]*'|"(?:[^"\\$`!\n]|\\[^"\\$`\n])*")+/y;
+const SEARCH = {
+  grep: /^(?:-[nirRlLhHowcEFPvsqaI]+|-[ABCm]\d+|--color=never|--(?:include|exclude|exclude-dir)=.+)$/,
+  rg: /^(?:-[nilowcFPvsaHINSU]+|-[ABCm]\d+|--color=never|--no-heading|--glob=.+)$/,
+};
+const TRIM = { head: /^(?:-n?\d+|-n|\d+)$/, tail: /^(?:-n?\d+|-n|\d+)$/, wc: /^-[lwc]+$/, sort: /^-[rnuhVf]+$/, uniq: /^-[cdu]+$/ };
+const splitWords = (stage) => {
+  const words = [];
+  for (let i = 0; i < stage.length; ) {
+    if (stage[i] === ' ') {
+      i++;
+      continue;
+    }
+    WORD.lastIndex = i;
+    const raw = WORD.exec(stage)?.[0];
+    if (!raw) return null;
+    i += raw.length;
+    const bare = raw.replace(/'[^']*'|"[^"]*"/g, '');
+    words.push({ text: raw.replace(/'([^']*)'|"([^"]*)"/g, (_, a, b) => a ?? b), expands: /[*?~]/.test(bare) });
+  }
+  return words;
+};
+const withoutPatterns = (command) => {
+  const stages = command.trim().match(/(?:[^|'"]|'[^']*'|"(?:[^"\\]|\\.)*")+|\|/g) ?? [];
+  const kept = [];
+  for (const [i, stage] of stages.entries()) {
+    if (i % 2) {
+      if (stage !== '|') return null;
+      continue;
+    }
+    const [tool, ...words] = splitWords(stage) ?? [];
+    if (!tool) return null;
+    if (Object.hasOwn(TRIM, tool.text)) {
+      if (i === 0 || !words.every((w) => TRIM[tool.text].test(w.text))) return null;
+      continue;
+    }
+    if (!Object.hasOwn(SEARCH, tool.text)) return null;
+    const options = words.filter((w) => w.text.startsWith('-'));
+    const [pattern, ...files] = words.filter((w) => !w.text.startsWith('-'));
+    // A bare wildcard for a pattern becomes file names before grep sees it.
+    if (!pattern || pattern.expands || !options.every((w) => SEARCH[tool.text].test(w.text))) return null;
+    kept.push([...options, ...files].map((w) => w.text.replace(/^--[\w-]+=/, '')).join(' '));
+  }
+  return stages.length % 2 ? kept.join('\n') : null;
+};
+
 export function verdict(input) {
   if (!guarded(input)) return null;
   const t = input.tool_input ?? {};
-  const said = [t.command, t.file_path, t.path, t.pattern, t.glob, t.notebook_path].filter((v) => typeof v === 'string').join('\n');
-  if (input.tool_name === 'Bash' && SECRET_COMMAND.test(t.command ?? '')) return 'it would print a token or the environment';
+  const command = typeof t.command === 'string' ? withoutPatterns(t.command) ?? withoutHarmlessNames(t.command) : '';
+  // 3. The Grep tool's pattern is what it looks for; its path and glob are what it reads.
+  const pattern = input.tool_name === 'Grep' ? null : t.pattern;
+  const said = [command, t.file_path, t.path, pattern, t.glob, t.notebook_path].filter((v) => typeof v === 'string').join('\n');
+  if (input.tool_name === 'Bash' && SECRET_COMMAND.test(command)) return 'it would print a token or the environment';
   if (SECRET_PATH.test(said) || globsEnv(said)) return 'it would read a key, a login or a .env file';
   return null;
 }
