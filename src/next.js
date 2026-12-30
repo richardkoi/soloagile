@@ -6,15 +6,28 @@ const cardsIn = (board, column) => board.columns.find((c) => c.name === column)?
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const TOP = 5;
 
-// What holds an Up next card back, from its "not before" line: a date still to come, or an
-// event with no date (such as "the next time the owner uses the laptop"). Null when it can start.
-export function heldBy(card, today) {
+// A card's "not before" line as { date } or, with no date in it, { event } (such as "the next
+// time the owner uses the laptop"). Null when the card has no such line.
+function notBefore(card) {
   const line = card.details.find((d) => /^not before\b/i.test(d));
   if (!line) return null;
   const date = /^not before (\d{4}-\d{2}-\d{2})/i.exec(line)?.[1];
-  if (date) return date > today ? { date } : null;
-  return { event: line.replace(/^not before:?\s*/i, '') };
+  return date ? { date } : { event: line.replace(/^not before:?\s*/i, '') };
 }
+
+// What holds an Up next card back: a date still to come, or an event. Null when it can start.
+export function heldBy(card, today) {
+  const held = notBefore(card);
+  return held?.date && held.date <= today ? null : held;
+}
+
+// Queued cards whose "not before" day has come (#385), the longest past first, for the home
+// page: nothing else says so once the day is past. [{ id, title, date }]
+export const overdue = (board, today) =>
+  ['Up next', 'Ideas'].flatMap((column) => cardsIn(board, column))
+    .map((c) => ({ id: c.id, title: c.title, date: notBefore(c)?.date }))
+    .filter((c) => c.date && c.date <= today)
+    .sort((a, b) => a.date.localeCompare(b.date));
 
 // Looks waiting on the user now: a look dated "from" a later day isn't waiting yet.
 export const waitingLooks = (board, today) =>

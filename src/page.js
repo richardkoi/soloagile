@@ -154,7 +154,7 @@ function picturePage(card, pictures) {
 // counts from the card's own date (`live`, `asked`, or a `from` day that has come), so a
 // card with no date has none. The page's script counts again when the page is opened
 // (template/refresh.html), because a quiet project's page may be days old.
-const daysBetween = (from, to) => Math.round((new Date(`${to}T00:00`) - new Date(`${from}T00:00`)) / 86400000);
+export const daysBetween = (from, to) => Math.round((new Date(`${to}T00:00`) - new Date(`${from}T00:00`)) / 86400000);
 export function ageNote(card, column, today) {
   if (!KIND[column] || !card.date || isLater(card, column, today)) return '';
   const days = daysBetween(card.date.value, today);
