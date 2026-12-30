@@ -79,6 +79,7 @@ test('move: through the lanes, with the stage and the date each one carries', ()
   b = run(['move', '8', 'doing', 'test'], b).board;
   assert.ok(b.includes('- #8 Queued · M2 · 2 pts · test\n'));
   b = run(['note', '8', 'tested: 12 pass'], b).board;
+  b = run(['note', '8', 'to look: needs your eyes: the queue'], b).board;
   const look = run(['move', '#8', 'look'], b);
   assert.equal(look.said, '#8 is in Needs your look, live 2026-10-13');
   assert.ok(look.board.includes('## Needs your look\n- #8 Queued · M2 · 2 pts · live 2026-10-13\n  done when: it is done\n  tested: 12 pass\n'));
@@ -164,6 +165,7 @@ test('the command writes the board and the page, archives a finished card, and w
   assert.match(readFileSync(join(repo, 'pm', 'history.md'), 'utf8'), /· Up next · #9 A new one · M2 · 2 pts/);
 
   card('note', '7', 'tested: 3 pass');
+  card('note', '7', 'to look: needs your eyes: the page');
   card('move', '7', 'look');
   const done = card('move', '7', 'done');
   assert.match(done.stdout, /#7 is in Done\nsoloagile: 2 finished cards are in pm\/finished-cards\.md/, "#6 had no entry yet, so it is kept too");
@@ -355,9 +357,9 @@ test("move to done: the card's to look line goes, and every other line stays (#3
   assert.match(run(['move', '5', 'doing'], board).board, /To look: open the page/, 'a card sent back keeps it');
 });
 
-// #373: the game habit lets a card nobody needs to see go to Done on its check.
-test('move done --nothing-to-see: only with the game habit on, only to Done, never a needs-your-eyes card (#373)', () => {
-  const game = (words, board = BOARD) => runCard(words, { board, plan: PLAN, archive: ARCHIVE, today, game: true });
+// #373, #381: the nothing-to-see habit lets a card nobody needs to see go to Done on its check.
+test('move done --nothing-to-see: only with its habit on, only to Done, never a needs-your-eyes card (#373)', () => {
+  const game = (words, board = BOARD) => runCard(words, { board, plan: PLAN, archive: ARCHIVE, today, onCheck: true });
   const ready = BOARD.replace('  the short line', '  the short line\n  tested: 4 pass\n  to look: nothing to see: a refactor');
   const r = game(['move', '7', 'done', '--nothing-to-see', 'node --test'], ready);
   const done = lane(r.board, 'Done').find((c) => c.id === 7);
@@ -371,8 +373,8 @@ test('move done --nothing-to-see: only with the game habit on, only to Done, nev
 
 });
 
-test('still works: without the game habit a card needs the user\'s yes for Done; a plain move to Done is unchanged (#373)', () => {
-  refused(['move', '7', 'done', '--nothing-to-see', 'node --test'], /only the user's yes moves a card to Done here; --nothing-to-see works only with the game habit on/);
+test('still works: with the nothing-to-see habit off a card needs the user\'s yes for Done; a plain move to Done is unchanged (#373)', () => {
+  refused(['move', '7', 'done', '--nothing-to-see', 'node --test'], /only the user's yes moves a card to Done here; --nothing-to-see works only with the nothing-to-see habit on/);
   const plain = lane(run(['move', '7', 'done']).board, 'Done').find((c) => c.id === 7);
   assert.deepEqual(plain.date, { label: null, value: today });
 });
@@ -408,7 +410,7 @@ test('a game project warns when a second milestone starts while one is open (#37
 
 // Code review of #373: the nothing-to-see move fails closed.
 test('--nothing-to-see needs a built card: from Doing or a look, with a tested: line and a "nothing to see" line; any "needs your eyes" refuses (#373 review)', () => {
-  const game = (words, board) => runCard(words, { board, plan: PLAN, archive: ARCHIVE, today, game: true });
+  const game = (words, board) => runCard(words, { board, plan: PLAN, archive: ARCHIVE, today, onCheck: true });
   const with7 = (lines) => BOARD.replace('  the short line', lines.map((l) => `  ${l}`).join('\n'));
   const go = (board) => game(['move', '7', 'done', '--nothing-to-see', 'node --test'], board);
   assert.match(go(with7(['tested: 4 pass', 'to look: nothing to see: a refactor'])).board, /checked 2026-10-13/);

@@ -103,7 +103,7 @@ test('soloagile backup runs the command pm/settings.json names, or says there is
 
 test("a card's shots folders go from the temp folder when it moves to Needs your look (#155)", () => {
   const repo = project();
-  writeFileSync(join(repo, 'pm', 'board.md'), '# Board\n<!-- next-id: 9 -->\n## Ideas\n## Up next\n## Doing\n- #3 Chart · M1 · 1 pt · develop\n  tested: 3 tests\n- #4 Other · M1 · 1 pt · develop\n## Needs your look\n## Needs your decision\n## Done\n');
+  writeFileSync(join(repo, 'pm', 'board.md'), '# Board\n<!-- next-id: 9 -->\n## Ideas\n## Up next\n## Doing\n- #3 Chart · M1 · 1 pt · develop\n  tested: 3 tests\n  to look: needs your eyes: the chart\n- #4 Other · M1 · 1 pt · develop\n## Needs your look\n## Needs your decision\n## Done\n');
   const shots = (name) => { const d = join(tmpdir(), `pm-shots-${name}`); mkdirSync(d); return d; };
   // soloagile shots marks each folder with the project and the cards then in Doing.
   const mine = shots('mine');

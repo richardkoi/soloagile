@@ -1,6 +1,6 @@
 ---
 name: game
-description: The game-development way of working, for a project with soloagile's game habit on — a card with nothing to see or hear goes to Done once its check passes, milestones are a week long with one open at a time, and small faults are fixed in the card that finds them. Use in a game project when a card's build is finished, when planning or starting a milestone, or when a fault turns up during a card. Turn it on with "soloagile set game on".
+description: The game-development way of working, for a project with soloagile's game habit on — milestones are a week long with one open at a time, and small faults are fixed in the card that finds them. Use in a game project when planning or starting a milestone, or when a fault turns up during a card. Turn it on with "soloagile set game on".
 argument-hint: "[optional: the card or milestone in hand]"
 allowed-tools: Read, Bash(soloagile card:*), Bash(soloagile board:*), Bash(soloagile rules:*), Bash(soloagile set:*), Bash(grep:*), Bash(echo:*), Bash(${CLAUDE_PLUGIN_ROOT}/bin/soloagile:*)
 ---
@@ -11,12 +11,15 @@ Is the game habit on here?
 !`"${CLAUDE_PLUGIN_ROOT}/bin/soloagile" rules 2>&1 | grep -m1 "^- Game development:" || echo "no game habit here"`
 
 If the line above says **off**, or there is no game habit, stop here: this project keeps the
-usual rules, and only the user's yes moves a card to Done. To turn it on, the user says so and
-Claude runs `soloagile set game on`.
+usual rules. To turn it on, the user says so and Claude runs `soloagile set game on`.
 
-With the game habit **on**, three rules change. Everything else in soloagile stays as it is.
+With the game habit **on**, the milestone and small-fault rules below change. Everything else in
+soloagile stays as it is.
 
 ## 1. A card with nothing to see goes to Done on its check
+
+This is a habit of its own, `nothing-to-see`, on in every project, game or not, until
+`soloagile set nothing-to-see off`. In a game it works like this.
 
 Every finished card already gets a "to look:" line that starts **needs your eyes** or
 **nothing to see**.

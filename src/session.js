@@ -82,7 +82,7 @@ export function startSummary(repo, { url = pageUrl(repo), today = localDate(), e
   const later = looks.filter((c) => isLater(c, 'Needs your look', today));
   const look = looks.filter((c) => !later.includes(c));
   const waiting = [decide.length && plural(decide.length, 'decision'), look.length && plural(look.length, 'look')].filter(Boolean);
-  // A game's cards that went to Done on their check, without a look (#373): the user hears of
+  // Cards that went to Done on their check, without a look (#381): the user hears of
   // them in one line while they stay on the board's Done, its last 48 hours.
   const checked = cardsIn(board, 'Done').filter((c) => c.date?.label === 'checked' && c.date.value >= doneCutoff(today));
   const told = checked.length ? ` · done without your look: ${checked.map((c) => `#${c.id}`).join(', ')}` : '';
@@ -116,7 +116,7 @@ export function startSummary(repo, { url = pageUrl(repo), today = localDate(), e
     '',
     ...(upNextGuess ? [upNextGuess] : []),
     ...(on.length ? [`Habits on: ${on.join(', ')}. What each asks: soloagile rules.`] : []),
-    ...(on.includes('game') ? ['Game habit on: follow the soloagile:game skill. Nothing-to-see cards go to Done once their check passes, milestones are a week long and one at a time, small faults are fixed in the card that finds them.'] : []),
+    ...(on.includes('game') ? ['Game habit on: follow the soloagile:game skill. Milestones are a week long and one at a time, small faults are fixed in the card that finds them.'] : []),
     ...(offers ? [offers] : []),
     'When the user greets you or asks where things stand ("catch me up", "what\'s next"), run the soloagile:catchup skill.',
     ...(more ? [more] : []),

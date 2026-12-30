@@ -34,9 +34,12 @@ export const HABITS = [
   // off: a habit that starts switched off until the user turns it on (#233).
   { key: 'check-on-stop', name: 'Checks before Claude finishes', what: 'A turn that ends with uncommitted changes runs the project’s checks; a failure goes back to Claude, 3 tries at most.', card: 313, off: true,
     rule: "A Stop hook runs the checks under ## Checks when a turn ends with uncommitted changes. When it sends a failure back, fix it before finishing; after its third failure, stop and tell the user what fails." },
+  // nothing-to-see: once a game rule (#373), now every project's (#381).
+  { key: 'nothing-to-see', name: 'Nothing to see, no look', what: 'A card with nothing for you to see or hear goes to Done once its check passes, and the next session start names it.', card: 381,
+    rule: 'A finished card whose "to look:" line says nothing to see goes to Done once its named check passes: soloagile card move <n> done --nothing-to-see "<check>"; the session start tells the user. Anything the user would see, hear or feel, or when unsure, goes to Needs your look.' },
   // game: the game-development way of working (#373), off unless a game project switches it on.
-  { key: 'game', name: 'Game development', what: 'A card with nothing to see or hear goes to Done once its check passes; milestones are a week long, one open at a time; small faults are fixed in the card that finds them.', card: 373, off: true,
-    rule: 'Follow the soloagile:game skill. A card with nothing to see or hear goes to Done once its named check passes: soloagile card move <n> done --nothing-to-see "<check>"; the session start tells the user. Milestones are a week of work, one in progress at a time: cut scope, never extend. A small fault found during a card is fixed in that card.' },
+  { key: 'game', name: 'Game development', what: 'Milestones are a week long, one open at a time; small faults are fixed in the card that finds them.', card: 373, off: true,
+    rule: 'Follow the soloagile:game skill. Milestones are a week of work, one in progress at a time: cut scope, never extend. A small fault found during a card is fixed in that card.' },
 ];
 
 const projectFile = (repo) => join(resolve(repo), 'pm', 'settings.json');

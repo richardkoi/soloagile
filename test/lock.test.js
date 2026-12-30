@@ -109,7 +109,7 @@ test('a lock ends with its card: moving it to look, decision or done frees it, a
   const { writeFileSync, readFileSync } = await import('node:fs');
   for (const lane of ['look', 'decision', 'done']) {
     const repo = project('lockcard');
-    writeFileSync(join(repo, 'pm', 'board.md'), '# Board\n<!-- next-id: 8 -->\n\n## Ideas\n\n## Up next\n\n## Doing\n- #7 Godot scene · M1 · 1 pt · develop\n  done when: x\n  tested: y\n\n## Needs your look\n\n## Needs your decision\n\n## Done\n');
+    writeFileSync(join(repo, 'pm', 'board.md'), '# Board\n<!-- next-id: 8 -->\n\n## Ideas\n\n## Up next\n\n## Doing\n- #7 Godot scene · M1 · 1 pt · develop\n  done when: x\n  tested: y\n  to look: needs your eyes: the scene\n\n## Needs your look\n\n## Needs your decision\n\n## Done\n');
     writeFileSync(join(repo, 'pm', 'plan.md'), '# P\n\n## Milestones\n\n### M1 — One · in progress\nshort: One\nCards: #7\nDone when: x\n');
     const other = takeLock('gpu', { repo: project('elsewhere'), card: 7, pid: process.pid });
     assert.ok(other.ok);

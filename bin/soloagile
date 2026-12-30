@@ -733,7 +733,7 @@ if (cmd === 'card') {
     if (!existsSync(file)) throw new Refused(`no pm/board.md in ${here}; run this in the project's folder`);
     // A bare number shows the card in full, then the commits that name it.
     const bare = /^#?\d+$/.test(argv[0]);
-    const r = runCard(bare ? ['show', argv[0].replace('#', '')] : argv, { board: read('board.md'), plan: read('plan.md'), archive: readArchive(here), today: localDate(), game: habitOn(here, 'game'), past: argv[0] !== 'add' ? null : argv.includes('--waits-on-run') ? runRange(readGuess(here), readArchive(here)) : guessRange(readGuess(here)) });
+    const r = runCard(bare ? ['show', argv[0].replace('#', '')] : argv, { board: read('board.md'), plan: read('plan.md'), archive: readArchive(here), today: localDate(), onCheck: habitOn(here, 'nothing-to-see'), past: argv[0] !== 'add' ? null : argv.includes('--waits-on-run') ? runRange(readGuess(here), readArchive(here)) : guessRange(readGuess(here)) });
     if (r.print) {
       process.stdout.write(r.print);
       if (bare) {
@@ -746,6 +746,7 @@ if (cmd === 'card') {
     // A dropped card's reason is kept at the top of the decisions.
     if (r.decision) writeWhole(resolve(here, 'pm', 'decisions.md'), addDecision(read('decisions.md'), r.decision));
     console.log(`soloagile: ${r.said}`);
+    if (r.hint) console.log(`soloagile: ${r.hint}`);
     // The milestone-size habit: say so when a new card takes its milestone past about 15.
     // A game's milestone is a week of work instead, however many cards (#373).
     const ms = argv[0] === 'add' && r.milestone;
@@ -782,7 +783,8 @@ if (cmd === 'card') {
     // What the build cost (#280): the usage reading as it starts, and its row in
     // pm/runs/costs.md as it lands, the same way for a fleet run and a normal build.
     // A card done on its check straight from Doing lands without a look, so its row is written then.
-    if (argv[0] === 'move' && (r.column === 'Doing' || r.column === 'Needs your look' || (r.checked && r.from === 'Doing'))) {
+    // An approved card's wait for its merge (#384) is no build, so it has no reading either way.
+    if (argv[0] === 'move' && !r.waited && (r.column === 'Doing' || r.column === 'Needs your look' || (r.checked && r.from === 'Doing'))) {
       const id = Number(argv[1].replace('#', ''));
       const usage = await readUsage();
       if (r.column === 'Doing') await recordUsageStart(here, id, usage);
