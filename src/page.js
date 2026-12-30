@@ -5,8 +5,9 @@ import { learningReport } from './learning.js';
 import { batchFrom, batchText, byWhen, cardsLeft, dueTimes, shares, spoken } from './guess.js';
 import { Marked, marked } from '../vendor/marked.esm.js';
 import { archivedDetails, doneCutoff } from './archive.js';
-import { COLUMNS, SCALE, SHORT_LINE, STAGES, isDesign, isLater, msClass, parseBoard, parsePlan, stageOf } from './board.js';
+import { COLUMNS, HANDS, SCALE, SHORT_LINE, STAGES, isDesign, isLater, msClass, parseBoard, parsePlan, stageOf } from './board.js';
 import { icon } from './icons.js';
+import { handGroups } from './next.js';
 import { parseHistory } from './history.js';
 import { awaySays } from './away.js';
 import { renderSettings } from './habits.js';
@@ -55,7 +56,7 @@ export const stamp = (d) => `${d.getDate()} ${MONTHS[d.getMonth()]}, ${pad(d.get
 
 // Lanes follow the My Board pattern: five in a row, one coloured rail. They
 // regroup board.md's six columns; decisions and looks share "Waiting on you".
-// This is the order a phone stacks them in. Five in a row, the CSS puts Done before Ideas,
+// This is the order a phone stacks them in. In one row, the CSS puts Done before Ideas,
 // so Ideas, the least urgent, is at the far edge (#228, template/head.html).
 const LANES = [
   { name: 'Waiting on you', hint: 'your look or answer', empty: 'Nothing waiting on you', key: 'waiting', icon: 'bell-ring', from: ['Needs your decision', 'Needs your look'] },
@@ -64,13 +65,16 @@ const LANES = [
   { name: 'Ideas', hint: 'not planned yet', empty: 'No ideas yet', key: 'ideas', icon: 'lightbulb', from: ['Ideas'] },
   { name: 'Done', hint: 'last 48 hours', empty: 'Nothing finished in the last 48 hours', key: 'done', icon: 'circle-check', from: ['Done'] },
 ];
+// Jobs only the user can do (#383) go right after Waiting on you, on a board that has any.
+const HANDS_LANE = { name: 'Your hands', hint: 'jobs only you can do', key: 'hands', icon: 'hand', from: [HANDS] };
 export const KIND = {
   'Needs your decision': { label: 'Decide', pill: 'st-hold', icon: 'circle-help' },
   'Needs your look': { label: 'Look', pill: 'st-look', icon: 'eye' },
+  [HANDS]: { label: 'Hands', pill: 'st-hands', icon: 'hand' },
 };
 // A design waiting for the user's yes sits with the decisions, under its own name.
 const DESIGN = { label: 'Design', pill: 'st-hold', icon: 'pencil-ruler', tone: 'decide' };
-// The pill a waiting card wears: Decide, Design or Look.
+// The pill a card that needs the user wears: Decide, Design, Look or Hands.
 export const kindOf = (card, column) => (isDesign(card, column) ? DESIGN : KIND[column]);
 // A look that can't happen yet (isLater): shown last in Waiting on you, dimmed and uncounted.
 const LATER = { label: 'Later', pill: 'st-quiet', icon: 'clock' };
@@ -103,12 +107,22 @@ function stageBar(stage, name = `${stage[0].toUpperCase()}${stage.slice(1)}`) {
 // A decision card's options are the detail lines that start "a) ", "b) " and so on.
 const OPTION = /^[a-z]\) /;
 // The card's face carries one brief line: the first detail line that isn't an option,
-// or else a count of the options. Every line is in the card's modal.
-function summaryOf(details) {
+// or else a count of the options. Every line is in the card's modal. A line the board
+// already shows another way is passed over: a job's place is its group's heading, and an
+// approval is a chip.
+const APPROVED = /^approved \d{4}-\d{2}-\d{2}:/;
+const SHOWN = (d) => /^place:/i.test(d) || APPROVED.test(d);
+function summaryOf(all) {
+  const details = all.filter((d) => !SHOWN(d));
+  if (!details.length) return '';
   const line = details.find((d) => !OPTION.test(d));
   if (line) return inline(line);
   return details.length === 1 ? '1 option' : `${details.length} options`;
 }
+
+// A Doing card the user has approved, which only waits to be merged.
+const isApproved = (card, column) => column === 'Doing' && card.details.some((d) => APPROVED.test(d));
+const APPROVED_CHIP = `<p class="card-approved"><span class="tag st-go">${icon('check')}Approved, to merge</span></p>`;
 
 // An option's picture, taken by `soloagile design`, goes under that option in the card's modal.
 // It is a link to itself: a click opens it full size in a new tab (template/refresh.html).
@@ -210,20 +224,33 @@ function renderCard(c, column, laneKey, modalId, later, pictures, today, shorts)
   if (!c.details.length) {
     return `${li}<div class="card-top">${top}</div><h3 class="card-title">${title}</h3>${meta}${foot}${picturePage(c, pictures)}</li>`;
   }
+  const approved = isApproved(c, column) ? APPROVED_CHIP : '';
+  const note = summaryOf(c.details);
   const open = `<button class="card-open" type="button" commandfor="${modalId}" command="show-modal">${title}</button>`;
   const close = `<button class="modal-close" type="button" commandfor="${modalId}" command="close" aria-label="Close">${icon('x')}</button>`;
   const lines = c.details.map((d) => `<li>${newTab(detailLine(d))}${optionPicture(c, d, pictures)}</li>`).join('');
-  const modal = `<dialog class="card-modal" id="${modalId}" closedby="any" aria-labelledby="${modalId}-h"><div class="card-top">${top}${close}</div><h2 class="modal-title" id="${modalId}-h">${title}</h2>${meta}${foot}${rangeLine}${tookLine}${picturePage(c, pictures)}<ul class="modal-body">${lines}</ul></dialog>`;
-  return `${li}<div class="card-top">${topWith(picturesTag(c, pictures))}</div><h3 class="card-title">${open}</h3><p class="card-note">${summaryOf(c.details)}</p>${meta}${foot}${modal}</li>`;
+  const modal = `<dialog class="card-modal" id="${modalId}" closedby="any" aria-labelledby="${modalId}-h"><div class="card-top">${top}${close}</div><h2 class="modal-title" id="${modalId}-h">${title}</h2>${approved}${meta}${foot}${rangeLine}${tookLine}${picturePage(c, pictures)}<ul class="modal-body">${lines}</ul></dialog>`;
+  return `${li}<div class="card-top">${topWith(picturesTag(c, pictures))}</div><h3 class="card-title">${open}</h3>${note ? `<p class="card-note">${note}</p>` : ''}${approved}${meta}${foot}${modal}</li>`;
 }
 
 // Lanes that fold, and the way their arrow points: towards the board's right side, where
 // both sit five in a row (#228).
 const FOLDS = { ideas: 'chevron-right', done: 'chevron-right' };
+// Your hands is in groups (#383): a small heading, "Bench · calipers" and its count, over the
+// jobs done at that place with that tool. The page's script hides a heading whose cards are
+// all hidden (template/refresh.html).
+function handHeadings(cards) {
+  const heads = new Map(); // each group's first card -> its heading
+  for (const g of handGroups(cards.map((c) => c.card))) {
+    heads.set(g.cards[0], `<li class="hand-group"><h3><b>${esc(g.place)}</b> · ${esc(g.tool ?? 'no tool')}</h3><span>${g.cards.length}</span></li>\n`);
+  }
+  return heads;
+}
 // batchOf: n -> a batch's guess for n cards (src/guess.js), or null; Up next shows it (#209).
 function renderLane(lane, cards, pictures, today, shorts, batchOf = () => null) {
+  const heads = lane.key === 'hands' ? handHeadings(cards) : new Map();
   const body = cards.length
-    ? `<ul class="lane-body">${cards.map(({ card, column, later }, i) => renderCard(card, column, lane.key, `card-${lane.key}-${i}`, later, pictures, today, shorts)).join('\n')}</ul>`
+    ? `<ul class="lane-body">${cards.map(({ card, column, later }, i) => (heads.get(card) ?? '') + renderCard(card, column, lane.key, `card-${lane.key}-${i}`, later, pictures, today, shorts)).join('\n')}</ul>`
     : `<p class="lane-empty">${esc(lane.empty ?? 'No cards')}</p>`; // in words, not a dash (#226)
   // The lane's count and its total points (#133) leave out looks that can't happen yet.
   const shown = cards.filter((c) => !c.later);
@@ -286,7 +313,7 @@ function renderBoard(board, builtAt, pictures, finished = '', shorts = {}, took 
   const today = ymd(builtAt);
   const kept = finished ? archivedDetails(finished) : new Map();
   const full = (card, column) => (column === 'Done' && !card.details.length && kept.has(card.id) ? { ...card, details: kept.get(card.id) } : card);
-  const inFull = (card, column) => ({ ...full(card, column), took: took.get(card.id) ?? null, due: column === 'Doing' ? due.get(card.id) ?? null : null });
+  const inFull = (card, column) => ({ ...full(card, column), took: took.get(card.id) ?? null, due: column === 'Doing' && !isApproved(card, column) ? due.get(card.id) ?? null : null }); // an approved card is built: no "over by"
   const cardsOf = (names) =>
     names
       .flatMap((column) => (board.columns.find((c) => c.name === column)?.cards ?? []).map((card) => ({ card: inFull(card, column), column, later: isLater(card, column, today) })))
@@ -294,17 +321,21 @@ function renderBoard(board, builtAt, pictures, finished = '', shorts = {}, took 
       .sort((a, b) => a.later - b.later); // looks for later go last; the sort keeps every other order
   // Columns with unexpected names (already reported as problems) still show, as extra lanes.
   const extra = board.columns
-    .filter((c) => !COLUMNS.includes(c.name))
+    .filter((c) => c.name !== HANDS && !COLUMNS.includes(c.name))
     .map((c) => ({ name: c.name, hint: '', key: slug(c.name), icon: 'circle', from: [c.name] }));
-  const lanes = [...LANES, ...extra];
+  // The user's jobs in the order their groups show, so the headings and Show all agree.
+  const jobs = cardsOf([HANDS]);
+  const inGroups = handGroups(jobs.map((j) => j.card)).flatMap((g) => g.cards.map((card) => jobs.find((j) => j.card === card)));
+  const cardsFor = (lane) => (lane === HANDS_LANE ? inGroups : cardsOf(lane.from));
+  const lanes = [LANES[0], ...(jobs.length ? [HANDS_LANE] : []), ...LANES.slice(1), ...extra];
   return {
-    html: lanes.map((lane) => renderLane(lane, cardsOf(lane.from), pictures, today, shorts, batchOf)).join('\n'),
-    filter: `<div class="board-tools">${FIND_BOX}${renderFilter(lanes.flatMap((lane) => cardsOf(lane.from)), shorts)}</div>`,
+    html: lanes.map((lane) => renderLane(lane, cardsFor(lane), pictures, today, shorts, batchOf)).join('\n'),
+    filter: `<div class="board-tools">${FIND_BOX}${renderFilter(lanes.flatMap(cardsFor), shorts)}</div>`,
     waiting: cardsOf(LANES[0].from).filter((c) => !c.later).length,
   };
 }
 
-const swatches = ['decide', 'look', 'doing', 'up-next', 'ideas', 'done'].map((t) => `<i class="card-${t}"></i>`).join('');
+const swatches = ['decide', 'look', 'hands', 'doing', 'up-next', 'ideas', 'done'].map((t) => `<i class="card-${t}"></i>`).join('');
 const pointSwatches = SCALE.map((n) => `<i class="pts pts-${n}"></i>`).join('');
 const KEY = `<section class="key" aria-labelledby="key-h">
 <h2 class="key-h" id="key-h">Key</h2>
@@ -312,8 +343,9 @@ const KEY = `<section class="key" aria-labelledby="key-h">
 <div class="key-row"><span>${kindPill(KIND['Needs your decision'])}</span><span class="key-name">Decision</span><span class="key-def">Needs your answer. Click the card for the options.</span></div>
 <div class="key-row"><span>${kindPill(DESIGN)}</span><span class="key-name">Design</span><span class="key-def">An approach to approve before Claude builds it.</span></div>
 <div class="key-row"><span>${kindPill(KIND['Needs your look'])}</span><span class="key-name">Look</span><span class="key-def">Live. Needs you to check it.</span></div>
+<div class="key-row"><span>${kindPill(KIND[HANDS])}</span><span class="key-name">Hands</span><span class="key-def">A job only you can do, such as measuring or plugging in. Grouped by place and tool; not counted as waiting.</span></div>
 <div class="key-row"><span>${kindPill(LATER)}</span><span class="key-name">Later</span><span class="key-def">A look that can't happen until its date. Not counted as waiting.</span></div>
-<div class="key-row"><span class="key-hues" aria-hidden="true">${swatches}</span><span class="key-name">Card colour</span><span class="key-def">Shows the lane: amber decide, pink look, orange doing, blue up next, purple ideas, green done.</span></div>
+<div class="key-row"><span class="key-hues" aria-hidden="true">${swatches}</span><span class="key-name">Card colour</span><span class="key-def">Shows the lane: amber decide, pink look, teal your hands, orange doing, blue up next, purple ideas, green done.</span></div>
 <div class="key-row"><span>${milestoneTag('M1')}</span><span class="key-name">Milestone</span><span class="key-def">The plan milestone the card belongs to.</span></div>
 <div class="key-row"><span><span class="tag tag-pics">${icon('image')}2</span></span><span class="key-name">Pictures</span><span class="key-def">Pictures inside. Click one to see it full size.</span></div>
 <div class="key-row"><span class="key-hues" aria-hidden="true">${pointSwatches}</span><span class="key-name">Points</span><span class="key-def">Claude's quick guess at the card's size, from green (1, tiny) to red (13, too big).</span></div>
@@ -351,7 +383,7 @@ const STATUS = {
 // cards waiting on the user, then Up next. Within those, the milestone with the most cards
 // wins, and a tie goes to the later one in the plan. A finished milestone is never in
 // hand. With no such card it is the plan's first open milestone.
-const IN_HAND = [['Doing'], ['Needs your look', 'Needs your decision'], ['Up next']];
+const IN_HAND = [['Doing'], ['Needs your look', 'Needs your decision', HANDS], ['Up next']];
 export function currentMilestone(plan, board) {
   const open = plan.milestones.filter((m) => m.status !== 'done');
   for (const lanes of IN_HAND) {

@@ -7,12 +7,13 @@ import { git } from './git.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isLater, parseBoard, parsePlan } from './board.js';
+import { HANDS, isLater, parseBoard, parsePlan } from './board.js';
 import { buildProject } from './build.js';
 import { buildAll, buildHome } from './home.js';
 import { isPmProject } from './hook.js';
 import { localDate } from './init.js';
 import { onHome, pageUrl, projectsFolderOf } from './settings.js';
+import { handsCount, handsLine, laterWhy } from './next.js';
 import { batchGuess, batchText, readGuess } from './guess.js';
 import { habitOn, habitStates, habitsText } from './habits.js';
 import { weeklyCleanup } from './cleanup.js';
@@ -82,6 +83,12 @@ export function startSummary(repo, { url = pageUrl(repo), today = localDate(), e
   const later = looks.filter((c) => isLater(c, 'Needs your look', today));
   const look = looks.filter((c) => !later.includes(c));
   const waiting = [decide.length && plural(decide.length, 'decision'), look.length && plural(look.length, 'look')].filter(Boolean);
+  // Jobs only the user can do (#383) are said apart from what waits on an answer or a look.
+  const hands = cardsIn(board, HANDS);
+  const stands = [
+    waiting.length ? `${waiting.join(' and ')} waiting on you` : hands.length ? '' : 'nothing waiting on you',
+    hands.length ? handsCount(hands.length) : '',
+  ].filter(Boolean).join(' · ');
   // A game's cards that went to Done on their check, without a look (#373): the user hears of
   // them in one line while they stay on the board's Done, its last 48 hours.
   const checked = cardsIn(board, 'Done').filter((c) => c.date?.label === 'checked' && c.date.value >= doneCutoff(today));
@@ -90,7 +97,7 @@ export function startSummary(repo, { url = pageUrl(repo), today = localDate(), e
   try {
     behind = unreleased(repo);
   } catch {}
-  const message = `${name} · ${waiting.length ? `${waiting.join(' and ')} waiting on you` : 'nothing waiting on you'}${behind ? ` · ${behind}` : ''}${told} · say "catch me up"${url ? ` · ${url}` : ''}`;
+  const message = `${name} · ${stands}${behind ? ` · ${behind}` : ''}${told} · say "catch me up"${url ? ` · ${url}` : ''}`;
 
   const section = (title, cards) => (cards.length ? [`${title}:`, ...cards.map((c) => `- ${line(c)}`)] : []);
   const head = [
@@ -99,7 +106,8 @@ export function startSummary(repo, { url = pageUrl(repo), today = localDate(), e
     `Board for ${name} (pm/board.md), read when this session started:`,
     ...section('Needs your decision', decide),
     ...section('Needs your look', look),
-    ...(later.length ? ["Looks that can't happen yet (not waiting on the user):", ...later.map((c) => `- ${line(c)}, from ${c.date.value}`)] : []),
+    ...(later.length ? ["Looks that can't happen yet (not waiting on the user):", ...later.map((c) => `- ${line(c)}, ${laterWhy(c)}`)] : []),
+    ...(hands.length ? [`Your hands (jobs only the user can do, not a decision or look): ${handsLine(hands)}`] : []),
     ...section('Doing', cardsIn(board, 'Doing')),
     ...section('Done on its check, without a look (tell the user in one line at catchup)', checked),
     ...(behind ? [`Release: ${behind}; release them as a new version unless a card is still being built.`] : []),

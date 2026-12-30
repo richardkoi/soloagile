@@ -224,6 +224,17 @@ test('six lanes in one row on a desktop, folded or not, each name in full at 140
   assert.equal(phone.wide, false);
 });
 
+test("six in a row, nothing on a card's face runs past its edge, and a milestone's number is never cut (#383)", noBrowser, async () => {
+  const { out } = project(boardMd({ look: '- #64 No false alarms · M10 · 3 pts · live 2026-12-08\n  tested: x', doing: '- #12 Built · M12 · 3 pts · ~40 min · release\n  done when: x\n  approved 2026-12-29: x' }));
+  const over = `[...document.querySelectorAll('.lane-body > .card-x')].flatMap((card) => {
+    const edge = card.getBoundingClientRect().right;
+    const past = [...card.querySelectorAll(':scope > :not(dialog), :scope > :not(dialog) *')].filter((e) => e.getBoundingClientRect().right > edge).map((e) => e.className || e.tagName);
+    const ms = card.querySelector('.card-top .tag-proj');
+    return [...past, ...(ms.scrollWidth > ms.clientWidth ? ['cut ' + ms.textContent] : [])].map((w) => card.dataset.id + ' ' + w);
+  }).join(', ')`;
+  for (const width of [1400, 1280]) assert.equal(await at(out, width, (run) => run(over)), '', `at ${width}px`);
+});
+
 test("the milestone menu, Show all and search work around the lane's headings (#383)", noBrowser, async () => {
   const many = Array.from({ length: 12 }, (_, i) => [100 + i, i === 11 ? 'Zebra job' : `Job ${i}`, i < 9 ? 'M2' : 'M4', i < 3 ? 'Bench · calipers' : i < 11 ? 'Desk · USB cable' : 'Roof · ladder']);
   const { out } = project(boardMd({ hands: jobs(many) }));

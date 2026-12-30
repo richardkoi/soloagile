@@ -112,12 +112,14 @@ document.addEventListener('DOMContentLoaded', showAwake);
   --accent-green-bg: light-dark(#3A7D2A18, #7AAD5A20); --accent-yellow-bg: light-dark(#9A7A0018, #D4A84320); --accent-orange-bg: light-dark(#B8520A18, #CC774420);
   --accent-link-bg: light-dark(#2A406018, #8AAD6A20); --brand-swatch: light-dark(#C62831, #B89438);
   --proj-1: light-dark(#2a78d6, #3987e5); --proj-2: light-dark(#eb6834, #d95926); --proj-3: light-dark(#1baf7a, #199e70); --proj-4: light-dark(#eda100, #c98500);
-  --proj-5: light-dark(#e87ba4, #d55181); --proj-7: light-dark(#4a3aa7, #9085e9);
+  --proj-5: light-dark(#e87ba4, #d55181); --proj-6: light-dark(#149a9a, #2a9d98); --proj-7: light-dark(#4a3aa7, #9085e9);
   --pts-lo: light-dark(#2A641C, #8FC46C); --pts-hi: light-dark(#9A1A14, #F58A7C);
   --ms-0: light-dark(#4A6A12, #A3C95A); --ms-1: light-dark(#1F5FB0, #5AA2F0); --ms-2: light-dark(#A8480C, #E08A4A); --ms-3: light-dark(#5B3FB5, #B79CF2);
   --ms-4: light-dark(#B0306A, #E87BA4); --ms-5: light-dark(#0F6F62, #3FBFAE); --ms-6: light-dark(#7A5C00, #D9B648); --ms-7: light-dark(#0E6585, #5CC4E6);
   /* The pink pill's text: darkened on light so it reads (was a --proj-ink percentage). */
   --proj-5-ink: light-dark(color-mix(in srgb, #e87ba4 78%, black), #d55181);
+  /* The teal pill's text (#383): darker on light and lighter on dark, for the same reason. */
+  --proj-6-ink: light-dark(#0b6464, #58cfc4);
 }
 :root[data-theme="dark"], :root:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
 :root[data-theme="light"], :root:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
@@ -312,7 +314,7 @@ body:has(#settings:target) .tab-settings { display: block; }
 /* Each lane's hue colours its icon; cards pick up the same hue below. */
 .lane { --hue: var(--text-muted); }
 .lane-waiting { --hue: var(--proj-4); } .lane-doing { --hue: var(--proj-2); } .lane-up-next { --hue: var(--proj-1); }
-.lane-ideas { --hue: var(--proj-7); } .lane-done { --hue: var(--proj-3); }
+.lane-hands { --hue: var(--proj-6); } .lane-ideas { --hue: var(--proj-7); } .lane-done { --hue: var(--proj-3); }
 .lane-icon { display: inline-flex; align-self: center; color: var(--hue); }
 .lane-icon .i { width: 20px; height: 20px; }
 .lane-done { opacity: 0.75; }
@@ -342,6 +344,26 @@ body:has(#settings:target) .tab-settings { display: block; }
   .lane.folded .lane-fold { margin: 0; order: -1; }
   .lane.folded .lane-icon { order: -1; }
 }
+/* With Your hands on the board (#383) there are six in a row: the same strips when folded,
+   after one more full lane. It shares Waiting on you's order, so it follows it. Tighter
+   heads and a smaller name keep "Waiting on you" whole in a 1400px window. */
+@media (min-width: 1101px) {
+  .lanes:has(.lane-hands) { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-sm); }
+  .lanes:has(.lane-hands):has(.lane-ideas.folded) { grid-template-columns: repeat(5, minmax(0, 1fr)) 52px; }
+  .lanes:has(.lane-hands):has(.lane-done.folded) { grid-template-columns: repeat(4, minmax(0, 1fr)) 52px minmax(0, 1fr); }
+  .lanes:has(.lane-hands):has(.lane-ideas.folded):has(.lane-done.folded) { grid-template-columns: repeat(4, minmax(0, 1fr)) 52px 52px; }
+  .lane-hands { order: 1; }
+  .lanes:has(.lane-hands) .lane:not(.folded) .lane-head { padding-inline: 12px; }
+  .lanes:has(.lane-hands) .lane-name { font-size: var(--font-xs); letter-spacing: 0.3px; }
+  /* The cards lose a sixth of their width, so they give up padding and the milestone's flag
+     beside a pill, and how long a card has waited goes under its date. */
+  .lanes:has(.lane-hands) .card-x { padding-inline: var(--space-sm); }
+  .lanes:has(.lane-hands) .card-x > .card-top > .st ~ .tag-proj .i { display: none; }
+  .lanes:has(.lane-hands) .card-x > .card-meta, .lanes:has(.lane-hands) .card-x > .card-foot > .card-meta { flex-wrap: wrap; white-space: nowrap; }
+  .lanes:has(.lane-hands) .card-x > .card-meta .age, .lanes:has(.lane-hands) .card-x > .card-foot > .card-meta .age { flex-basis: 100%; padding-left: calc(1.05em + 5px); }
+  .lanes:has(.lane-hands) .card-x > .card-meta .age::before, .lanes:has(.lane-hands) .card-x > .card-foot > .card-meta .age::before { content: none; }
+  .lanes:has(.lane-hands) .card-x > .card-foot .stage-bar i { width: 13px; }
+}
 @media (max-width: 1100px) { .lanes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 620px)  { .lanes { grid-template-columns: 1fr; } }
 
@@ -354,10 +376,19 @@ body:has(#settings:target) .tab-settings { display: block; }
 .card-decide  { --hue: var(--proj-4); }
 .card-look    { --hue: var(--proj-5); }
 .card-later   { --hue: var(--proj-5); opacity: 0.75; }  /* a look that can't happen yet */
+.card-hands   { --hue: var(--proj-6); }
 .card-doing   { --hue: var(--proj-2); }
 .card-up-next { --hue: var(--proj-1); }
 .card-ideas   { --hue: var(--proj-7); }
 .card-done    { --hue: var(--proj-3); }
+/* Your hands: a small heading over each place and tool, with its count at the right. */
+.hand-group { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-sm);
+  padding: var(--space-sm) 4px 0; font-size: var(--font-xs); line-height: 1.35; color: var(--text-muted); }
+.hand-group h3 { font: inherit; min-width: 0; overflow-wrap: anywhere; }
+.hand-group b { color: var(--text-secondary); }
+.card-approved { margin-top: 6px; }
+/* The points chip's green: --accent-green is under 4.5:1 on a light Doing card. */
+.card-approved .st-go { color: var(--pts-lo); }
 /* The head stays one line: a long milestone name gives way, cut short with "…". */
 .card-top { display: flex; align-items: center; gap: var(--space-xs); margin-bottom: 5px; }
 .card-top > * { flex-shrink: 0; }
@@ -386,7 +417,7 @@ body:has(#settings:target) .tab-settings { display: block; }
 /* The card's one short line: anything past two lines is cut off with "…". */
 .card-note { margin-top: 5px; font-size: var(--font-xs); color: var(--text-faint); line-height: 1.35; overflow-wrap: anywhere;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-.lane-waiting .card-note { color: var(--text-secondary); }
+.lane-waiting .card-note, .lane-hands .card-note { color: var(--text-secondary); }
 .card-note code, .card-title code, .card-modal code { font-family: var(--font-mono); font-size: .9em; background: var(--bg-inset); padding: 0 4px; border-radius: var(--radius-sm); }
 /* The wheel: six blocks, filled up to the card's stage, in the card's own hue. */
 .stage { display: flex; align-items: center; gap: var(--space-sm); margin-top: 8px; font-size: var(--font-xs); color: var(--text-secondary); }
@@ -495,7 +526,7 @@ body:has(#settings:target) .tab-settings { display: block; }
 .ms-filter select { font: inherit; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border-default); background: var(--bg-overlay); color: var(--text-primary); max-width: min(360px, 100%); min-width: 0; }
 /* Not on hidden="until-found" (#263): a display rule there would stop find in page. Chrome
    keeps that card's box, though empty, so it leaves no border, padding or flex gap. */
-.card-x[hidden]:not([hidden="until-found"]), .lane-body[hidden], .ms-none[hidden] { display: none; }
+.card-x[hidden]:not([hidden="until-found"]), .lane-body[hidden], .hand-group[hidden], .ms-none[hidden] { display: none; }
 .card-x[hidden="until-found"] { position: absolute; border: 0; padding: 0; box-shadow: none; }
 .ms-fold { scroll-margin-top: var(--space-md); }
 /* The photo icon: a card with pictures inside, and how many. */
@@ -507,6 +538,7 @@ body:has(#settings:target) .tab-settings { display: block; }
 .st-quiet { background: var(--bg-overlay);       color: var(--text-muted); }
 /* Look shares its card's pink, via My Board's project-pill formula. */
 .st-look  { background: color-mix(in srgb, var(--proj-5) 15%, transparent); color: var(--proj-5-ink); }
+.st-hands { background: color-mix(in srgb, var(--proj-6) 15%, transparent); color: var(--proj-6-ink); }
 /* Story points run from green (1) to red (13): each step is further along the mix from
    --pts-lo to --pts-hi, through yellow and orange. The end colours are picked so the text
    keeps at least 4.5:1 against its own tint on every card, in both themes. */

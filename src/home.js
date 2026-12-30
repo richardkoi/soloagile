@@ -5,11 +5,12 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { writeWhole } from './write.js';
 import { dirname, join } from 'node:path';
-import { isLater, parseBoard, parsePlan } from './board.js';
+import { HANDS, isLater, parseBoard, parsePlan } from './board.js';
 import { buildProject, readProject, readTemplate } from './build.js';
 import { parseHistory } from './history.js';
 import { icon } from './icons.js';
 import { localDate } from './init.js';
+import { handsCount } from './next.js';
 import { KIND, ageNote, block, currentMilestone, trustedBlock, esc, inline, kindOf, milestoneInk, stamp } from './page.js';
 import { milestonePoints } from './reports.js';
 import { homeLink, homePage, stampOf, writeStamp } from './settings.js';
@@ -69,6 +70,7 @@ export function listProjects(root, today = localDate()) {
       updated: Math.max(0, ...readdirSync(dir).filter((f) => f.endsWith('.md')).map((f) => statSync(join(dir, f)).mtimeMs)),
       decide: waiting.filter((w) => w.column === 'Needs your decision').length,
       look: waiting.filter((w) => w.column === 'Needs your look').length,
+      hands: board.columns.find((c) => c.name === HANDS)?.cards.length ?? 0,
       current: current ? { id: current.id, title: current.title } : null,
       done: plan.milestones.filter((m) => m.status === 'done').length,
       total: plan.milestones.length,
@@ -100,6 +102,7 @@ function renderRow(p, builtAt) {
     quiet >= QUIET_DAYS ? `<span class="st st-quiet">Quiet ${quiet} days</span>` : '',
     p.decide ? countPill(KIND['Needs your decision'], p.decide) : '',
     p.look ? countPill(KIND['Needs your look'], p.look) : '',
+    p.hands ? countPill(KIND[HANDS], p.hands) : '',
   ].join('');
   const progress = p.total ? `${p.done} of ${p.total} milestones done` : '';
   const milestone = p.current
@@ -108,7 +111,7 @@ function renderRow(p, builtAt) {
       ? `${icon('check')}<span>Every milestone is done</span>`
       : '';
   return `<li><a class="proj${waitingOf(p) ? ' proj-waiting' : ''}${quiet >= QUIET_DAYS ? ' proj-quiet' : ''}" href="${esc(p.href)}">
-<div class="proj-top"><span class="proj-name">${esc(p.name)}</span>${pills ? `<span class="proj-pills">${pills}</span>` : ''}${waitingOf(p) ? '' : '<span class="proj-calm">Nothing waiting</span>'}</div>
+<div class="proj-top"><span class="proj-name">${esc(p.name)}</span>${pills ? `<span class="proj-pills">${pills}</span>` : ''}${waitingOf(p) || p.hands ? '' : '<span class="proj-calm">Nothing waiting</span>'}</div>
 ${milestone ? `<p class="proj-ms">${milestone}</p>` : ''}
 ${p.points?.total ? renderMeter(p.points) : ''}
 <p class="proj-updated">${icon('clock')}Updated ${esc(stamp(new Date(p.updated)))}</p>
@@ -125,8 +128,13 @@ export function renderHome({ projects, builtAt, template, flow = '', stampUrl = 
   const lastWork = (p) => p.moved ?? p.updated;
   const sorted = [...projects].sort((a, b) => lastWork(b) - lastWork(a));
   const waiting = projects.reduce((n, p) => n + waitingOf(p), 0);
+  const hands = projects.reduce((n, p) => n + p.hands, 0);
   const parts = {
-    summary: `${plural(projects.length, 'project')} · ${waiting ? `<b>${waiting} waiting on you</b>` : 'nothing waiting on you'}`,
+    summary: [
+      plural(projects.length, 'project'),
+      waiting ? `<b>${waiting} waiting on you</b>` : hands ? '' : 'nothing waiting on you',
+      hands ? handsCount(hands) : '',
+    ].filter(Boolean).join(' · '),
     built: `${icon('clock')}Updated ${esc(stamp(builtAt))}`,
     stamp: builtAt.toISOString(),
     stampUrl,

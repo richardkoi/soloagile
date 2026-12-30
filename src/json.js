@@ -4,7 +4,7 @@
 // or changes meaning; new fields may be added at any time.
 import { closeSync, existsSync, openSync, readSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { COLUMNS, parseBoard, parsePlan, stageOf } from './board.js';
+import { COLUMNS, HANDS, isLater, parseBoard, parsePlan, stageOf } from './board.js';
 import { heldBy, nextMove, waitingLooks } from './next.js';
 
 const FORMAT = 1;
@@ -77,8 +77,8 @@ export function boardJson({ boardMd, planMd = '', archiveMd = '', name, today, p
       details: c.details,
       // Up next: what holds the card back, a date or an event such as "the next time the owner uses the laptop".
       waits: held ? (held.date ?? held.event) : null,
-      // A look dated "from" a later day: not waiting on the user yet.
-      later: column === 'Needs your look' && c.date?.label === 'from' && c.date.value > today,
+      // A look that can't happen yet: not waiting on the user.
+      later: isLater(c, column, today),
       // Pictures: { file, url, option, width, height } each; option is the letter of a design
       // option's picture; width and height are in pixels, for PNGs only.
       pictures: pictures[c.id]?.pictures ?? [],
@@ -86,7 +86,9 @@ export function boardJson({ boardMd, planMd = '', archiveMd = '', name, today, p
       links: linksIn(c.details),
     };
   };
-  const lanes = COLUMNS.filter((n) => n !== 'Done').map((n) => ({ name: n, cards: lane(n).map((c) => card(c, n)) }));
+  // Your hands comes last, and only when it has cards: most boards never have it (#383).
+  const hands = lane(HANDS).length;
+  const lanes = [...COLUMNS.filter((n) => n !== 'Done'), ...(hands ? [HANDS] : [])].map((n) => ({ name: n, cards: lane(n).map((c) => card(c, n)) }));
 
   // Progress for each milestone that still has an open card, in plan order. Every card is
   // counted once, whether on the board or finished and archived.
@@ -119,6 +121,7 @@ export function boardJson({ boardMd, planMd = '', archiveMd = '', name, today, p
       decisions,
       looks,
       waiting: decisions + looks,
+      hands, // jobs only the user can do; not in waiting
       doing: lane('Doing').length,
       upNext: lane('Up next').length,
       ideas: lane('Ideas').length,
