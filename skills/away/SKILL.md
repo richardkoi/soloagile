@@ -65,6 +65,8 @@ command that says a card has run past its range prints it too: say it then as we
   when that is set, once a usage address is set. It exits 3 when the week or the 5 hours
   has reached its stop (98% unless set), and 4 when the address gives no reading. Two 4s in
   a row mean stop, as at the usage stop: with no reading there is no 98% stop (#336).
+  Every 30 minutes it also prints a short status report: say it in the chat, in your own
+  words if a line needs explaining, then go on (#387).
 
 **When Up next runs dry** (#329), with usage left and time before the user is back, get the
 next planning session ready instead of stopping. Build nothing more; leave notes for the

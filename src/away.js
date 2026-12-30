@@ -4,7 +4,9 @@
 // likely finish. `soloagile away end` takes the file away, and the strip with it.
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { batchGuess, byWhen } from './guess.js';
+import { isLater, parseBoard } from './board.js';
+import { batchGuess, byWhen, leftSays, readGuess } from './guess.js';
+import { localDate } from './init.js';
 import { alive, sessionPid } from './lock.js';
 
 export const awayPath = (repo) => join(repo, 'pm', 'away.json');
@@ -39,7 +41,8 @@ export function readAway(repo) {
     return null;
   }
   const started = new Date(json.started);
-  return Number.isNaN(started.getTime()) ? null : { started };
+  const reported = new Date(json.reported ?? NaN);
+  return Number.isNaN(started.getTime()) ? null : { started, reported: Number.isNaN(reported.getTime()) ? null : reported };
 }
 
 const at = (s) => new Date(s.replace(' ', 'T')).getTime();
@@ -59,4 +62,32 @@ export function awaySays(away, board, events, now = new Date()) {
   if (!left) parts.push('Up next is empty');
   else if (g) parts.push(`likely ${byWhen(now, g.likely)}`);
   return parts.join(' · ');
+}
+
+// The status report of a long run (#387): what the user would otherwise have to ask
+// for. `soloagile usage` runs between cards, so it asks here: null until 30 minutes have
+// passed since the run's start or its last report, then the report, once.
+const REPORT_EVERY = 30 * 60000;
+export function dueReport(repo, now = new Date()) {
+  const away = readAway(repo);
+  if (!away || now - (away.reported ?? away.started) < REPORT_EVERY) return null;
+  const file = join(repo, 'pm', 'board.md');
+  if (!existsSync(file)) return null;
+  const board = parseBoard(readFileSync(file, 'utf8'));
+  const events = readGuess(repo);
+  const cards = (name) => board.columns.find((c) => c.name === name)?.cards ?? [];
+  const names = (list) => list.map((c) => `#${c.id} ${c.title}`).join('; ');
+  const from = Math.floor(away.started.getTime() / 60000) * 60000;
+  const ready = [...new Set(events.filter((e) => ['Needs your look', 'Done'].includes(e.lane) && at(e.at) >= from).map((e) => `#${e.id}`))];
+  const count = (n, word) => n && `${n} ${word}${n === 1 ? '' : 's'}`;
+  const waiting = [count(cards('Needs your decision').length, 'decision'), count(cards('Needs your look').filter((c) => !isLater(c, 'Needs your look', localDate(now))).length, 'look')].filter(Boolean);
+  writeFileSync(awayPath(repo), `${JSON.stringify({ ...JSON.parse(readFileSync(awayPath(repo), 'utf8')), reported: now.toISOString() })}\n`);
+  return [
+    `Status at ${byWhen(now, 0)}, ${Math.round((now - away.started) / 60000)} min in:`,
+    `- Now: ${names(cards('Doing')) || 'between cards'}`,
+    `- Next: ${names(cards('Up next').slice(0, 1)) || 'nothing queued'}`,
+    `- Ready: ${ready.length ? `${ready.length} this run (${ready.join(', ')})` : 'none yet this run'}`,
+    `- ${leftSays(events, board, now).replace("What's left:", 'Left:')}`,
+    `- Waiting on the user: ${waiting.join(' and ') || 'nothing'}`,
+  ].join('\n');
 }
