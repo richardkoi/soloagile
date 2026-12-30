@@ -146,9 +146,10 @@ function placeAt(lines, id, { top, before, after }) {
 
 // soloagile card move <number> <lane> [stage] [--design] [--from <date>] [--option "…"]…
 //   [--top | --before <number> | --after <number>]: a place in Up next; the lane may be left out.
-// --nothing-to-see "<check>" (#373): with the game habit on, a card nobody needs to see or hear
-//   goes to Done once that check passes, dated "checked" so the session start names it.
-export function moveCard(boardMd, archiveMd, { id, lane, stage, design = false, from, options = [], top = false, before, after, nothingToSee, place, tool, game = false, today }) {
+// --nothing-to-see "<check>" (#373, #381): with the nothing-to-see habit on (onCheck), a card nobody
+//   needs to see or hear goes to Done once that check passes, dated "checked" so the session
+//   start names it.
+export function moveCard(boardMd, archiveMd, { id, lane, stage, design = false, from, options = [], top = false, before, after, nothingToSee, place, tool, onCheck = false, today }) {
   const placed = top || before !== undefined || after !== undefined;
   const lines = boardMd.split('\n');
   const found = find(lines, id) ?? refuse(gone(archiveMd, id));
@@ -160,6 +161,10 @@ export function moveCard(boardMd, archiveMd, { id, lane, stage, design = false, 
   // A card coming back from Done gets its text back from the archive.
   if (found.lane === 'Done' && column !== 'Done' && !details.length) {
     details = (archivedDetails(archiveMd).get(id) ?? []).map((d) => `  ${d}`);
+  }
+  // One that was done on its check is brought back because the user wants to see it (#381).
+  if (found.lane === 'Done' && column === 'Needs your look' && card.date?.label === 'checked') {
+    details = [...details.filter((d) => !/^nothing to see:/i.test(d.trim())), '  to look: needs your eyes: brought back after it was done on its check'];
   }
   if (options.length && column !== 'Needs your decision') refuse(`--option is for a question or design going to decision: soloagile card move ${id} decision --option "…" --option "…"`);
   // Options given with the move are lettered on after any the card has already.
@@ -174,7 +179,7 @@ export function moveCard(boardMd, archiveMd, { id, lane, stage, design = false, 
   if (design && column !== 'Needs your decision') refuse('--design is for a design waiting in decision: soloagile card move 12 decision --design');
   if (nothingToSee !== undefined) {
     if (column !== 'Done') refuse(`--nothing-to-see is for a card going to Done: soloagile card move ${id} done --nothing-to-see "<the check that passed>"`);
-    if (!game) refuse(`only the user's yes moves a card to Done here; --nothing-to-see works only with the game habit on (soloagile set game on)`);
+    if (!onCheck) refuse(`only the user's yes moves a card to Done here; --nothing-to-see works only with the nothing-to-see habit on (soloagile set nothing-to-see on)`);
     if (!nothingToSee.trim()) refuse(`name the check that passed: soloagile card move ${id} done --nothing-to-see "node --test"`);
     // It fails closed (#373 review): built, tested, marked nothing to see, and nothing anywhere
     // on it saying it needs the user's eyes.
@@ -206,6 +211,7 @@ export function moveCard(boardMd, archiveMd, { id, lane, stage, design = false, 
   if (column === 'Needs your look') {
     sized();
     if (!has((d) => d.startsWith('tested:'))) refuse(`#${id} has no "tested:" line; say what was checked first: soloagile card note ${id} "tested: …"`);
+    if (!has((d) => /^to look:\s*\S/i.test(d))) refuse(`#${id} has no "to look:" line; say what the user should look at: soloagile card note ${id} "to look: needs your eyes: …", or "to look: nothing to see: …" when there is nothing to see or hear`);
     if (from && !isDate(from)) refuse(`--from takes a day as YYYY-MM-DD, not "${from}"`);
     card.date = from ? { label: 'from', value: from } : { label: 'live', value: today };
   }
@@ -232,7 +238,10 @@ export function moveCard(boardMd, archiveMd, { id, lane, stage, design = false, 
   else lines.splice(at, 0, ...block);
   if (placed) return { board: lines.join('\n'), column, said: `#${id} is ${top ? 'first' : before !== undefined ? `just before #${numberOf(String(before))}` : `just after #${numberOf(String(after))}`} in Up next` };
   const where = column === 'Doing' ? `Doing, at ${card.stage}` : card.date?.label ? `${column}, ${card.date.label} ${card.date.value}` : column;
-  return { board: lines.join('\n'), column, from: found.lane, checked: nothingToSee !== undefined, said: `#${id} is in ${where}` };
+  // A look nobody needs (#381): said, not refused, and only when the command it names would work.
+  const unseen = onCheck && column === 'Needs your look' && has((d) => /^to look:\s*nothing to see/i.test(d)) && !has((d) => /needs your eyes/i.test(d));
+  const hint = unseen ? `#${id} says there is nothing to see, so it needs no look: soloagile card move ${id} done --nothing-to-see "<the check that passed>"` : null;
+  return { board: lines.join('\n'), column, from: found.lane, checked: nothingToSee !== undefined, hint, said: `#${id} is in ${where}` };
 }
 
 // soloagile card note <number> "<line>" [--first]
@@ -405,9 +414,10 @@ export const CARD_USAGE = `soloagile card, run in the project's folder:
   soloagile card move <number> ideas|next|doing|look|decision|hands|done
       hands --place Bench --tool calipers  a job only the user can do by hand; the tool can be left out
       doing design|develop|test|release  a Doing card's stage; also changes it
+      look                               needs its "tested:" and "to look:" lines
       look --from 2026-10-20             a look that can't happen before that day
       decision --design                  a design waiting for a yes
-      done --nothing-to-see "<check>"    game habit on: Done without a look, once that check passed
+      done --nothing-to-see "<check>"    nothing-to-see habit on: Done without a look, once that check passed
       decision --option "…" --option "…" its options, lettered for you, in the same step
   soloagile card move <number> --top | --before <n> | --after <n>   its place in Up next; the next move starts the first card there
   soloagile card note <number> "<line>" [--first]   add a detail line, such as "tested: …"
@@ -445,11 +455,11 @@ export function cardCommits(log, id) {
   return lines.length ? `Commits:\n${lines.map((l) => `- ${l}`).join('\n')}\n` : 'Commits: none name this card\n';
 }
 
-export function runCard(argv, { board, plan, archive, today, past = null, game = false }) {
+export function runCard(argv, { board, plan, archive, today, past = null, onCheck = false }) {
   const { verb, args } = parseCardArgs(argv);
   const [first, second, third] = args.words;
   if (verb === 'add') return addCard(board, plan, { ...args, title: first, today, past });
-  if (verb === 'move') return moveCard(board, archive, { ...args, id: numberOf(first), lane: second, stage: third, game, today });
+  if (verb === 'move') return moveCard(board, archive, { ...args, id: numberOf(first), lane: second, stage: third, onCheck, today });
   if (verb === 'note') return noteCard(board, archive, { id: numberOf(first), line: second, first: args.first });
   if (verb === 'drop') return dropCard(board, archive, { id: numberOf(first), why: second, today });
   if (verb === 'reword') return rewordCard(board, archive, { id: numberOf(first), start: second, line: third });

@@ -730,7 +730,7 @@ if (cmd === 'card') {
     if (!existsSync(file)) throw new Refused(`no pm/board.md in ${here}; run this in the project's folder`);
     // A bare number shows the card in full, then the commits that name it.
     const bare = /^#?\d+$/.test(argv[0]);
-    const r = runCard(bare ? ['show', argv[0].replace('#', '')] : argv, { board: read('board.md'), plan: read('plan.md'), archive: readArchive(here), today: localDate(), game: habitOn(here, 'game'), past: argv[0] !== 'add' ? null : argv.includes('--waits-on-run') ? runRange(readGuess(here), readArchive(here)) : guessRange(readGuess(here)) });
+    const r = runCard(bare ? ['show', argv[0].replace('#', '')] : argv, { board: read('board.md'), plan: read('plan.md'), archive: readArchive(here), today: localDate(), onCheck: habitOn(here, 'nothing-to-see'), past: argv[0] !== 'add' ? null : argv.includes('--waits-on-run') ? runRange(readGuess(here), readArchive(here)) : guessRange(readGuess(here)) });
     if (r.print) {
       process.stdout.write(r.print);
       if (bare) {
@@ -743,6 +743,7 @@ if (cmd === 'card') {
     // A dropped card's reason is kept at the top of the decisions.
     if (r.decision) writeWhole(resolve(here, 'pm', 'decisions.md'), addDecision(read('decisions.md'), r.decision));
     console.log(`soloagile: ${r.said}`);
+    if (r.hint) console.log(`soloagile: ${r.hint}`);
     // The milestone-size habit: say so when a new card takes its milestone past about 15.
     // A game's milestone is a week of work instead, however many cards (#373).
     const ms = argv[0] === 'add' && r.milestone;
