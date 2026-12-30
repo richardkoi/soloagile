@@ -4,7 +4,7 @@
 // `soloagile build` checks it afterwards. Everything here is text in, text out.
 import { finishedCards, archivedDetails } from './archive.js';
 import { readFlags } from './flags.js';
-import { COLUMNS, MARKS, SCALE, guessText, parseBoard, parseCardLine, parsePlan } from './board.js';
+import { COLUMNS, HANDS, MARKS, SCALE, guessText, parseBoard, parseCardLine, parsePlan } from './board.js';
 
 // A move that would leave the board wrong. Its message says what to do instead.
 export class Refused extends Error {}
@@ -13,7 +13,7 @@ const refuse = (why) => {
 };
 
 // The short names the command takes for each lane.
-const LANES = { ideas: 'Ideas', next: 'Up next', doing: 'Doing', look: 'Needs your look', decision: 'Needs your decision', done: 'Done' };
+const LANES = { ideas: 'Ideas', next: 'Up next', doing: 'Doing', look: 'Needs your look', decision: 'Needs your decision', hands: HANDS, done: 'Done' };
 export const LANE_NAMES = Object.keys(LANES);
 const DOING_STAGES = ['design', 'develop', 'test', 'release'];
 const OPTION = /^[a-z]\) /;
@@ -43,7 +43,13 @@ function find(lines, id) {
 
 // Puts a card's lines at the foot of a lane, above the blank line that ends it.
 function put(lines, lane, block) {
-  const head = lines.findIndex((l) => l.trim() === `## ${lane}`);
+  let head = lines.findIndex((l) => l.trim() === `## ${lane}`);
+  // Your hands is only on boards that need it (#383): its first card brings its heading.
+  const done = lines.findIndex((l) => l.trim() === '## Done');
+  if (head < 0 && lane === HANDS && done >= 0) {
+    lines.splice(done, 0, `## ${HANDS}`, '');
+    head = done;
+  }
   if (head < 0) refuse(`board.md has no "## ${lane}" lane; the six are ${COLUMNS.join(', ')}`);
   let end = lines.findIndex((l, i) => i > head && l.startsWith('## '));
   if (end < 0) end = lines.length;
@@ -80,7 +86,7 @@ export function addCard(boardMd, planMd, { title, milestone, points = null, gues
   const column = laneOf(lane);
   if (!title?.trim()) refuse('a card needs a title: soloagile card add "<title>" --milestone M3 --points 3');
   singleLine(title);
-  if (column === 'Needs your look' || column === 'Done') refuse(`a new card can't start in ${column}; add it to doing, then move it`);
+  if (['Needs your look', HANDS, 'Done'].includes(column)) refuse(`a new card can't start in ${column}; add it to doing, then move it`);
   checkMilestone(planMd, milestone);
   const question = column === 'Needs your decision' && !design;
   if (question) {
@@ -142,7 +148,7 @@ function placeAt(lines, id, { top, before, after }) {
 //   [--top | --before <number> | --after <number>]: a place in Up next; the lane may be left out.
 // --nothing-to-see "<check>" (#373): with the game habit on, a card nobody needs to see or hear
 //   goes to Done once that check passes, dated "checked" so the session start names it.
-export function moveCard(boardMd, archiveMd, { id, lane, stage, design = false, from, options = [], top = false, before, after, nothingToSee, game = false, today }) {
+export function moveCard(boardMd, archiveMd, { id, lane, stage, design = false, from, options = [], top = false, before, after, nothingToSee, place, tool, game = false, today }) {
   const placed = top || before !== undefined || after !== undefined;
   const lines = boardMd.split('\n');
   const found = find(lines, id) ?? refuse(gone(archiveMd, id));
@@ -177,6 +183,16 @@ export function moveCard(boardMd, archiveMd, { id, lane, stage, design = false, 
     if (has((d) => /needs your eyes/i.test(d))) refuse(`#${id} says it needs the user's eyes, so it waits for their look: soloagile card move ${id} look`);
     if (!has((d) => /^to look:\s*nothing to see/i.test(d))) refuse(`#${id} has no "to look: nothing to see" line; when unsure, it needs the user's eyes: soloagile card move ${id} look`);
   }
+  if ((place !== undefined || tool !== undefined) && column !== HANDS) refuse(`--place and --tool are for a job for the user's hands: soloagile card move ${id} hands --place Bench --tool calipers`);
+  if (column === HANDS) {
+    // Where and with what, so the lane can group its jobs (#383). A new place replaces the old line.
+    if (place !== undefined) {
+      if (!singleLine(place).trim()) refuse(`say where the job is done: soloagile card move ${id} hands --place Bench --tool calipers`);
+      const named = [place, singleLine(tool)].map((w) => w?.trim()).filter(Boolean).join(' · ');
+      details = [...details.filter((d) => !/^place:/i.test(d.trim())), `  place: ${named}`];
+    } else if (tool !== undefined) refuse('--tool goes with --place: --place Bench --tool calipers');
+    else if (!has((d) => /^place:\s*\S/i.test(d))) refuse(`say where the job is done, and with what: soloagile card move ${id} hands --place Bench --tool calipers`);
+  }
   const sized = () => card.points !== null || refuse(`#${id} has no story points; size it first: ${fix} --points 3`);
 
   card.stage = null;
@@ -201,6 +217,7 @@ export function moveCard(boardMd, archiveMd, { id, lane, stage, design = false, 
     card.stage = design ? 'design' : null;
     card.date = { label: 'asked', value: today };
   }
+  if (column === HANDS) card.date = { label: 'asked', value: today };
   if (column === 'Done') {
     card.date = { label: nothingToSee !== undefined ? 'checked' : null, value: today };
     if (nothingToSee !== undefined) details = [...details, `  nothing to see: done when ${nothingToSee.trim()} passed, without a look`];
@@ -348,7 +365,7 @@ export function showCard(boardMd, archiveMd, { id }) {
 
 // The command line after "soloagile card": a verb, then words and --flags in any order.
 // Returns { verb, args } with every flag by name; --note and --option may repeat.
-const FLAGS = { '--milestone': 'milestone', '-m': 'milestone', '--points': 'points', '-p': 'points', '--lane': 'lane', '--done-when': 'doneWhen', '--note': 'notes', '--option': 'options', '--from': 'from', '--title': 'title', '--guess': 'guess', '--before': 'before', '--after': 'after', '--mark': 'mark', '--still-works': 'stillWorks', '--nothing-to-see': 'nothingToSee' };
+const FLAGS = { '--milestone': 'milestone', '-m': 'milestone', '--points': 'points', '-p': 'points', '--lane': 'lane', '--done-when': 'doneWhen', '--note': 'notes', '--option': 'options', '--from': 'from', '--title': 'title', '--guess': 'guess', '--before': 'before', '--after': 'after', '--mark': 'mark', '--still-works': 'stillWorks', '--nothing-to-see': 'nothingToSee', '--place': 'place', '--tool': 'tool' };
 const SWITCHES = { '--design': 'design', '--first': 'first', '--top': 'top', '--waits-on-run': 'waitsOnRun' };
 export function parseCardArgs(argv) {
   const [verb, ...rest] = argv;
@@ -385,7 +402,8 @@ export const CARD_USAGE = `soloagile card, run in the project's folder:
       --waits-on-run                     it waits on a real run (an away day, a parallel run): guessed from past ones
       --option "…" --option "…"          for --lane decision: its options, lettered for you
       --design                           for --lane decision: a design waiting for a yes
-  soloagile card move <number> ideas|next|doing|look|decision|done
+  soloagile card move <number> ideas|next|doing|look|decision|hands|done
+      hands --place Bench --tool calipers  a job only the user can do by hand; the tool can be left out
       doing design|develop|test|release  a Doing card's stage; also changes it
       look --from 2026-10-20             a look that can't happen before that day
       decision --design                  a design waiting for a yes

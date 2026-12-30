@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import './isolate.js';
-import { parseBoard, parsePlan } from '../src/board.js';
+import { parseBoard, parsePlan, placeOf } from '../src/board.js';
 import { Refused, addDecision, runCard, cardCommits } from '../src/card.js';
 
 const PM = join(dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'soloagile');
@@ -95,7 +95,7 @@ test('move: a wrong move is refused and says why', () => {
   refused(['move', '7', 'decision'], /#7 needs at least two options.*--option/);
   refused(['move', '7', 'doing', 'testing'], /"testing" is not a stage; use design, develop, test or release/);
   refused(['move', '7', 'next', 'test'], /only a Doing card has a stage/);
-  refused(['move', '7', 'waiting'], /there is no "waiting" lane; use ideas, next, doing, look, decision or done/);
+  refused(['move', '7', 'waiting'], /there is no "waiting" lane; use ideas, next, doing, look, decision, hands or done/);
   refused(['move', '7'], /say which lane/);
   refused(['move', '99', 'doing'], /there is no card #99 on the board/);
   refused(['move', '2', 'doing'], /#2 is finished and off the board; `soloagile finished 2` prints it/);
@@ -418,4 +418,21 @@ test('--nothing-to-see needs a built card: from Doing or a look, with a tested: 
   assert.throws(() => go(with7(['tested: 4 pass', 'to look, needs your eyes: the sky'])), /needs the user's eyes/);
   const queued = BOARD.replace('  done when: it is done', '  done when: it is done\n  tested: 4 pass\n  to look: nothing to see');
   assert.throws(() => game(['move', '8', 'done', '--nothing-to-see', 'node --test'], queued), /only a card built in Doing or waiting for a look/);
+});
+
+// #383: a job for the user's hands.
+const HANDS_BOARD = '# Board\n<!-- next-id: 9 -->\n\n## Ideas\n\n## Up next\n\n## Doing\n\n## Needs your look\n\n## Needs your decision\n- #7 Measure the plugs · M1 · 1 pt · asked 2026-12-01\n  a) I will measure\n  b) Skip\n- #8 Boot it · M1 · 1 pt · asked 2026-12-01\n  a) Yes\n  b) No\n\n## Done\n';
+test('a job for the hands gets its own lane, brought by its first card (#383)', () => {
+  const at = (argv, board = HANDS_BOARD) => runCard(argv, { board, plan: '', archive: '', today: '2026-12-30' });
+  const one = at(['move', '7', 'hands', '--place', 'Bench', '--tool', 'calipers']);
+  const two = at(['move', '8', 'hands', '--place', 'Desk'], one.board);
+  const { columns, problems } = parseBoard(two.board);
+  assert.deepEqual(problems, []);
+  assert.deepEqual(columns.slice(-2).map((c) => c.name), ['Your hands', 'Done']);
+  assert.deepEqual(columns.at(-2).cards.map((c) => [c.id, placeOf(c)]), [[7, { place: 'Bench', tool: 'calipers' }], [8, { place: 'Desk', tool: null }]]);
+  const again = at(['move', '7', 'hands', '--place', 'Desk', '--tool', 'ruler'], two.board);
+  assert.equal(again.board.match(/place: /g).length, 2);
+  assert.throws(() => at(['move', '7', 'hands']), /say where the job is done/);
+  assert.throws(() => at(['move', '7', 'next', '--place', 'Bench']), /for a job for the user's hands/);
+  assert.ok(parseBoard(two.board.replace('  place: Desk\n', '')).problems.some((p) => p.includes('no "place:" line')));
 });

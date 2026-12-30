@@ -3,6 +3,17 @@
 // `problems` strings so `soloagile build` can print them for Claude to fix.
 
 export const COLUMNS = ['Ideas', 'Up next', 'Doing', 'Needs your look', 'Needs your decision', 'Done'];
+// Jobs only the user can do by hand, such as measuring or plugging in (#383). The lane is
+// optional: a board gets its heading, just above Done, when its first such card arrives.
+export const HANDS = 'Your hands';
+// A hands card says where it is done and with what: "place: Bench · calipers".
+// Returns { place, tool }, or null for a card with no such line; tool is null when none is named.
+export function placeOf(card) {
+  const line = card.details.map((d) => d.match(/^place:\s*(.+)$/i)?.[1]).find(Boolean);
+  if (!line) return null;
+  const [place, ...tool] = line.split(' · ').map((s) => s.trim());
+  return { place, tool: tool.join(' · ') || null };
+}
 
 const DATE = /^(?:([a-z]+) )?(\d{4}-\d{2}-\d{2})$/; // "2026-09-30" or "built 2026-09-30"
 const MILESTONE = /^M\d+$/;
@@ -142,8 +153,9 @@ export function parseBoard(md) {
 function checkBoard(columns, nextId) {
   const problems = [];
   const names = columns.map((c) => c.name);
-  if (names.join('|') !== COLUMNS.join('|')) {
-    problems.push(`board.md: columns must be exactly ${COLUMNS.join(', ')} in that order (found: ${names.join(', ') || 'none'})`);
+  const withHands = [...COLUMNS.slice(0, -1), HANDS, COLUMNS.at(-1)];
+  if (![COLUMNS, withHands].some((want) => names.join('|') === want.join('|'))) {
+    problems.push(`board.md: columns must be exactly ${COLUMNS.join(', ')} in that order, with ${HANDS} allowed just before Done (found: ${names.join(', ') || 'none'})`);
   }
   const seen = new Set();
   let maxId = 0;
@@ -161,6 +173,7 @@ function checkBoard(columns, nextId) {
         problems.push(`board.md: card #${c.id} is marked "${c.stage}"; only a Doing card carries a stage: ${DOING_STAGES.slice(0, -1).join(', ')} or ${DOING_STAGES.at(-1)}`);
       }
       if (noDoneWhen(c, col.name)) problems.push(`board.md: card #${c.id} has no "done when:" line; add one: soloagile card set ${c.id} --done-when "…"`);
+      if (col.name === HANDS && !placeOf(c)) problems.push(`board.md: card #${c.id} is in ${HANDS} with no "place:" line; add one: soloagile card note ${c.id} "place: Bench · calipers"`);
       if (untested(c, col.name)) problems.push(`board.md: card #${c.id} waits for the user's look with no "tested:" line; add one saying what was checked`);
       if (c.points !== null && !SCALE.includes(c.points)) {
         problems.push(`board.md: card #${c.id} has ${c.points} pts; use ${SCALE.slice(0, -1).join(', ')} or ${SCALE.at(-1)}`);
