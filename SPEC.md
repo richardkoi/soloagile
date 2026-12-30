@@ -23,17 +23,19 @@ Claude keeps it current as the work happens; the user reads it on a desktop or a
   - system fonts, and borders rather than fills
   - uppercase lane headers, pills for states, and a key at the foot
   - text 2px larger than that system, for easy reading
-- **On the desktop the lanes run in flow order:** Ideas, Up next, Doing, Waiting on you,
-  Done. A card moves left to right, the way its stage bar fills. On a phone or a narrow
-  window, where the lanes stack, Waiting on you comes first, then Doing, Up next, Ideas
-  and Done.
-- **The board shows five lanes:**
+- **Waiting on you comes first**, on the desktop and on a phone. The desktop order is Waiting
+  on you, Your hands, Doing, Up next, Done, Ideas; a phone stacks Ideas before Done.
+- **The board shows five lanes, and a sixth, Your hands, when it has cards (#383):**
   - **Waiting on you**: decisions and designs first, then looks. This is the one lane
     with a coloured rail.
-  - Doing, Up next, Ideas and Done.
+  - **Your hands**: jobs only the user can do. Its cards are grouped by their `place:` line,
+    the same place together, then by tool, under small headings with a count. They are not
+    counted as waiting.
+  - Doing, Up next, Ideas and Done. A Doing card with an `approved <date>:` line shows a green
+    "Approved, to merge" chip and no "by" time.
 - **Cards are shaded by lane.** Each gets a light tint and a left rail in its lane's
   colour, from My Board's colour-blind-safe palette:
-  - Decide is amber and Look is pink.
+  - Decide is amber, Look is pink and Your hands is teal.
   - Doing is orange, Up next is blue, Ideas is purple and Done is green.
 - **A card shows one short line, and opens in a modal.** Clicking a card with a
   description shows all of it, at a larger size. Esc, the close button or a click
@@ -225,6 +227,8 @@ Claude keeps it current as the work happens; the user reads it on a desktop or a
   out when the home page is rebuilt, which happens whenever any project's page is.
   Above the rows is one list of every card waiting on the user, from every project,
   decisions first; each row links to its project's page.
+  A project's row also counts its Your hands jobs, and names a card in Up next or Ideas whose
+  `not before <date>` day has come, with how long since: the oldest two, then "+N more" (#385).
 - **Nothing is asked at install: where things are is worked out.**
   - A project's page opens as its own file, `<repo>/pm/index.html`.
   - The projects folder is the folder a project sits in. Its home page lists the projects

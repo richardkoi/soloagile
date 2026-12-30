@@ -152,7 +152,8 @@ Every card goes round six stages, and a bar on the card shows how far round it i
 - A card of 3 points or more waits for your yes on its design before any code.
 - A card reaches you already tested, with a line saying what was checked.
 - A look that can only happen in real work (your next new project, a real away day) waits
-  for it, with a `not before` line, and isn't asked until then.
+  for it, with a `not before` line, and isn't asked until then. When the line holds a date
+  and that day has come, the home page names the card.
 - Only your yes moves a card to Done, except one with nothing to see or hear: it goes to Done
   once its check passes, and you hear of it in one line. `soloagile set nothing-to-see off`
   switches that off.

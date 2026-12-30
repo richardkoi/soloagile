@@ -3,7 +3,7 @@
 // for its lines, with every label as HTML placed by percent. That keeps the text the
 // same size on a phone as on the desktop.
 import { GONE, parseHistory } from './history.js';
-import { msClass } from './board.js';
+import { HANDS, msClass } from './board.js';
 import { icon } from './icons.js';
 
 const when = (at) => new Date(at.replace(' ', 'T')); // "2026-10-02 14:31", local time
@@ -15,10 +15,10 @@ const dayLabel = (d) => `${d.getDate()} ${MONTHS[d.getMonth()]}`; // "2 Oct"
 // ---------- the numbers ----------
 
 // A card's points after an event. Some boards leave the points off a Done line, so a card
-// finished from Doing or the user's look keeps the points it had. Anywhere else, no points
+// finished from Doing, the user's look or their hands keeps the points it had. Anywhere else, no points
 // means none: a sized idea that became a question has lost them on purpose.
 const pointsAfter = (e, was) =>
-  e.points ?? (e.lane === 'Done' && ['Doing', 'Needs your look', 'Done'].includes(was?.lane) ? was.points : 0);
+  e.points ?? (e.lane === 'Done' && ['Doing', 'Needs your look', HANDS, 'Done'].includes(was?.lane) ? was.points : 0);
 
 // Applies one event to the cards the points are counted from.
 function move(cards, e) {
@@ -170,7 +170,7 @@ export function guessVerdict(results) {
 
 const FLOW = [
   ['done', 'done', ['Done']],
-  ['waiting', 'waiting on you', ['Needs your look', 'Needs your decision']],
+  ['waiting', 'waiting on you', ['Needs your look', 'Needs your decision', HANDS]],
   ['doing', 'doing', ['Doing']],
   ['upnext', 'up next', ['Up next']],
 ];

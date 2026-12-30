@@ -216,7 +216,7 @@
   window.addEventListener('hashchange', fromHash);
   fromHash();
 })();
-/* Long lanes (#219, #220): Up next, Ideas and Done show their first 10 cards (5 on a phone,
+/* Long lanes (#219, #220): Up next, Ideas, Done and Your hands show their first 10 cards (5 on a phone,
    where lanes stack), then a "Show all N" button. The count is of the cards the milestone menu leaves; while the search box has
    words every card shows, so a match is never hidden; a card opened by its number has its
    lane shown in full first. A lane's choice lasts until the page is opened again.
@@ -229,6 +229,19 @@ function soloagileFiltered(li) { return li.hasAttribute('hidden') && li.getAttri
   var phone = window.matchMedia('(max-width: 620px)');
   var FIRST = 10;
   var open = {}, searching = false;
+  // Your hands' group headings (#383): each counts its cards the milestone menu leaves, and
+  // goes when none of its cards show.
+  function heads(body) {
+    body.querySelectorAll(':scope > .hand-group').forEach(function (head) {
+      var left = 0, shown = 0;
+      for (var li = head.nextElementSibling; li && !li.classList.contains('hand-group'); li = li.nextElementSibling) {
+        if (!soloagileFiltered(li)) left++;
+        if (!li.hasAttribute('hidden')) shown++;
+      }
+      head.lastElementChild.textContent = left;
+      head.hidden = !shown;
+    });
+  }
   function limit(lane) {
     var body = lane.querySelector('.lane-body');
     if (!body) return;
@@ -240,6 +253,7 @@ function soloagileFiltered(li) { return li.hasAttribute('hidden') && li.getAttri
       if (long && !open[key] && !searching && i >= FIRST) li.setAttribute('hidden', 'until-found');
       else li.removeAttribute('hidden');
     });
+    heads(body);
     var more = lane.querySelector('.lane-more');
     if (!more) {
       more = document.createElement('button');
@@ -255,7 +269,7 @@ function soloagileFiltered(li) { return li.hasAttribute('hidden') && li.getAttri
   }
   // On a phone, Waiting on you is limited too: it comes first there, and fifteen looks would
   // push every other lane screens down. Five in a row it sits in its own column, in full.
-  var lanes = document.querySelectorAll('.lane-up-next, .lane-ideas, .lane-done, .lane-waiting');
+  var lanes = document.querySelectorAll('.lane-up-next, .lane-ideas, .lane-done, .lane-waiting, .lane-hands');
   // search: the search box has words in it. card: a card about to open, whose lane opens.
   window.soloagileLimit = function (search, card) {
     if (search !== undefined) searching = search;

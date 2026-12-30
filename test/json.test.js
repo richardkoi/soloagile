@@ -66,7 +66,7 @@ test('board json: project, page, counts and the next move', () => {
   assert.equal(j.project, 'Alpha');
   assert.equal(j.page, 'http://pages.test/alpha/');
   // The look dated "from" a later day waits on no one yet.
-  assert.deepEqual(j.counts, { decisions: 1, looks: 1, waiting: 2, doing: 1, upNext: 2, ideas: 1, done: 2 });
+  assert.deepEqual(j.counts, { decisions: 1, looks: 1, waiting: 2, doing: 1, upNext: 2, ideas: 1, done: 2, hands: 0 });
   assert.equal(j.next, 'ask the user about #13 (/soloagile:needs)');
 });
 
