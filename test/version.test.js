@@ -151,6 +151,7 @@ test('a window that loaded an older soloagile is told both versions and /reload-
   for (const text of [old.message, old.context]) {
     assert.ok(text.includes('1.9.0') && text.includes('2.0.0'), text);
     assert.match(text, /\/reload-plugins/);
+    assert.doesNotMatch(text, /new window/, 'one fix, the one seen to work (#374)');
   }
   const current = start(cached('2.0.0'));
   const quiet = (other, why) => {

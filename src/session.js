@@ -196,11 +196,11 @@ export function sessionStartOutput(payload) {
   // Commands hand themselves to the newest install, so an old window's skills are all that is
   // old. Not after a compaction: that comes in the middle of work, maybe in an away run.
   const old = payload?.source === 'compact' ? null : staleWindow();
-  const stale = old && `This window loaded soloagile ${old.loaded}, and ${old.installed} is installed: commands already run the new one, but the skills are ${old.loaded}'s. Before any other work, tell the user to type /reload-plugins, or to open a new window.`;
+  const stale = old && `This window loaded soloagile ${old.loaded}, and ${old.installed} is installed: commands already run the new one, but the skills are ${old.loaded}'s. Before any other work, tell the user to type /reload-plugins, which gives this window the new skills.`;
   const extra = () => [stale, fresh()].filter(Boolean).join('\n') || null;
   const summary = typeof payload?.cwd === 'string' ? startSummary(payload.cwd, { extra }) : null;
   if (!summary) return null;
-  if (old) summary.message += ` · this window has soloagile ${old.loaded}'s skills, not ${old.installed}'s: type /reload-plugins or open a new window`;
+  if (old) summary.message += ` · this window has soloagile ${old.loaded}'s skills, not ${old.installed}'s: type /reload-plugins`;
   // The weekly-cleanup habit: once a week, clear what can be made again, and say how much.
   try {
     if (isPmProject(payload.cwd) && habitOn(payload.cwd, 'weekly-cleanup')) {

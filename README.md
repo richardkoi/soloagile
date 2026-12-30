@@ -26,8 +26,7 @@ So far it has been tried on Linux only, with Chrome, Chromium and Brave. A Mac, 
 Firefox and Safari are untried.
 
 After an update, a window that was already open keeps the old skills. The next time a session
-starts in it, such as after `/clear`, soloagile says so: type `/reload-plugins`, or open a new
-window.
+starts in it, such as after `/clear`, soloagile says so: type `/reload-plugins`.
 
 It has one option: commit and push the board when a session ends. It is off unless you
 turn it on, in `/config`.
