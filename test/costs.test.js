@@ -66,6 +66,7 @@ test('card move to doing records the start reading, and to look logs the cost (#
   assert.equal(move('3', 'doing', 'develop').status, 0);
   assert.ok(existsSync(join(dir, 'pm', 'runs', '3', 'usage-start.json')), 'the start is recorded, even with no usage address');
   spawnSync('node', [PM, 'card', 'note', '3', 'tested: by hand'], { cwd: dir });
+  spawnSync('node', [PM, 'card', 'note', '3', 'to look: needs your eyes: the page'], { cwd: dir });
   const r = move('3', 'look');
   assert.equal(r.status, 0, r.stderr);
   assert.ok(!existsSync(join(dir, 'pm', 'runs', 'costs.md')), 'with no numbers nothing is logged');
