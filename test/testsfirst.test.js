@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import './isolate.js';
 import { isTestFile, testsFirst } from '../src/testsfirst.js';
@@ -85,4 +85,73 @@ test('the parallel skill has helpers commit tests first, and parks a refused bra
   assert.match(skill, /`tests changed: <why>`/);
   assert.match(skill, /Exit 1: don't merge that branch[^.]*; note[^.]*move the card to Needs your decision[^.]*go on with the next branch/);
   assert.match(skill, /Bash\(soloagile tests-first:\*\)/);
+});
+
+// #380: a project names its own test folders in pm/settings.json, as "testFolders". Each
+// repo gets a tools/checks folder, and the settings are left uncommitted on main.
+function withFolders(settings, steps) {
+  const dir = repo([['setup', { 'src/b.js': 'b\n' }]]);
+  const git = (...a) => execFileSync('git', a, { cwd: dir, encoding: 'utf8' });
+  git('branch', '-qD', 'card-7');
+  git('checkout', '-qb', 'card-7');
+  for (const [msg, files] of steps) {
+    for (const [f, text] of Object.entries(files)) {
+      mkdirSync(dirname(join(dir, f)), { recursive: true });
+      writeFileSync(join(dir, f), text);
+    }
+    git('add', ...Object.keys(files));
+    git('commit', '-qm', msg);
+  }
+  git('checkout', '-q', 'main');
+  if (settings !== undefined) writeFileSync(join(dir, 'pm', 'settings.json'), typeof settings === 'string' ? settings : JSON.stringify(settings));
+  return dir;
+}
+const CHECK = ['tests: #7 A card', { 'tools/checks/a.gd': 'check a\n' }];
+const NAMED = { testFolders: ['tools/checks/'] };
+
+test('a check committed first in a folder the project names passes (#380)', () => {
+  const r = testsFirst(withFolders(NAMED, [CHECK, CODE]), 'card-7', { card: 7 });
+  assert.equal(r.ok, true, r.says);
+  assert.match(r.says, /tests first \(1 file\), unchanged since/);
+});
+
+test('with a folder named, a branch that does not commit its check first still fails (#380)', () => {
+  const r = testsFirst(withFolders(NAMED, [CODE, CHECK]), 'card-7', { card: 7 });
+  assert.equal(r.ok, false);
+  assert.match(r.says, /first commit isn't "tests: #7 …"/);
+  const mixed = withFolders(NAMED, [['tests: #7 A card', { 'tools/checks/a.gd': 'c\n', 'src/a.js': 'x\n' }]]);
+  assert.match(testsFirst(mixed, 'card-7', { card: 7 }).says, /also changes code: src\/a\.js$/);
+});
+
+test('a check in a named folder changed after the tests commit is refused (#380)', () => {
+  const dir = withFolders(NAMED, [CHECK, CODE, ['loosen (#7)', { 'tools/checks/a.gd': 'looser\n' }]]);
+  const r = testsFirst(dir, 'card-7', { card: 7 });
+  assert.equal(r.ok, false);
+  assert.match(r.says, /changed tests after its tests commit: tools\/checks\/a\.gd/);
+});
+
+test('a named folder may drop its slash or lead with ./ (#380)', () => {
+  for (const name of ['tools/checks', './tools/checks/', './tools/checks']) {
+    const r = testsFirst(withFolders({ testFolders: [name] }, [CHECK, CODE]), 'card-7', { card: 7 });
+    assert.equal(r.ok, true, `${name}: ${r.says}`);
+  }
+});
+
+test('a named folder counts only at the root, and never as the start of another name (#380)', () => {
+  for (const f of ['tools/checks-old/a.gd', 'game/tools/checks/a.gd', 'tools/checks.gd']) {
+    const r = testsFirst(withFolders(NAMED, [['tests: #7 A card', { [f]: 'c\n' }]]), 'card-7', { card: 7 });
+    assert.equal(r.ok, false, f);
+    assert.match(r.says, /also changes code/, f);
+  }
+});
+
+test('no setting, one naming everything, or a broken one changes nothing (#380)', () => {
+  const bad = [undefined, {}, '{not json', 'null', { testFolders: 'tools/checks/' }, { testFolders: [7, null] }, { testFolders: ['', '.', './', '/', '..'] }];
+  for (const settings of bad) {
+    const r = testsFirst(withFolders(settings, [CHECK, CODE]), 'card-7', { card: 7 });
+    assert.equal(r.ok, false, JSON.stringify(settings));
+    assert.match(r.says, /also changes code: tools\/checks\/a\.gd/, JSON.stringify(settings));
+    const usual = testsFirst(withFolders(settings, [TESTS, CODE]), 'card-7', { card: 7 });
+    assert.equal(usual.ok, true, `${JSON.stringify(settings)}: ${usual.says}`);
+  }
 });
