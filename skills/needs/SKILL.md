@@ -9,14 +9,17 @@ The user wants their waiting list cleared. Cards they named, if any: **$ARGUMENT
 
 Board, without its finished cards: !`"${CLAUDE_PLUGIN_ROOT}/bin/soloagile" board 2>/dev/null || echo "no pm/board.md"`
 
+Old looks, by milestone: !`"${CLAUDE_PLUGIN_ROOT}/bin/soloagile" card old-looks 2>/dev/null || echo "-"`
+
 Page: !`"${CLAUDE_PLUGIN_ROOT}/bin/soloagile" link 2>/dev/null || echo "-"`
 
 If there is no board, say so in one line and stop. The format and rules are in
 `${CLAUDE_PLUGIN_ROOT}/SPEC.md`.
 
 **Ask.** One question per card with AskUserQuestion, four questions to a call:
-decisions first, then looks, every waiting card in this one round before any other work.
-If the user named cards, ask only those. Skip a look dated `from <a later day>`, and
+decisions first, then looks, then the old looks a milestone at a time (below), every waiting
+card in this one round before any other work. If the user named cards, ask only those, one
+question each. Skip a look dated `from <a later day>`, and
 one with a `held:` line: it can't happen yet.
 - The question names the card (`#12 …`) and says in a few words what to decide or
   check, with the link or command from the card's "to look" line.
@@ -29,6 +32,21 @@ one with a `held:` line: it can't happen yet.
   shows them in its pop-up on the page. Say in the question that the pictures are on the
   card, and give the page's link, so the user can look before answering.
 - A look card offers "Yes, done", "Needs a change" and "Not looked yet".
+- A card in Your hands is not a decision, so leave it out. When the user names one, ask "done?
+  what did you measure", with "Yes, done" and "Not yet" (the measurement goes under Other).
+
+**Old looks** are the ones listed above, over 14 days old. Ask them one question per
+milestone, in the order listed, not one per card:
+- The question names the milestone, how many cards and the longest wait, then each card's
+  number and a few words of its "to look" line. A long list goes in your message just before.
+- Its options are "Approve all <n>", "Pick some", "Drop them" and "Park them" (held until
+  something is ready).
+- "Pick some": ask which to approve with multiSelect questions of 4 cards each, four
+  questions to a call. A question needs two options, so give a last card on its own a "None
+  of these" beside it. Then ask what to do with the rest: "Leave them waiting", "Drop them"
+  or "Park them".
+- "Drop them" needs a reason, and "Park them" what they wait for. When the user hasn't
+  said, ask in the next call, with a likely answer or two from the cards.
 
 **Apply** every answer before asking the next four, with `soloagile card`: `soloagile card
 move <number> done` finishes a card and moves its text to `pm/finished-cards.md`,
@@ -37,6 +55,16 @@ move <number> done` finishes a card and moves its text to `pm/finished-cards.md`
 command can't do, such as taking a line out, and run `soloagile archive` after a hand
 edit that finished a card.
 - A look the user approved moves to Done, dated today; the move drops its "to look" line.
+- An answer about old looks is one command for the whole group. Name the cards you asked
+  about, so none the user didn't see goes with them:
+  - `soloagile card old-looks <M> approve <numbers>`
+  - `soloagile card old-looks <M> drop <numbers> --why "<their reason>"`
+  - `soloagile card old-looks <M> park <numbers> --waits-for "<what they wait for>"`
+
+  Approval comes only from the user's own answer: a card they didn't pick stays where it is.
+  If the command refuses, it changed nothing: fix the numbers it names and run it again.
+- A job in Your hands they did: `soloagile card note <number> "measured: …"`, then `soloagile
+  card move <number> done`.
 - A decision they answered moves to Done, dated today. The answer goes at the top of
   `pm/decisions.md`: `## <today> · <the question>`, then `**Answer:**`, and `**Why:**`
   if they gave a reason.

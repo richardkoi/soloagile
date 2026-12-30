@@ -349,6 +349,74 @@ export function dropCard(boardMd, archiveMd, { id, why, today }) {
   return { board: lines.join('\n'), column: found.lane, said: `#${id} is off the board: ${why.trim()}`, decision };
 }
 
+// ---- Old looks, by milestone (#382) -------------------------------------------------------
+// Looks that have waited over this many days are asked a milestone at a time.
+export const OLD_LOOK_DAYS = 14;
+
+// The old looks as groups, [{ milestone, cards: [{ …card, age }] }]: the group with the
+// longest-waiting card first, and inside it the longest-waiting first. Left out: a look held or
+// dated later, and one with no milestone or no date, whose age or group can't be told.
+export function oldLooks(boardMd, today) {
+  const groups = new Map();
+  const cards = parseBoard(boardMd).columns.filter((c) => c.name === 'Needs your look').flatMap((c) => c.cards)
+    .filter((c) => c.id !== null && c.milestone && c.date && !isLater(c, 'Needs your look', today))
+    .map((c) => ({ ...c, age: Math.round((Date.parse(today) - Date.parse(c.date.value)) / 86400000) }))
+    .filter((c) => c.age > OLD_LOOK_DAYS)
+    .sort((a, b) => b.age - a.age || a.id - b.id);
+  for (const c of cards) groups.set(c.milestone, [...(groups.get(c.milestone) ?? []), c]);
+  return [...groups].map(([milestone, list]) => ({ milestone, cards: list }));
+}
+
+// soloagile card old-looks: the list the needs skill asks from.
+function oldLooksText(boardMd, planMd, today) {
+  const groups = oldLooks(boardMd, today);
+  if (!groups.length) return `No look has waited over ${OLD_LOOK_DAYS} days.\n`;
+  const titles = new Map(parsePlan(planMd).milestones.map((m) => [m.id, m.title]));
+  const line = (c) => `- #${c.id} ${c.title} · ${c.age} days · ${c.details.find((d) => /^to look:/i.test(d)) ?? 'no "to look:" line'}`;
+  const count = groups.reduce((n, g) => n + g.cards.length, 0);
+  return `Looks waiting over ${OLD_LOOK_DAYS} days: ${count}, by milestone, the longest-waiting first.\n${groups.map((g) => `\n${[g.milestone, titles.get(g.milestone)].filter(Boolean).join(' ')} (${g.cards.length})\n${g.cards.map(line).join('\n')}\n`).join('')}`;
+}
+
+// soloagile card old-looks M3 approve|drop|park [<numbers>…] [--why "…"] [--waits-for "…"]: one
+// answer for a milestone's old looks, or the ones named. Every card is checked before the
+// first is changed, and one wrong number refuses them all.
+export function clearOldLooks(boardMd, archiveMd, { milestone, answer, ids, why, waitsFor, today }) {
+  if (!['approve', 'drop', 'park'].includes(answer)) refuse(`say the user's answer for ${milestone}: approve, drop or park`);
+  if (answer === 'drop' && !why?.trim()) refuse(`say why: soloagile card old-looks ${milestone} drop --why "…"`);
+  if (answer === 'park' && !waitsFor?.trim()) refuse(`say what they wait for: soloagile card old-looks ${milestone} park --waits-for "…"`);
+  const old = oldLooks(boardMd, today).find((g) => g.milestone === milestone)?.cards.map((c) => c.id);
+  if (!old) refuse(`${milestone} has no look waiting over ${OLD_LOOK_DAYS} days`);
+  const chosen = ids.length ? [...new Set(ids.map(numberOf))] : old;
+  const before = boardMd.split('\n');
+  for (const id of chosen) {
+    if (!old.includes(id)) refuse(`#${id} is not an old look of ${milestone} (they are ${old.map((n) => `#${n}`).join(', ')}); nothing was changed`);
+    // A number used twice by a hand edit could name a card in another lane.
+    if (find(before, id).lane !== 'Needs your look') refuse(`#${id} is on the board twice; give one of them a new number first`);
+  }
+  let board = boardMd;
+  const decisions = [];
+  for (const id of chosen) {
+    if (answer === 'approve') board = moveCard(board, archiveMd, { id, lane: 'done', today }).board;
+    if (answer === 'drop') {
+      const r = dropCard(board, archiveMd, { id, why, today });
+      board = r.board;
+      decisions.push(r.decision);
+    }
+    if (answer === 'park') {
+      const lines = board.split('\n');
+      hold(lines, id, waitsFor);
+      board = lines.join('\n');
+    }
+  }
+  const became = { approve: 'in Done', drop: `off the board: ${why?.trim()}`, park: `held until this is ready: ${waitsFor?.trim()}` }[answer];
+  return {
+    board,
+    column: answer === 'approve' ? 'Done' : 'Needs your look',
+    said: `${chosen.map((id) => `#${id}`).join(', ')} of ${milestone} ${chosen.length === 1 ? 'is' : 'are'} ${became}`,
+    decision: decisions.join('\n') || undefined,
+  };
+}
+
 // decisions.md with an entry put at the top, below its heading and intro: newest first.
 export function addDecision(decisionsMd, entry) {
   if (!decisionsMd.trim()) return `# Decisions\n\n${entry}`;
@@ -404,7 +472,7 @@ export function showCard(boardMd, archiveMd, { id }) {
 
 // The command line after "soloagile card": a verb, then words and --flags in any order.
 // Returns { verb, args } with every flag by name; --note and --option may repeat.
-const FLAGS = { '--milestone': 'milestone', '-m': 'milestone', '--points': 'points', '-p': 'points', '--lane': 'lane', '--done-when': 'doneWhen', '--note': 'notes', '--option': 'options', '--from': 'from', '--title': 'title', '--guess': 'guess', '--before': 'before', '--after': 'after', '--mark': 'mark', '--still-works': 'stillWorks', '--nothing-to-see': 'nothingToSee', '--place': 'place', '--tool': 'tool' };
+const FLAGS = { '--milestone': 'milestone', '-m': 'milestone', '--points': 'points', '-p': 'points', '--lane': 'lane', '--done-when': 'doneWhen', '--note': 'notes', '--option': 'options', '--from': 'from', '--title': 'title', '--guess': 'guess', '--before': 'before', '--after': 'after', '--mark': 'mark', '--still-works': 'stillWorks', '--nothing-to-see': 'nothingToSee', '--place': 'place', '--tool': 'tool', '--why': 'why', '--waits-for': 'waitsFor' };
 const SWITCHES = { '--design': 'design', '--first': 'first', '--top': 'top', '--waits-on-run': 'waitsOnRun' };
 export function parseCardArgs(argv) {
   const [verb, ...rest] = argv;
@@ -452,6 +520,9 @@ export const CARD_USAGE = `soloagile card, run in the project's folder:
   soloagile card move <number> --top | --before <n> | --after <n>   its place in Up next; the next move starts the first card there
   soloagile card skip-look <number> ["<what it waits for>"]   the user hasn't looked yet: counted once, held the second time;
                                                     when it is ready, move it to look again
+  soloagile card old-looks                          the looks waiting over 14 days, by milestone
+  soloagile card old-looks M3 approve|drop|park [<numbers>…]   the user's one answer for all of M3's, or for those cards
+      drop --why "…"  ·  park --waits-for "…"
   soloagile card note <number> "<line>" [--first]   add a detail line, such as "tested: …"
   soloagile card choose <number> <letter>           the user's pick: its options become one "chosen" line
   soloagile card reword <number> "<start>" "<new line>"   change the detail line (or the title) that starts so
@@ -493,6 +564,10 @@ export function runCard(argv, { board, plan, archive, today, past = null, onChec
   if (verb === 'add') return addCard(board, plan, { ...args, title: first, today, past });
   if (verb === 'move') return moveCard(board, archive, { ...args, id: numberOf(first), lane: second, stage: third, onCheck, today });
   if (verb === 'skip-look') return skipLook(board, archive, { id: numberOf(first), waitsFor: second, today });
+  if (verb === 'old-looks') {
+    if (!first) return { print: oldLooksText(board, plan, today) };
+    return clearOldLooks(board, archive, { milestone: first, answer: second, ids: args.words.slice(2), why: args.why, waitsFor: args.waitsFor, today });
+  }
   if (verb === 'note') return noteCard(board, archive, { id: numberOf(first), line: second, first: args.first });
   if (verb === 'drop') return dropCard(board, archive, { id: numberOf(first), why: second, today });
   if (verb === 'reword') return rewordCard(board, archive, { id: numberOf(first), start: second, line: third });
