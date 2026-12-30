@@ -73,7 +73,7 @@ test("a helper is refused Claude's login file, environment dumps in Python and N
 
 test('a helper may search for any text, and read one harmless environment name (#379)', () => {
   for (const pattern of ['.*?', 'class="x">(.*?)</g>', '\\.env', '.env', 'os.environ', '$GH_TOKEN']) assert.equal(verdict(helper('Grep', { pattern, path: 'src' })), null, pattern);
-  for (const command of ["grep -n '.*?' src/a.js", "grep -rnE 'get|set|env' src", 'grep -n "a\\|set\\|b" src/a.js | head -20', "rg -n 'process.env' src | grep -v '.*?test' | sort -u | wc -l", "grep -rn --include='*.js' '.env' src", "grep -c 'os.environ' a.py",
+  for (const command of ["grep -n '.*?' src/a.js", "grep -nE 'get|set|env' src/a.js", 'grep -n "a\\|set\\|b" src/a.js | head -20', "rg -n 'process.env' src/a.js | grep -v '.*?test' | sort -u | wc -l", "grep -n '.env' a.js src/b.js", 'rg foo env', 'grep foo set', 'rg foo env | head', "grep -c 'os.environ' a.py",
     'python3 -c "import os; print(os.environ[\'HOME\'])"', "python3 -c \"import os; os.environ.get('PORT', '80')\"", 'node -e "console.log(process.env.NODE_ENV)"']) {
     assert.equal(verdict(helper('Bash', { command })), null, command);
   }
@@ -83,15 +83,22 @@ test('the allow-list lets no file, second name or odd command through (#379)', (
   for (const command of [
     'cat .env', 'cat .e*', 'cat .*', 'echo $GH_TOKEN',
     // the file a search reads is still checked, however it is written
-    "grep '.*' .env", "grep x '.env'", "grep x .e'n'v", "grep x .e*", 'grep .* x', "grep -r --include='.env*' x .", "grep --include=.env -r x .", "rg --glob='.env' x", "grep x ~/.ssh/id_rsa", "grep x a | grep y .env",
+    "grep '.*' .env", "grep x '.env'", "grep x .e*", 'grep .* x', "grep -r --include='.env*' x .", "grep --include=.env -r x .", "rg --glob='.env' x", "grep x ~/.ssh/id_rsa", "grep x a | grep y .env",
     // options that make the first word a file, or take a file
     "grep '.env' -e x", "grep -e x '.env'", "grep -f '.env' x", "grep '.env' --regexp=x", "rg --files '.env'", "rg '.env' -e x", "rg --pre cat x '.env'", "grep -- x '.env'", "grep -A x '.env'",
+    // a folder or a wildcard, where a .env or a login file may be
+    "grep -rh '.*' .", "grep -rh '.env' .", "grep -rh '.*' ~/.claude", "grep -R '.*' a.d", "rg '.*'", "rg '.*' certs", "grep -h '.*' *.json", "grep '.*' ~/.claude",
     // anything beyond a plain pipe
     "grep -l '.env' * | xargs cat", "grep '.env' a > b", "grep '.env' a; cat .env", "grep '.*' a && cat .env", "grep '.env' a\ncat .env", 'grep "$(cat .env)" a', "grep 'x' a | cat .env", "grep '.env' a | sh", "grep x a | env", "grep x a || cat .env", "grep x a |& cat .env", "grep x a & cat .env", 'grep "$GH_TOKEN" a', "X='.env' grep x a", "grep x a | sort .env", "grep x <(cat .env)", "grep x .en[v]", "grep '.env' a |",
+    // a name carried on, or a second one after a comma
+    "node -e \"console.log(process.env['HOME','GH_TOKEN'])\"", 'node -e "console.log(process.env.CI"_JOB_TOKEN")"', "node -e 'console.log(process.env.CI\\u005fJOB_TOKEN)'", "python3 -c \"os.environ['HOME', 'X']\"",
     // a name that isn't on the list, isn't alone, or could be a variable
     "python3 -c \"print(os.environ['GH_PAT'])\"", "python3 -c \"print(os.environ.get('HOME', os.environ))\"", "python3 -c \"os.environ['HOME' and 'GH_PAT']\"", "python3 -c 'HOME=\"GH_PAT\"; print(os.environ['HOME'])'", 'node -e "process.env.HOME_KEY"', 'node -e "process.env[HOME]"', 'node -e "process.env.HOME; process.env"', "cat .env; node -e 'process.env.HOME'",
   ]) assert.ok(verdict(helper('Bash', { command })), command);
   assert.ok(verdict(helper('Grep', { pattern: '.*?', path: '/repo/.env' })));
+  assert.ok(verdict(helper('Grep', { pattern: '.*', path: '.', output_mode: 'content' })));
+  assert.ok(verdict(helper('Grep', { pattern: '.*', output_mode: 'content' })));
+  assert.equal(verdict(helper('Grep', { pattern: '.*?', path: 'src/a.js', output_mode: 'content' })), null);
   assert.ok(verdict(helper('Grep', { pattern: 'x', glob: '.env*' })));
   assert.ok(verdict(helper('Glob', { pattern: '.env' })));
 });

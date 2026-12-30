@@ -13,24 +13,27 @@ const count = (cards, word, rest = '') => cards.length && `${cards.length} ${wor
 
 // Minutes a card has been built for: its time in Doing only. The page's own timers also count
 // a design waiting on the user, which would call a card late the moment its build began.
+// A card sent back from a look starts again from nothing.
 function builtFor(events, id, now) {
   const at = (e) => new Date(e.at.replace(' ', 'T')).getTime();
-  const own = events.filter((e) => e.id === id);
+  const all = events.filter((e) => e.id === id);
+  const own = all.slice(all.findLastIndex((e) => e.lane === 'Needs your look' || e.lane === 'Done') + 1);
   const spells = own.map((e, i) => (e.lane === 'Doing' ? (own[i + 1] ? at(own[i + 1]) : now.getTime()) - at(e) : 0));
   return spells.reduce((sum, ms) => sum + ms, 0) / 60000;
 }
 
 // When the next build is ready: the Doing card due soonest, else the next card if it began now.
 function readyLine(events, doing, next, now) {
-  const [first] = doing.filter((c) => c.guess != null)
-    .map((c) => ({ ...c, spent: builtFor(events, c.id, now) }))
+  const timed = doing.filter((c) => c.guess != null)
+    .map((c) => ({ ...c, spent: builtFor(events, c.id, now), top: c.range?.[1] ?? c.guess }))
     .sort((a, b) => a.guess - a.spent - (b.guess - b.spent));
+  const late = timed.filter((c) => c.spent > c.top).map((c) => `#${c.id} is late: ${spoken(c.spent)} so far, and cards here usually take up to ${spoken(c.top)}`);
+  const first = timed.find((c) => c.spent <= c.top);
   if (first) {
-    const { id, guess, range, spent } = first;
-    const top = range?.[1] ?? guess;
-    if (spent > top) return `#${id} is late: ${spoken(spent)} so far, and cards here usually take up to ${spoken(top)}`;
-    return `#${id} ${spent < guess ? `about ${byWhen(now, guess - spent)}` : 'any minute now'}${top > guess ? `, likely by ${byWhen(now, top - spent)}` : ''}`;
+    const { id, guess, spent, top } = first;
+    return [`#${id} ${spent < guess ? `about ${byWhen(now, guess - spent)}` : 'any minute now'}${top > guess ? `, likely by ${byWhen(now, top - spent)}` : ''}`, ...late].join('; ');
   }
+  if (late.length) return late.join('; ');
   if (doing.length) return `no guess for #${doing[0].id}`;
   if (!next) return 'nothing is being built';
   return next.guess == null ? `no guess for #${next.id}` : `#${next.id} about ${byWhen(now, next.guess)} if it starts now`;

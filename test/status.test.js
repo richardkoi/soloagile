@@ -59,3 +59,10 @@ test('soloagile status runs in a project, and says so without a board', () => {
   assert.equal(none.status, 1);
   assert.match(none.stderr, /no pm\/board\.md/);
 });
+
+test('status: a late card does not hide the next one ready, and one sent back from a look starts again', () => {
+  const two = `${DOING}- #12 Other · M1 · 2 pts · ~10 min (5-20 min) · develop\n`;
+  assert.match(status({ doing: two }, history('09:00 · Doing · #11 In hand · M1 · 2 pts · develop', '09:59 · Doing · #12 Other · M1 · 2 pts · develop')), /ready: #12 about 10:09, likely by 10:19; #11 is late: 64 min so far/);
+  const back = history('09:00 · Doing · #11 In hand · M1 · 2 pts · develop', '09:25 · Needs your look · #11 In hand · M1 · 2 pts', '10:03 · Doing · #11 In hand · M1 · 2 pts · develop');
+  assert.match(status({ doing: DOING }, back), /ready: #11 about 10:13/);
+});
