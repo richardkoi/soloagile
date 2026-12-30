@@ -103,9 +103,11 @@ export function stageOf(card, column) {
 export const isDesign = (card, column) => column === 'Needs your decision' && card.stage === 'design';
 
 // A look dated "from <day>" can't happen before that day (a real space station pass, a
-// printer that arrives next week), so until then it isn't waiting on the user. `today` is YYYY-MM-DD.
+// printer that arrives next week), so until then it isn't waiting on the user. Nor is one with
+// a "held: <what it waits for>" line (#385), until it is moved to look again. `today` is YYYY-MM-DD.
+export const isHeld = (card) => card.details.some((d) => /^held:/i.test(d));
 export const isLater = (card, column, today) =>
-  column === 'Needs your look' && card.date?.label === 'from' && card.date.value > today;
+  column === 'Needs your look' && ((card.date?.label === 'from' && card.date.value > today) || isHeld(card));
 
 // A card reaches the user already tested, with a "tested:" line saying what was checked. The
 // check on that line began on this day; looks that went live before it are left alone.

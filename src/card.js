@@ -4,7 +4,7 @@
 // `soloagile build` checks it afterwards. Everything here is text in, text out.
 import { finishedCards, archivedDetails } from './archive.js';
 import { readFlags } from './flags.js';
-import { COLUMNS, HANDS, MARKS, SCALE, guessText, parseBoard, parseCardLine, parsePlan } from './board.js';
+import { COLUMNS, HANDS, MARKS, SCALE, guessText, isLater, parseBoard, parseCardLine, parsePlan } from './board.js';
 
 // A move that would leave the board wrong. Its message says what to do instead.
 export class Refused extends Error {}
@@ -17,6 +17,7 @@ const LANES = { ideas: 'Ideas', next: 'Up next', doing: 'Doing', look: 'Needs yo
 export const LANE_NAMES = Object.keys(LANES);
 const DOING_STAGES = ['design', 'develop', 'test', 'release'];
 const OPTION = /^[a-z]\) /;
+const HOLD = /^(held|not looked yet):/i;
 const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s ?? '');
 
 // "- #12 Title · M1 · 3 pts · test · live 2026-10-02", as board.md writes a card.
@@ -166,6 +167,8 @@ export function moveCard(boardMd, archiveMd, { id, lane, stage, design = false, 
   if (found.lane === 'Done' && column === 'Needs your look' && card.date?.label === 'checked') {
     details = [...details.filter((d) => !/^nothing to see:/i.test(d.trim())), '  to look: needs your eyes: brought back after it was done on its check'];
   }
+  // Any move out of the look lane, or to it again, ends a hold and its count (#385).
+  if (found.lane === 'Needs your look') details = details.filter((d) => !HOLD.test(d.trim()));
   if (options.length && column !== 'Needs your decision') refuse(`--option is for a question or design going to decision: soloagile card move ${id} decision --option "…" --option "…"`);
   // Options given with the move are lettered on after any the card has already.
   const had = details.filter((d) => OPTION.test(d.trim())).length;
@@ -242,6 +245,33 @@ export function moveCard(boardMd, archiveMd, { id, lane, stage, design = false, 
   const unseen = onCheck && column === 'Needs your look' && has((d) => /^to look:\s*nothing to see/i.test(d)) && !has((d) => /needs your eyes/i.test(d));
   const hint = unseen ? `#${id} says there is nothing to see, so it needs no look: soloagile card move ${id} done --nothing-to-see "<the check that passed>"` : null;
   return { board: lines.join('\n'), column, from: found.lane, checked: nothingToSee !== undefined, hint, said: `#${id} is in ${where}` };
+}
+
+// Holds a look until what it waits for is ready (#385): it isn't asked again before that.
+function hold(lines, id, waitsFor) {
+  const found = find(lines, id);
+  const kept = found.details.filter((d) => !HOLD.test(d.trim()));
+  lines.splice(found.at + 1, found.end - found.at - 1, ...kept, `  held: ${waitsFor.trim().replace(/\s+/g, ' ')}`);
+}
+
+// soloagile card skip-look <number> ["<what it waits for>"]: the user answered "Not looked yet".
+// The first time is only counted; the second holds the card.
+export function skipLook(boardMd, archiveMd, { id, waitsFor, today }) {
+  const lines = boardMd.split('\n');
+  const found = find(lines, id) ?? refuse(gone(archiveMd, id));
+  if (found.lane !== 'Needs your look') refuse(`#${id} is in ${found.lane}; only a look can be skipped`);
+  const details = found.details.map((d) => d.trim());
+  const held = details.find((d) => /^held:/i.test(d));
+  if (held) refuse(`#${id} is held already (${held}); when it is ready: soloagile card move ${id} look`);
+  if (isLater({ ...found.card, details }, found.lane, today)) refuse(`#${id} can't be looked at before ${found.card.date.value}, so it wasn't skipped`);
+  const reason = waitsFor?.trim().replace(/\s+/g, ' ');
+  if (!details.some((d) => /^not looked yet:/i.test(d))) {
+    lines.splice(found.end, 0, `  not looked yet: once, ${today}${reason ? ` (waits for ${reason})` : ''}`);
+    return { board: lines.join('\n'), column: found.lane, said: `#${id}: not looked yet, once; the second time it is held` };
+  }
+  if (!reason) refuse(`#${id} was skipped once already, so now it is held; say what it waits for: soloagile card skip-look ${id} "…"`);
+  hold(lines, id, reason);
+  return { board: lines.join('\n'), column: found.lane, said: `#${id} is held until this is ready: ${reason}; then: soloagile card move ${id} look` };
 }
 
 // soloagile card note <number> "<line>" [--first]
@@ -420,6 +450,8 @@ export const CARD_USAGE = `soloagile card, run in the project's folder:
       done --nothing-to-see "<check>"    nothing-to-see habit on: Done without a look, once that check passed
       decision --option "…" --option "…" its options, lettered for you, in the same step
   soloagile card move <number> --top | --before <n> | --after <n>   its place in Up next; the next move starts the first card there
+  soloagile card skip-look <number> ["<what it waits for>"]   the user hasn't looked yet: counted once, held the second time;
+                                                    when it is ready, move it to look again
   soloagile card note <number> "<line>" [--first]   add a detail line, such as "tested: …"
   soloagile card choose <number> <letter>           the user's pick: its options become one "chosen" line
   soloagile card reword <number> "<start>" "<new line>"   change the detail line (or the title) that starts so
@@ -460,6 +492,7 @@ export function runCard(argv, { board, plan, archive, today, past = null, onChec
   const [first, second, third] = args.words;
   if (verb === 'add') return addCard(board, plan, { ...args, title: first, today, past });
   if (verb === 'move') return moveCard(board, archive, { ...args, id: numberOf(first), lane: second, stage: third, onCheck, today });
+  if (verb === 'skip-look') return skipLook(board, archive, { id: numberOf(first), waitsFor: second, today });
   if (verb === 'note') return noteCard(board, archive, { id: numberOf(first), line: second, first: args.first });
   if (verb === 'drop') return dropCard(board, archive, { id: numberOf(first), why: second, today });
   if (verb === 'reword') return rewordCard(board, archive, { id: numberOf(first), start: second, line: third });

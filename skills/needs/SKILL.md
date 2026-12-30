@@ -16,8 +16,8 @@ If there is no board, say so in one line and stop. The format and rules are in
 
 **Ask.** One question per card with AskUserQuestion, four questions to a call:
 decisions first, then looks, every waiting card in this one round before any other work.
-If the user named cards, ask only those. Skip a look dated `from <a later day>`: it can't
-happen yet.
+If the user named cards, ask only those. Skip a look dated `from <a later day>`, and
+one with a `held:` line: it can't happen yet.
 - The question names the card (`#12 …`) and says in a few words what to decide or
   check, with the link or command from the card's "to look" line.
 - A decision card offers its own options, the recommended one first. Leave out its
@@ -46,7 +46,11 @@ edit that finished a card.
   in `pm/decisions.md` like a decision's.
 - "Needs a change", or an answer that says what is wrong: ask what, if they haven't
   said. The card goes back to Doing, with a new first line saying what to fix.
-- "Not looked yet" leaves the card where it is.
+- "Not looked yet" is recorded with `soloagile card skip-look <number>`. A card that already
+  has a `not looked yet: once` line is held this time: say what it waits for, such as a build
+  or a device, asking if neither they nor the card has said (`soloagile card skip-look <number>
+  "<what it waits for>"`). It isn't asked again until `soloagile card move <number> look`,
+  which you run when that thing is ready.
 
 If that leaves a milestone with every card in Done and its "Done when" in `pm/plan.md`
 met, say so and offer `/soloagile:retro`, which closes the milestone and writes its
