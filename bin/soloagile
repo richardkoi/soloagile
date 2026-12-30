@@ -43,7 +43,7 @@ import { readFlags } from '../src/flags.js';
 import { basename, dirname, join, resolve } from 'node:path';
 import { archiveProject, finishedCards, openBoard, readArchive } from '../src/archive.js';
 import { buildProject } from '../src/build.js';
-import { endAway, startAway } from '../src/away.js';
+import { dueReport, endAway, startAway } from '../src/away.js';
 import { testsFirst } from '../src/testsfirst.js';
 import { stopCheck } from '../src/stopcheck.js';
 import { freeCardLocks, freeLock, holderText, listLocks, locksText, takeLock } from '../src/lock.js';
@@ -625,6 +625,9 @@ if (cmd === 'herdr') {
 if (cmd === 'usage') {
   const u = await readUsage();
   console.log(`soloagile: ${u.said}`);
+  // In a long run, a status report every 30 minutes (#387), for Claude to say in the chat.
+  const report = dueReport(process.cwd());
+  if (report) console.log(report);
   // 3: past the stop. 4: an address is set but gave no reading (#336). 0: go on, or no address.
   process.exit(u.stop ? 3 : u.unread ? 4 : 0);
 }

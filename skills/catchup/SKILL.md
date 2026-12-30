@@ -34,7 +34,7 @@ Then give the user, and nothing more:
 3. **Blocked on you** — with a board: the waiting cards from the summary, decisions
    then looks, one line each; `/soloagile:needs` asks them in full. Without a board:
    whatever the handoff flagged as needing an answer. Or "nothing". When the summary names
-   cards done on their check, without a look (a game project), add them in one line.
+   cards done on their check, without a look, add them in one line.
 4. **What's next** — with a board: the summary's next move first, then the Doing cards
    and the top of Up next, one line each with its #id, then how long Up next should
    take, from the line above. Without one: the handoff's options. A numbered list, one

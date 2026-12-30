@@ -20,8 +20,12 @@ in `pm/`. Follow these rules while you work here.
 - Keep the board live: Doing when a card's own build starts, one at a time, except
   parallel runs: each helper's card sits in Doing while it builds, so several can be there at once; Needs
   your look once live (deployed, or running where the user uses it); Needs your decision
-  when blocked on the user. Only the user's yes moves a card to Done, except a nothing-to-see
-  card in a project with the game habit on (the soloagile:game skill).
+  when blocked on the user. Only the user's yes moves a card to Done, except a
+  nothing-to-see card, which goes on its check (`card move <n> done --nothing-to-see
+  "<check>"`) while that habit is on.
+- A yes on a card not merged yet: `card move <n> doing --approved`, then `done --merged
+  "<check>"`. "Not looked yet": `card skip-look <n>`. A job only the user can do by hand
+  (measure, solder, plug in) isn't a decision: `card move <n> hands --place Bench --tool calipers`.
 - `soloagile board` prints the board without finished cards; `soloagile finished <n or M3>`
   prints finished ones in full.
 - A Doing card ends with its stage: `design`, `develop`, `test` or `release`.
@@ -59,7 +63,8 @@ in `pm/`. Follow these rules while you work here.
   does. A card's `still works:` lines (`card add --still-works "…"`) name behaviour it
   must not break: the build adds a test for each, beside the done when's.
 - **Test**: run the checks listed under `## Checks` in `pm/overview.md`, and write a
-  `tested:` line saying only what ran; what didn't goes on a `not tested:` line. For
+  `tested:` line saying only what ran; what didn't goes on a `not tested:` line. A `to look:`
+  line starts "needs your eyes" or "nothing to see"; a look is refused without one. For
   anything in a browser, run `soloagile shots <url>` and read its pictures; the phone shots are taken
   before the card moves to Needs your look. A new chart is checked on a busy project too.
   A new skill is run once for real, and its `tested:` line says what it did. A `not tested:`
@@ -67,8 +72,9 @@ in `pm/`. Follow these rules while you work here.
 - **Release**: commit without being asked, before Needs your look. Moves, renames and
   reformatting go in a commit of their own, apart from changes in behaviour. Deploy where there's a
   server, and write the release note.
-- **Feedback**: the user's look. When a milestone's last card is approved, run
-  `/soloagile:retro`. A check that needs days to pass becomes a follow-up card with a
+- **Feedback**: the user's look. When a milestone's last card is approved, or once its "Done
+  when" is met, run `/soloagile:retro`, moving any still-open card to another milestone first,
+  so a leftover never holds a finished milestone open. A check that needs days to pass becomes a follow-up card with a
   `not before <date>` line, and doesn't hold the card open. A look that only shows in real
   work gets a `not before` line naming that work, and is left out of the questions until then.
 

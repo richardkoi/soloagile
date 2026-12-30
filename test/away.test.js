@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import './isolate.js';
-import { awaySays, endAway, readAway, startAway } from '../src/away.js';
+import { awaySays, dueReport, endAway, readAway, startAway } from '../src/away.js';
 import { parseBoard } from '../src/board.js';
 import { buildProject } from '../src/build.js';
 import { parseHistory } from '../src/history.js';
@@ -125,4 +125,33 @@ test('a dead away run clears itself: the file names its session, and a build tha
   startAway(repo, new Date(), dead);
   await stopCheck({ cwd: repo, session_id: 's' });
   assert.equal(existsSync(join(repo, 'pm', 'away.json')), false, 'the Stop hook cleared it too');
+});
+
+test('a long run gets a status report every 30 minutes, and not before (#387)', () => {
+  const repo = project();
+  writeFileSync(join(repo, 'pm', 'history.md'), HISTORY);
+  const at = (t) => new Date(`2026-12-10T${t}:00`);
+  assert.equal(dueReport(repo, at('09:40')), null, 'no run, no report');
+  startAway(repo, at('09:00'));
+  assert.equal(dueReport(repo, at('09:29')), null);
+  const said = dueReport(repo, at('09:40'));
+  assert.match(said, /^Status at 09:40, 40 min in:/);
+  assert.match(said, /Now: #11 In hand/);
+  assert.match(said, /Next: #12 Next one/);
+  assert.match(said, /Ready: 1 this run \(#10\)/);
+  assert.match(said, /Left: 2 in Up next and 1 in Doing · likely/);
+  assert.match(said, /Waiting on the user: 2 looks/);
+  assert.equal(dueReport(repo, at('10:09')), null, 'counted from the last report');
+  assert.match(dueReport(repo, at('10:10')), /^Status at 10:10/);
+  assert.equal(readAway(repo).started.toISOString(), at('09:00').toISOString(), 'the run keeps its start');
+});
+
+test('soloagile usage prints the report when it is due, and the skills pass it on (#387)', () => {
+  const repo = project();
+  startAway(repo, new Date(Date.now() - 31 * 60000));
+  const run = () => spawnSync(process.execPath, [PM, 'usage'], { cwd: repo, encoding: 'utf8' }).stdout;
+  assert.match(run(), /Status at \d\d:\d\d, 31 min in:/);
+  assert.doesNotMatch(run(), /Status at/);
+  const skill = readFileSync(fileURLToPath(new URL('../skills/away/SKILL.md', import.meta.url)), 'utf8').replace(/\s+/g, ' ');
+  assert.match(skill, /Every 30 minutes it also prints a short status report: say it in the chat/);
 });

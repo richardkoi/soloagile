@@ -27,7 +27,7 @@ in `${CLAUDE_PLUGIN_ROOT}/SPEC.md`.
   --option "…"`. It refuses a wrong move and says why.
 - Check every card in Doing and Up next against this session's commits. Work that is
   live (deployed, or installed and running where the user uses it, for a local project)
-  moves to Needs your look, dated `live <today>`. Built but not yet live stays in
+  moves to Needs your look, dated `live <today>`, with its `tested:` and `to look:` lines. Built but not yet live stays in
   Doing, like unfinished work, and so does a Needs your look card that isn't live yet.
   A live look that the user can't do before a known day is dated `from <that day>`
   instead. Never move a card to Done — that takes the user's yes.
