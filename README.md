@@ -57,15 +57,15 @@ to Light or Dark instead.
 | You say | What happens |
 |---|---|
 | "catch me up" | Where you left off, what moved, what waits on you and what's next |
-| "what needs me" | Every waiting card as a multiple-choice question |
+| "what needs me" | Every waiting card as a multiple-choice question; looks over 14 days old are asked a milestone at a time |
 | "commit" | Claude reads the changes, runs the checks, then commits and pushes |
 | "done for today" | Claude tidies the board and writes a note for next time |
 | "retro" | At a milestone's end: what worked, what to change, what's next |
-| "I'm off to bed" | Claude asks every waiting question now, weighs Up next against your time away (offering Ideas to move up when there's little), builds while you're away, and saves. The page shows the run live: `Away · #318 in hand · 4 done · likely 15:40`. When Up next runs dry, it readies your next planning session instead. It ends on "Saved. Type /clear now." |
+| "I'm off to bed" | Claude asks every waiting question now, weighs Up next against your time away (offering Ideas to move up when there's little), builds while you're away, and saves. The page shows the run live: `Away · #318 in hand · 4 done · likely 15:40`. Every 30 minutes it reports in the chat: now, next, ready and how long is left. When Up next runs dry, it readies your next planning session instead. It ends on "Saved. Type /clear now." |
 | "build these in parallel" | Helpers build independent cards at once, each in its own copy of the code, then Claude merges them. Each helper commits failing tests first, adds no new package its card doesn't name, and is refused keys, tokens and .env; each branch gets a security scan, and a big or risky one a blind review, before it merges |
 | "what order should we build these in?" | Claude suggests an order for the milestones and Up next with a reason each, asks you questions to tweak it, then applies it. "Put #12 first" just moves that card |
 | "sort my tools" | Claude sorts the plugins, skills and MCP servers you have installed by project type, in one table you approve (see below) |
-| "turn the game habit on" | For a game: a card with nothing to see or hear goes to Done once its check passes, and the next session start names it in one line; milestones are a week of work, one open at a time; a small fault found during a card is fixed in that card. Off unless you turn it on, project by project |
+| "turn the game habit on" | For a game: milestones are a week of work, one open at a time; a small fault found during a card is fixed in that card. Off unless you turn it on, project by project |
 
 Each habit, away mode among them, can be switched off on the page's Settings tab.
 
@@ -153,8 +153,13 @@ Every card goes round six stages, and a bar on the card shows how far round it i
 - A card reaches you already tested, with a line saying what was checked.
 - A look that can only happen in real work (your next new project, a real away day) waits
   for it, with a `not before` line, and isn't asked until then.
-- Only your yes moves a card to Done. In a game with the game habit on, a card with nothing
-  to see or hear goes to Done once its check passes, and you hear of it in one line.
+- Only your yes moves a card to Done, except one with nothing to see or hear: it goes to Done
+  once its check passes, and you hear of it in one line. `soloagile set nothing-to-see off`
+  switches that off.
+- A look you skip twice is held until its build or device is ready.
+- A yes on a card that isn't merged yet sticks: no second look.
+- Jobs only you can do, such as measuring or plugging in, sit in a lane of their own, **Your
+  hands**, grouped by place and tool.
 
 The lane called **Waiting on you** holds what needs your answer or your look, so you
 can tell at a glance whether Claude is waiting for you.

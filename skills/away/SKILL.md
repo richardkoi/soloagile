@@ -27,7 +27,9 @@ about 07:00, a work day about 9 hours), else take 8 hours. Compare it with Up ne
 guess above, the surely figure, leaving out cards that wait on the user. Then one round,
 four questions to an AskUserQuestion call, before any building:
 - every Needs your decision card, as the needs skill asks them (`/soloagile:needs`);
-- every Needs your look card, with "Yes, done", "Needs a change" and "Not looked yet";
+- every Needs your look card, with "Yes, done", "Needs a change" and "Not looked yet",
+  as the needs skill asks them: looks over 14 days old a milestone at a time (`soloagile card
+  old-looks`), and a held one not at all;
 - the design of every Up next card of 3 points or more that has no chosen approach: write
   its options on the card first (`soloagile card note <n> "a) …"`), with a picture of
   each for anything visual (`soloagile design`), then ask it like a design card;
@@ -44,7 +46,8 @@ Run `soloagile away start`, so the page shows the run as it goes. Then work with
 
 **3. Build Up next in order**, one card at a time, round the whole wheel: move it to
 Doing, build it, run the project's checks, write its `tested:` line and a `to look:` line,
-commit it, and move it to Needs your look. The move prints what's left of the run ("What's
+commit it, and move it to Needs your look; a nothing-to-see card goes to Done instead, with
+`soloagile card move <n> done --nothing-to-see "<check>"`, unless that habit is off. The move prints what's left of the run ("What's
 left: 3 in Up next · likely …"): say that line, then go on to the next card. A card
 command that says a card has run past its range prints it too: say it then as well.
 - A card with a `needs: <name>` line uses something projects share, such as Godot, the
@@ -59,6 +62,8 @@ command that says a card has run past its range prints it too: say it then as we
   with the question written on it.
 - A card that fails its checks twice, or turns out bigger than its points: leave a line
   on it saying what was found, move it to Needs your decision, and go on to the next.
+- A card in Doing with an `approved <date>` line has the user's yes and waits only for its
+  merge: merge it, run the checks, and `soloagile card move <n> done --merged "<check>"`.
 - While something slow runs, such as a long test or build, start the next card that
   can't disturb it.
 - Between cards, run `soloagile usage`. It prints the week's usage, and the 5 hours' too

@@ -105,17 +105,18 @@ Claude keeps it current as the work happens; the user reads it on a desktop or a
   something slow runs, what the user mentions becomes a card, about 15 cards per milestone
   (`card add` warns past it), questions in batches, a page of pictures per card,
   pictures from a kept script, the weekly clean-up with a day-end backup, retro
-  lessons as standing rules, and the game habit.
+  lessons as standing rules, nothing-to-see cards done on their check, and the game habit.
+- **The nothing-to-see habit (#381)** is on in every project until `soloagile set
+  nothing-to-see off`. A card with nothing to see or hear goes to Done once its named check
+  passes, with `soloagile card move <n> done --nothing-to-see "<check>"`, which adds a
+  `nothing to see: done when <check> passed, without a look` line and dates the card
+  `checked <date>`. The move refuses with the habit off, to any lane but Done, from any lane
+  but Doing or Needs your look, without a `tested:` line or a `to look: nothing to see` line,
+  and for a card with "needs your eyes" anywhere on it. Like a look, it clears the card's
+  shots folders, and from Doing it writes the card's cost row. For their 48 hours on the
+  board's Done, the session start names them in one line ("done without your look: #12, #14").
 - **The game habit (#373)** is off unless a project switches it on (`soloagile set game on`),
-  and carries the `/soloagile:game` skill. With it on: a card with nothing to see or hear
-  goes to Done once its named check passes, with `soloagile card move <n> done
-  --nothing-to-see "<check>"`, which adds a `nothing to see: done when <check> passed,
-  without a look` line and dates the card `checked <date>`. The move refuses without the
-  habit, to any lane but Done, from any lane but Doing or Needs your look, without a
-  `tested:` line or a `to look: nothing to see` line, and for a card with "needs your eyes"
-  anywhere on it. Like a look, it clears the card's shots folders, and from Doing it writes
-  the card's cost row. For their 48 hours on the board's Done, the session start names them in one line
-  ("done without your look: #12, #14"). Milestones are a week of work: `card move` warns when
+  and carries the `/soloagile:game` skill. Milestones are a week of work: `card move` warns when
   a card starts a milestone while another is in progress, and the 15-card warning is off.
   A small fault found during a card is fixed in that card.
 - **Standing rules**: in a retro, each change the user picks also becomes a numbered rule
@@ -308,7 +309,12 @@ Claude keeps it current as the work happens; the user reads it on a desktop or a
 ### board.md
 
 The six columns, always in this order and always present, even when empty:
-**Ideas → Up next → Doing → Needs your look → Needs your decision → Done**.
+**Ideas → Up next → Doing → Needs your look → Needs your decision → Done**. A board may have a
+  seventh, **Your hands**, just before Done (#383): jobs only the user can do by hand, such as
+  measuring or plugging in. Its first card brings the heading: `soloagile card move <n> hands
+  --place Bench --tool calipers`, which writes a `place: Bench · calipers` line. The page
+  groups the lane by place and tool, and the home page counts it apart from what waits on
+  the user's answer or look.
 
 - **One line per card:** `- #id title · milestone · points · stage · date`. Indented lines
   underneath are its optional description. The first is the short line the card
@@ -646,6 +652,21 @@ stay as they are; the stage says how far round a card is.
 
 - **A milestone closes when its "Done when" is met (#377):** its retro runs, and any
   still-open card moves to another milestone first.
+- **A look says what to look at (#381).** A card moves to Needs your look only with a `tested:`
+  and a `to look:` line; the second starts "needs your eyes" or "nothing to see".
+- **A look skipped twice is held (#385).** `soloagile card skip-look <n>` counts a "Not looked
+  yet" (`not looked yet: once, <date>`). The second time it takes what the look waits for and
+  writes `held: <that>`: the card shows as Later and isn't asked until `card move <n> look`.
+- **Old looks are asked by milestone (#382).** `soloagile card old-looks` lists looks over 14
+  days old; `card old-looks M3 approve|drop|park [numbers]` applies one answer to them, all or
+  nothing, with `--why` for a drop and `--waits-for` for a park.
+- **A yes sticks until the merge (#384).** A card approved before it is merged waits in Doing
+  with `approved <date>: waits for its merge and checks` (`card move <n> doing --approved`),
+  and goes to Done with `card move <n> done --merged "<check>"`, with no second look. Any
+  other lane drops the yes.
+- **A long run reports by itself (#387).** During an away run, `soloagile usage` prints a short
+  status report once 30 minutes have passed since the last one: now, next, ready, what's
+  left and what waits on the user.
 - **`/soloagile:retro` closes a milestone.** Claude drafts a few points under each part from the
   milestone's cards, decisions and commits, and the user picks, with room for their own. Open
   questions are asked first, one by one. The retro is saved in `decisions.md`; each
