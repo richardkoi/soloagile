@@ -47,7 +47,7 @@ const root = () => mkdtempSync(join(tmpdir(), 'pm-home-'));
 
 // A summary as listProjects returns it, for the pure render tests.
 const summary = (folder, over = {}) => ({
-  folder, href: `/${folder}/`, name: folder, updated: Date.now(), decide: 0, look: 0, current: null, done: 0, total: 0, ...over,
+  folder, href: `/${folder}/`, name: folder, updated: Date.now(), decide: 0, look: 0, hands: 0, overdue: [], current: null, done: 0, total: 0, ...over,
 });
 
 test('lists only project folders that have a page', () => {
