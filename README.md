@@ -57,6 +57,7 @@ to Light or Dark instead.
 |---|---|
 | "catch me up" | Where you left off, what moved, what waits on you and what's next |
 | "what needs me" | Every waiting card as a multiple-choice question; looks over 14 days old are asked a milestone at a time |
+| "status report" or "eta" | One short answer, then the work goes on: what is being built, what's next, when the next build is ready and what's blocked |
 | "commit" | Claude reads the changes, runs the checks, then commits and pushes |
 | "done for today" | Claude tidies the board and writes a note for next time |
 | "retro" | At a milestone's end: what worked, what to change, what's next |

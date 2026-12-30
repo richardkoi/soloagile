@@ -279,6 +279,9 @@ Claude keeps it current as the work happens; the user reads it on a desktop or a
     before` line), and the one next move: a decision, then a look, then a Doing card, then
     the first Up next card that can start. The catchup skill loads it instead of the whole
     board, which on 2026-10-22 was 44,549 characters on weatherglider against 907 (#171).
+  - `soloagile status` prints four lines (#386): Now, Next, Next build ready and Blocked,
+    from the board, `history.md` and the clock. The status skill says them, so "eta" never
+    reads the whole board. Its time counts a card's minutes in Doing only.
   - `soloagile board --json` gives the board in one fixed shape for other tools, such as a
     Herdr add-on, so they never parse the Markdown (#193): `format` (1), `project`, `page`,
     `counts` (decisions, looks, waiting, doing, upNext, ideas, done), `next` (the same move
@@ -706,6 +709,7 @@ stay as they are; the stage says how far round a card is.
 | Starting a new project | `/soloagile:init` runs automatically and creates `pm/` from starter files |
 | An existing project gets its page | `/soloagile:init` builds the board, plan and release notes from its handoff files, then shrinks those files |
 | The user says "what needs me" | `/soloagile:needs` asks about every waiting card as multiple choice, moves the cards and logs the answers |
+| The user says "status report" or "eta" | `/soloagile:status` says what `soloagile status` prints, in one short answer, and the work goes on |
 | A session opens, or after `/clear` or a compaction | A hook shows what waits on the user, and gives Claude the short rules (`rules.md`) and the board |
 | The user says "catch me up", "commit", "done for today", or "retro" | Claude runs `/soloagile:catchup`, `/soloagile:commit`, `/soloagile:save`, or `/soloagile:retro` |
 | The user says "deploy" or "ship it" | Claude deploys the way the project's own docs say |
@@ -837,6 +841,7 @@ soloagile/
   src/learning.js         the Reports tab's "Are the guesses learning?" (tested)
   src/guess.js            soloagile guess: a new card's time range from its finished cards; card add and the session start use it (tested)
   src/next.js             soloagile next: the board in a few lines and the one next move; the catchup skill loads it (tested)
+  src/status.js           soloagile status: now, next, when the next build is ready, what is blocked; the status skill says it (tested)
   src/switch.js           a project's type, its tool switches and their undo, the tools for a moment (tested)
   src/toollist.js         the user's own tool list, checked and saved whole (tested)
   src/tools.js            the plugins, skills and MCP servers installed, on or off in a project (tested)

@@ -46,6 +46,7 @@ option off, nothing is saved until you say so. `/config` changes it.
 - **"deploy"** or **"ship it"**: put it online, the way the project's own docs say, with a release note
 - **"done for today"** or `/soloagile:save`: end the session
 - **"what needs me"** or `/soloagile:needs`: answer everything waiting on you, as multiple choice
+- **"status report"** or **"eta"**, or `/soloagile:status`: what's being built, what's next, when it's ready and what's blocked
 - **"retro"** or `/soloagile:retro`: when a milestone's last card is approved, look back and pick what's next
 - `/soloagile:init`: gives a project its page. A new project gets two short rounds of questions and one plan to approve; one with old handoff files gets its board built from those
 - **"sort my tools"** or `/soloagile:tools`: which of your plugins, skills and MCP servers each type of project loads

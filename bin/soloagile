@@ -9,6 +9,7 @@
 //        soloagile milestone move M<n> --top|--before|--after M<m>   the order milestones are built in
 //        soloagile archive [repo]   move finished cards' text to pm/finished-cards.md, then build
 //        soloagile board [repo] [--json]   print the board without its finished cards; --json for other tools
+//        soloagile status [repo]    now, next, when the next build is ready and what's blocked, in four lines
 //        soloagile finished <milestone or card number>…   print finished cards in full
 //        soloagile set [habit on|off] [--all]   switch a habit (src/habits.js); alone, list them
 //        soloagile pictures <card> [files…] [--url …] [--caption …] [--by …]   a card's page of pictures
@@ -54,6 +55,7 @@ import { isPmProject, runHook } from '../src/hook.js';
 import { buildAll, buildHome } from '../src/home.js';
 import { initProject, interviewFor, localDate } from '../src/init.js';
 import { nextText } from '../src/next.js';
+import { statusText } from '../src/status.js';
 import { parseBoard, parsePlan } from '../src/board.js';
 import { commitHandoff, refreshOthers, rulesText, savesAtEnd, sessionStartOutput } from '../src/session.js';
 import { onHome, pageUrl, projectsFolderOf, readSettings } from '../src/settings.js';
@@ -98,6 +100,7 @@ const COMMANDS = [
   ['archive [repo]', "move finished cards' text to pm/finished-cards.md, then build"],
   ['board [repo] [--json]', 'print the board without its finished cards; --json gives it in one fixed shape for other tools'],
   ['next [repo]', 'the board in a few lines, and the one move to make next'],
+  ['status [repo]', "now, next, when the next build is ready and what's blocked, in four lines"],
   ['finished <milestone or card number>…', 'print finished cards in full'],
   ['set [habit on|off] [--all]', 'switch a habit for this project, or every project; alone, list them'],
   ['pictures <card> [files…] [--url <address>] [--caption "…"] [--by "<command>"]', "a card's own page of pictures, and the script that takes them again"],
@@ -365,6 +368,17 @@ if (cmd === 'next') {
   const plan = resolve(repo, 'pm', 'plan.md');
   const name = (existsSync(plan) && parsePlan(readFileSync(plan, 'utf8')).title) || basename(resolve(repo));
   console.log(nextText(parseBoard(readFileSync(file, 'utf8')), { name, today: localDate() }));
+  process.exit(0);
+}
+
+if (cmd === 'status') {
+  // What the status skill says (#386): four lines, so "eta" never reads the whole board.
+  const file = resolve(repo, 'pm', 'board.md');
+  if (!existsSync(file)) {
+    console.error(`soloagile: no pm/board.md in ${resolve(repo)}`);
+    process.exit(1);
+  }
+  console.log(statusText(parseBoard(readFileSync(file, 'utf8')), readGuess(repo)));
   process.exit(0);
 }
 

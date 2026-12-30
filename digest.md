@@ -1,6 +1,6 @@
 # soloagile, in short
 
-This project's page (board, plan, reports, releases, docs, links) is kept in `pm/`.
+This project's page (board, plan, reports, docs) is kept in `pm/`.
 - `pm/board.md` is the only task list. Change it with `soloagile card` (alone, it lists every form), joined to other work with `&&`. Never edit `pm/index.html`.
 - Move a card to Doing before its first edit, one at a time; to Needs your look once live; to Needs your decision when blocked on the user, or Your hands for a job only they can do. Only the user's yes moves a card to Done (or a nothing-to-see card's check, that habit on).
 - A new card gets points (1, 2, 3, 5, 8; 13 means split it), a milestone from `pm/plan.md`, and a done when that names only projects on this machine. Each `still works:` line on a card (`card add --still-works "…"`) gets a test that the behaviour still works.
@@ -11,7 +11,7 @@ This project's page (board, plan, reports, releases, docs, links) is kept in `pm
 - Release: commit without being asked, before Needs your look; deploy where there's a server; write the release note.
 - Questions are multiple choice with an open option; one that can wait becomes a Needs your decision card; answers go in `decisions.md`.
 - Card notes are one short line. Every address you create goes in `pm/links.md`, never as `file://`.
-- Plain words run the skills: "catch me up" catchup, "commit" commit, "what needs me" needs, "done for today" save, "retro" retro, "I'm off to bed" or "I'm off to work" away, "build these in parallel" parallel, "what order" order, "sort my tools" tools.
+- Plain words run the skills: "catch me up" catchup, "commit" commit, "what needs me" needs, "eta" status, "done for today" save, "retro" retro, "I'm off to bed" or "I'm off to work" away, "build these in parallel" parallel, "what order" order, "sort my tools" tools.
 
 ## Compact instructions
 When this conversation is compacted, keep: the card in hand (its number, stage and done when), the names of failing tests and what they said, and each decision the user made this session.
