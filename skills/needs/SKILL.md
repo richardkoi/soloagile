@@ -55,6 +55,10 @@ move <number> done` finishes a card and moves its text to `pm/finished-cards.md`
 command can't do, such as taking a line out, and run `soloagile archive` after a hand
 edit that finished a card.
 - A look the user approved moves to Done, dated today; the move drops its "to look" line.
+- An approved card that isn't merged yet (its lines name a branch or say so) goes to Doing
+  instead: `soloagile card move <number> doing --approved`. The yes sticks: it goes to Done after
+  its merge and checks, with no second look. This holds for old looks too: leave such a card
+  out of the group's approve command.
 - An answer about old looks is one command for the whole group. Name the cards you asked
   about, so none the user didn't see goes with them:
   - `soloagile card old-looks <M> approve <numbers>`

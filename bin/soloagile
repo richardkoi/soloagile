@@ -780,7 +780,8 @@ if (cmd === 'card') {
     // What the build cost (#280): the usage reading as it starts, and its row in
     // pm/runs/costs.md as it lands, the same way for a fleet run and a normal build.
     // A card done on its check straight from Doing lands without a look, so its row is written then.
-    if (argv[0] === 'move' && (r.column === 'Doing' || r.column === 'Needs your look' || (r.checked && r.from === 'Doing'))) {
+    // An approved card's wait for its merge (#384) is no build, so it has no reading either way.
+    if (argv[0] === 'move' && !r.waited && (r.column === 'Doing' || r.column === 'Needs your look' || (r.checked && r.from === 'Doing'))) {
       const id = Number(argv[1].replace('#', ''));
       const usage = await readUsage();
       if (r.column === 'Doing') await recordUsageStart(here, id, usage);

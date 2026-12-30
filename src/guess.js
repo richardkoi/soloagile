@@ -8,6 +8,7 @@
 // holds about 6 in 10 new cards, so the range is honest about how sure it is.
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { isApproved } from './board.js';
 import { parseHistory } from './history.js';
 import { MOVED_AFTER } from './reports.js';
 
@@ -245,9 +246,10 @@ export function byWhen(from, minutes) {
 }
 
 // A milestone's cards still to build: in Up next, Doing, or a design waiting on the user.
+// An approved card waiting in Doing for its merge (#384) is built, so it counts nowhere below.
 export function cardsLeft(board, id) {
   const lanes = ['Up next', 'Doing', 'Needs your decision'];
-  return board.columns.filter((c) => lanes.includes(c.name)).flatMap((c) => c.cards).filter((c) => c.milestone === id && c.points !== null).length;
+  return board.columns.filter((c) => lanes.includes(c.name)).flatMap((c) => c.cards).filter((c) => c.milestone === id && c.points !== null && !isApproved(c)).length;
 }
 
 // ---- What's left during a run (#210) ----------------------------------------------------
@@ -257,7 +259,7 @@ export function cardsLeft(board, id) {
 // Doing cards that have been in Doing longer than the top of their range:
 // [{ id, minutes, high }]. Minutes count every spell, the open one up to `now`.
 export function overrunning(events, board, now = new Date()) {
-  const doing = board.columns.find((c) => c.name === 'Doing')?.cards ?? [];
+  const doing = (board.columns.find((c) => c.name === 'Doing')?.cards ?? []).filter((c) => !isApproved(c));
   const out = [];
   for (const card of doing) {
     if (!card.range) continue;
@@ -282,7 +284,7 @@ export function overrunning(events, board, now = new Date()) {
 // the open spell in Doing began, less the minutes earlier spells already spent. Map id → Date;
 // a card with no guess has none.
 export function dueTimes(events, board) {
-  const doing = board.columns.find((c) => c.name === 'Doing')?.cards ?? [];
+  const doing = (board.columns.find((c) => c.name === 'Doing')?.cards ?? []).filter((c) => !isApproved(c));
   const due = new Map();
   for (const card of doing) {
     if (card.guess == null) continue;
@@ -303,7 +305,7 @@ export function dueTimes(events, board) {
 
 // "What's left: 2 in Up next and 1 in Doing · likely 40 min (by 17:20) · surely 1 h (by 17:40)".
 export function leftSays(events, board, now = new Date()) {
-  const count = (name) => (board.columns.find((c) => c.name === name)?.cards ?? []).filter((c) => c.points !== null).length;
+  const count = (name) => (board.columns.find((c) => c.name === name)?.cards ?? []).filter((c) => c.points !== null && !isApproved(c)).length;
   const [next, doing] = [count('Up next'), count('Doing')];
   if (!next && !doing) return "What's left: nothing in Up next or Doing.";
   const parts = [next && `${next} in Up next`, doing && `${doing} in Doing`].filter(Boolean).join(' and ');

@@ -70,7 +70,17 @@ against the code: fix a real one on the branch in one commit; note a wrong one o
 Then `git merge --no-ff <branch>`, and run the project's checks. A merge that conflicts, or checks that fail: stop merging
 that branch (`git merge --abort`), note what happened on the card, and move it to Needs
 your decision. For each card that merged and passed: write its `tested:` and `to look:`
-lines and move it to Needs your look.
+lines and move it to Needs your look. One whose `to look:` line says nothing to see goes to Done
+instead, unless the habits above list `nothing-to-see` as `off`: `soloagile card move <n> done
+--nothing-to-see "<the check that passed>"`.
+
+**Approved cards** are the ones in Doing with a line `approved <date>: waits for its merge and
+checks`: the user has said yes, and only the merge is left. Merge their branches the same way,
+one at a time, and don't ask for a second look: once the checks pass, `soloagile card move <n>
+done --merged "<the check that passed>"`. Only when the merge changes what the user saw, such as
+a conflict settled in favour of the other side, does it go back: say what changed in its `to
+look:` line, then `soloagile card move <n> look`. When the merge or its checks fail, note why on
+the card and leave it in Doing with its yes until that is fixed.
 
 **5. Clear up**: remove each merged helper's worktree and branch (`git worktree remove`,
 `git branch -d`); `soloagile cleanup` also clears merged worktrees later.

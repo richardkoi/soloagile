@@ -4,7 +4,7 @@
 // `soloagile build` checks it afterwards. Everything here is text in, text out.
 import { finishedCards, archivedDetails } from './archive.js';
 import { readFlags } from './flags.js';
-import { COLUMNS, HANDS, MARKS, SCALE, guessText, isLater, parseBoard, parseCardLine, parsePlan } from './board.js';
+import { APPROVED, COLUMNS, HANDS, MARKS, SCALE, guessText, isLater, parseBoard, parseCardLine, parsePlan } from './board.js';
 
 // A move that would leave the board wrong. Its message says what to do instead.
 export class Refused extends Error {}
@@ -150,7 +150,9 @@ function placeAt(lines, id, { top, before, after }) {
 // --nothing-to-see "<check>" (#373, #381): with the nothing-to-see habit on (onCheck), a card nobody
 //   needs to see or hear goes to Done once that check passes, dated "checked" so the session
 //   start names it.
-export function moveCard(boardMd, archiveMd, { id, lane, stage, design = false, from, options = [], top = false, before, after, nothingToSee, place, tool, onCheck = false, today }) {
+// doing --approved, then done --merged "<check>" (#384): a yes on a card not merged yet is kept
+//   while it waits in Doing, and it is Done once that check passes, with no second look.
+export function moveCard(boardMd, archiveMd, { id, lane, stage, design = false, from, options = [], top = false, before, after, nothingToSee, approved = false, merged, place, tool, onCheck = false, today }) {
   const placed = top || before !== undefined || after !== undefined;
   const lines = boardMd.split('\n');
   const found = find(lines, id) ?? refuse(gone(archiveMd, id));
@@ -191,6 +193,20 @@ export function moveCard(boardMd, archiveMd, { id, lane, stage, design = false, 
     if (has((d) => /needs your eyes/i.test(d))) refuse(`#${id} says it needs the user's eyes, so it waits for their look: soloagile card move ${id} look`);
     if (!has((d) => /^to look:\s*nothing to see/i.test(d))) refuse(`#${id} has no "to look: nothing to see" line; when unsure, it needs the user's eyes: soloagile card move ${id} look`);
   }
+  const yes = found.lane === 'Doing' && details.map((d) => d.trim().match(APPROVED)?.[1]).find(Boolean);
+  if (approved) {
+    if (column !== 'Doing') refuse(`--approved is for a card the user said yes to that still has to be merged: soloagile card move ${id} doing --approved`);
+    if (found.lane !== 'Needs your look') refuse(`#${id} is in ${found.lane}; only a card in Needs your look can be approved`);
+    if (stage && stage !== 'release') refuse('an approved card waits at release, so leave the stage out');
+  }
+  if (merged !== undefined) {
+    if (column !== 'Done') refuse(`--merged is for an approved card going to Done: soloagile card move ${id} done --merged "<the check that passed>"`);
+    if (!yes) refuse(`#${id} has no yes waiting for its merge; it goes to a look first: soloagile card move ${id} look`);
+    if (!merged.trim()) refuse(`name the check that passed: soloagile card move ${id} done --merged "node --test"`);
+  } else if (column === 'Done' && yes) refuse(`#${id} is approved and waits for its merge; once it is merged and checked: soloagile card move ${id} done --merged "<the check that passed>"`);
+  // The yes stands only while the card waits in Doing: anywhere else it is asked again.
+  if (column !== 'Doing' || approved) details = details.filter((d) => !APPROVED.test(d.trim()));
+  if (approved) details = [...details, `  approved ${today}: waits for its merge and checks`];
   if ((place !== undefined || tool !== undefined) && column !== HANDS) refuse(`--place and --tool are for a job for the user's hands: soloagile card move ${id} hands --place Bench --tool calipers`);
   if (column === HANDS) {
     // Where and with what, so the lane can group its jobs (#383). A new place replaces the old line.
@@ -209,7 +225,7 @@ export function moveCard(boardMd, archiveMd, { id, lane, stage, design = false, 
   if (column === 'Doing') {
     sized();
     if (stage && !DOING_STAGES.includes(stage)) refuse(`"${stage}" is not a stage; use ${DOING_STAGES.slice(0, -1).join(', ')} or ${DOING_STAGES.at(-1)}`);
-    card.stage = stage ?? 'develop';
+    card.stage = stage ?? (approved || yes ? 'release' : 'develop');
   }
   if (column === 'Needs your look') {
     sized();
@@ -230,6 +246,7 @@ export function moveCard(boardMd, archiveMd, { id, lane, stage, design = false, 
   if (column === 'Done') {
     card.date = { label: nothingToSee !== undefined ? 'checked' : null, value: today };
     if (nothingToSee !== undefined) details = [...details, `  nothing to see: done when ${nothingToSee.trim()} passed, without a look`];
+    if (merged !== undefined) details = [...details, `  approved ${yes}, merged ${today}: ${merged.trim().replace(/\s+/g, ' ')} passed`];
     // It has been looked at, so what to look at goes (#371).
     details = details.filter((d) => !/^to look:/i.test(d.trim()));
   }
@@ -244,7 +261,7 @@ export function moveCard(boardMd, archiveMd, { id, lane, stage, design = false, 
   // A look nobody needs (#381): said, not refused, and only when the command it names would work.
   const unseen = onCheck && column === 'Needs your look' && has((d) => /^to look:\s*nothing to see/i.test(d)) && !has((d) => /needs your eyes/i.test(d));
   const hint = unseen ? `#${id} says there is nothing to see, so it needs no look: soloagile card move ${id} done --nothing-to-see "<the check that passed>"` : null;
-  return { board: lines.join('\n'), column, from: found.lane, checked: nothingToSee !== undefined, hint, said: `#${id} is in ${where}` };
+  return { board: lines.join('\n'), column, from: found.lane, checked: nothingToSee !== undefined, waited: approved || Boolean(yes), hint, said: `#${id} is in ${where}` };
 }
 
 // Holds a look until what it waits for is ready (#385): it isn't asked again before that.
@@ -472,8 +489,8 @@ export function showCard(boardMd, archiveMd, { id }) {
 
 // The command line after "soloagile card": a verb, then words and --flags in any order.
 // Returns { verb, args } with every flag by name; --note and --option may repeat.
-const FLAGS = { '--milestone': 'milestone', '-m': 'milestone', '--points': 'points', '-p': 'points', '--lane': 'lane', '--done-when': 'doneWhen', '--note': 'notes', '--option': 'options', '--from': 'from', '--title': 'title', '--guess': 'guess', '--before': 'before', '--after': 'after', '--mark': 'mark', '--still-works': 'stillWorks', '--nothing-to-see': 'nothingToSee', '--place': 'place', '--tool': 'tool', '--why': 'why', '--waits-for': 'waitsFor' };
-const SWITCHES = { '--design': 'design', '--first': 'first', '--top': 'top', '--waits-on-run': 'waitsOnRun' };
+const FLAGS = { '--milestone': 'milestone', '-m': 'milestone', '--points': 'points', '-p': 'points', '--lane': 'lane', '--done-when': 'doneWhen', '--note': 'notes', '--option': 'options', '--from': 'from', '--title': 'title', '--guess': 'guess', '--before': 'before', '--after': 'after', '--mark': 'mark', '--still-works': 'stillWorks', '--nothing-to-see': 'nothingToSee', '--place': 'place', '--tool': 'tool', '--why': 'why', '--waits-for': 'waitsFor', '--merged': 'merged' };
+const SWITCHES = { '--design': 'design', '--first': 'first', '--top': 'top', '--waits-on-run': 'waitsOnRun', '--approved': 'approved' };
 export function parseCardArgs(argv) {
   const [verb, ...rest] = argv;
   const spec = {};
@@ -512,6 +529,8 @@ export const CARD_USAGE = `soloagile card, run in the project's folder:
   soloagile card move <number> ideas|next|doing|look|decision|hands|done
       hands --place Bench --tool calipers  a job only the user can do by hand; the tool can be left out
       doing design|develop|test|release  a Doing card's stage; also changes it
+      doing --approved                   the user said yes to a look that isn't merged yet: it waits in Doing
+      done --merged "<check>"            that card, once it is merged and the check passed: no second look
       look                               needs its "tested:" and "to look:" lines
       look --from 2026-10-20             a look that can't happen before that day
       decision --design                  a design waiting for a yes
