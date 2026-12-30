@@ -739,7 +739,9 @@ soloagile names no one's tools. It finds what is installed and follows a list th
   a `needs: godot` line. A lock whose process is gone is stale and cleared by the next taker.
 - **Parallel helpers keep the fleet's checks (M46).** Each helper commits its failing tests
   first as `tests: #<n> …`, and `soloagile tests-first <branch>` refuses a branch whose test
-  files changed after that commit unless the card has a `tests changed:` line (#309). Each
+  files changed after that commit unless the card has a `tests changed:` line (#309). A project
+  with tests kept elsewhere names those folders in `pm/settings.json`, such as
+  `{"testFolders": ["tools/checks/"]}`, counted from the repo's root (#380). Each
   branch gets `soloagile fleet scan` before it merges, hits going on the card (#310); a 3+
   point or risky card's branch gets one blind Milo review, each finding checked once (#311).
   A helper adds no new package unless its card names it (#314), and runs on Sonnet for 1-2
