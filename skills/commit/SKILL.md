@@ -27,7 +27,8 @@ Do this in order, and stop at the first thing that fails:
 3. **Update the board**, if the project has `pm/board.md`: a card this commit
    finishes moves to Needs your look (`soloagile card move <number> look`, after its
    `tested:` and `to look:` lines are on it), only if its work is already live where the user uses it. Work that still has to be deployed stays in
-   Doing; the deploy moves it. Include the `pm/*.md` changes in the commit.
+   Doing; the deploy moves it. A Doing card with an `approved <date>` line has the user's
+   yes: once merged, `soloagile card move <number> done --merged "<check>"`. Include the `pm/*.md` changes in the commit.
 4. **Commit**, chained on the checks' own exit code: `npm test && git commit …`, never
    on a grep or tail of their output, which passes even when they fail. Match the style of the recent messages above. Subject line says
    what changed and why, not which files moved. If the user gave a message in the

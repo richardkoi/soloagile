@@ -105,12 +105,12 @@ test("the key has a Hands row, and names the lane's colour (#383)", () => {
 });
 
 test('an approved Doing card wears an "Approved, to merge" chip on its face and in its pop-up; another does not (#383)', () => {
-  const { html } = page(boardMd({ doing: "- #12 Built · M2 · 1 pt · release\n  done when: x\n  approved 2026-12-29: waits for its merge\n- #13 Building · M2 · 1 pt\n  done when: approved 2026-12-29: not at the line's start" }));
+  const { html } = page(boardMd({ doing: "- #12 Built · M2 · 1 pt · release\n  done when: x\n  approved 2026-12-29: waits for its merge and checks\n- #13 Building · M2 · 1 pt\n  done when: approved 2026-12-29: not at the line's start" }));
   const chip = /<span class="tag st-go">(?:(?!<\/span>).)*Approved, to merge<\/span>/g;
   const [first, second] = lane(html, 'doing').split('data-id="13"');
   assert.equal(first.match(chip)?.length, 2, 'the face and the pop-up');
   assert.doesNotMatch(second, chip);
-  const waiting = page(boardMd({ look: '- #14 Look · M2 · 1 pt · live 2026-12-29\n  tested: x\n  approved 2026-12-29: x' }));
+  const waiting = page(boardMd({ look: '- #14 Look · M2 · 1 pt · live 2026-12-29\n  tested: x\n  approved 2026-12-29: waits for its merge and checks' }));
   assert.doesNotMatch(waiting.html, chip, 'only in Doing');
 });
 
@@ -225,7 +225,7 @@ test('six lanes in one row on a desktop, folded or not, each name in full at 140
 });
 
 test("six in a row, nothing on a card's face runs past its edge, and a milestone's number is never cut (#383)", noBrowser, async () => {
-  const { out } = project(boardMd({ look: '- #64 No false alarms · M10 · 3 pts · live 2026-12-08\n  tested: x', doing: '- #12 Built · M12 · 3 pts · ~40 min · release\n  done when: x\n  approved 2026-12-29: x' }));
+  const { out } = project(boardMd({ look: '- #64 No false alarms · M10 · 3 pts · live 2026-12-08\n  tested: x', doing: '- #12 Built · M12 · 3 pts · ~40 min · release\n  done when: x\n  approved 2026-12-29: waits for its merge and checks' }));
   const over = `[...document.querySelectorAll('.lane-body > .card-x')].flatMap((card) => {
     const edge = card.getBoundingClientRect().right;
     const past = [...card.querySelectorAll(':scope > :not(dialog), :scope > :not(dialog) *')].filter((e) => e.getBoundingClientRect().right > edge).map((e) => e.className || e.tagName);
@@ -269,7 +269,7 @@ test("the milestone menu, Show all and search work around the lane's headings (#
 });
 
 test('the Hands pill and the Approved chip read at 4.5:1 or better on their cards, light and dark (#383)', noBrowser, async () => {
-  const { out } = project(boardMd({ doing: '- #12 Built · M2 · 1 pt\n  done when: x\n  approved 2026-12-29: x' }));
+  const { out } = project(boardMd({ doing: '- #12 Built · M2 · 1 pt\n  done when: x\n  approved 2026-12-29: waits for its merge and checks' }));
   // Paints each background from the page in to the pill, one over the other, then its text.
   const contrast = (sel) => `(() => {
     const el = document.querySelector('${sel}'), c = document.createElement('canvas').getContext('2d', { willReadFrequently: true });

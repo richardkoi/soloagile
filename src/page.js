@@ -5,7 +5,7 @@ import { learningReport } from './learning.js';
 import { batchFrom, batchText, byWhen, cardsLeft, dueTimes, shares, spoken } from './guess.js';
 import { Marked, marked } from '../vendor/marked.esm.js';
 import { archivedDetails, doneCutoff } from './archive.js';
-import { COLUMNS, HANDS, SCALE, SHORT_LINE, STAGES, isDesign, isLater, msClass, parseBoard, parsePlan, stageOf } from './board.js';
+import { APPROVED, COLUMNS, HANDS, SCALE, SHORT_LINE, STAGES, isDesign, isLater, msClass, parseBoard, parsePlan, stageOf } from './board.js';
 import { icon } from './icons.js';
 import { handGroups } from './next.js';
 import { parseHistory } from './history.js';
@@ -110,7 +110,6 @@ const OPTION = /^[a-z]\) /;
 // or else a count of the options. Every line is in the card's modal. A line the board
 // already shows another way is passed over: a job's place is its group's heading, and an
 // approval is a chip.
-const APPROVED = /^approved \d{4}-\d{2}-\d{2}:/;
 const shown = (d, column) => (column === HANDS && /^place:/i.test(d)) || (column === 'Doing' && APPROVED.test(d));
 function summaryOf(all, column) {
   const details = all.filter((d) => !shown(d, column));

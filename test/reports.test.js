@@ -335,3 +335,9 @@ test('icons are drawn once in a symbol sheet and charts leave out points that dr
   // Repeats, level runs and upright runs keep only their ends; a turn back is kept.
   assert.equal(stepPath([[0, 50], [0, 50], [10, 50], [20, 50], [20, 40], [20, 30], [20, 35], [30, 35], [40, 20]]), 'M0 50H20V30V35H30L40 20');
 });
+
+test('burn-up: a card approved before its merge stays built while it waits in Doing (#384)', () => {
+  const steps = (stage) => numbers(burnup(log('09:00 · Up next · #1 A · M1 · 3 pts', '10:00 · Doing · #1 A · M1 · 3 pts · release', '11:00 · Needs your look · #1 A · M1 · 3 pts', `12:00 · Doing · #1 A · M1 · 3 pts · ${stage}`)));
+  assert.deepEqual(steps('release'), [['09:00', 3, 0, 0], ['11:00', 3, 3, 0]]);
+  assert.deepEqual(steps('develop').at(-1), ['12:00', 3, 0, 0], 'sent back to be built again');
+});

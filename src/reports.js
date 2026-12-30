@@ -20,10 +20,13 @@ const dayLabel = (d) => `${d.getDate()} ${MONTHS[d.getMonth()]}`; // "2 Oct"
 const pointsAfter = (e, was) =>
   e.points ?? (e.lane === 'Done' && ['Doing', 'Needs your look', HANDS, 'Done'].includes(was?.lane) ? was.points : 0);
 
+// A card approved before its merge waits in Doing at release (#384): it was built, so it stays built.
+const merging = (e, was) => e.lane === 'Doing' && e.stage === 'release' && (was?.lane === 'Needs your look' || Boolean(was?.merging));
+
 // Applies one event to the cards the points are counted from.
 function move(cards, e) {
   const was = cards.get(e.id);
-  if (e.lane !== GONE) cards.set(e.id, { lane: e.lane, milestone: e.milestone, points: pointsAfter(e, was) });
+  if (e.lane !== GONE) cards.set(e.id, { lane: e.lane, milestone: e.milestone, points: pointsAfter(e, was), merging: merging(e, was) });
   else if (was?.lane !== 'Done') cards.delete(e.id);
 }
 
@@ -31,8 +34,8 @@ function move(cards, e) {
 const planned = (c) => c.milestone && c.lane !== 'Ideas';
 
 function pointsOf(cards, counts) {
-  const sum = (lanes) => [...cards.values()].reduce((n, c) => n + (counts(c) && (!lanes || lanes.includes(c.lane)) ? c.points : 0), 0);
-  return { total: sum(), built: sum(['Needs your look', 'Done']), approved: sum(['Done']) };
+  const sum = (test) => [...cards.values()].reduce((n, c) => n + (counts(c) && test(c) ? c.points : 0), 0);
+  return { total: sum(() => true), built: sum((c) => ['Needs your look', 'Done'].includes(c.lane) || c.merging), approved: sum((c) => c.lane === 'Done') };
 }
 
 // The burn-up, one step per moment a number changed: { at, total, built, approved }.

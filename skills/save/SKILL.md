@@ -30,7 +30,9 @@ in `${CLAUDE_PLUGIN_ROOT}/SPEC.md`.
   moves to Needs your look, dated `live <today>`, with its `tested:` and `to look:` lines. Built but not yet live stays in
   Doing, like unfinished work, and so does a Needs your look card that isn't live yet.
   A live look that the user can't do before a known day is dated `from <that day>`
-  instead. Never move a card to Done — that takes the user's yes.
+  instead. A Doing card with an `approved <date>` line has the user's yes already: once it is
+  merged and its checks pass, `soloagile card move <number> done --merged "<check>"`, never a
+  second look. Move no other card to Done — that takes the user's yes.
 - `soloagile archive` ran as this loaded (its result is above): finished cards' text is in
   `pm/finished-cards.md`, and Done cards past their 48 hours are off the board.
 - Open questions become Needs your decision cards (the question as the title, one

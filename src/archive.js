@@ -18,9 +18,12 @@ newest first. Read one with \`soloagile finished <card number or milestone>\`.
 // Done cards carry only a date, so "48 hours" is the day a card finished and the two days
 // after: one finished on 30 Sep shows through 2 Oct. `today` is YYYY-MM-DD.
 export const DONE_DAYS = 2;
-export function doneCutoff(today) {
+// A card done on its check stays two days longer (#381), so a run finished on Friday is still
+// told to a user who comes back on Tuesday.
+export const checkedCutoff = (today) => doneCutoff(today, DONE_DAYS + 2);
+export function doneCutoff(today, days = DONE_DAYS) {
   const [y, m, d] = today.split('-').map(Number);
-  const from = new Date(y, m - 1, d - DONE_DAYS);
+  const from = new Date(y, m - 1, d - days);
   return `${from.getFullYear()}-${String(from.getMonth() + 1).padStart(2, '0')}-${String(from.getDate()).padStart(2, '0')}`;
 }
 
@@ -67,7 +70,7 @@ export function archiveBoard(boardMd, archiveMd, today) {
       fresh.push({ id: c.id, lines: [c.lines[0], ...old, ...c.lines.slice(1).filter((l) => !old.includes(l))] });
       moved.push(c.id);
     }
-    if (c.date && c.date.value < cutoff) left.push(c.id);
+    if (c.date && c.date.value < (c.date.label === 'checked' ? checkedCutoff(today) : cutoff)) left.push(c.id);
   }
   const stays = done.cards.filter((c) => !left.includes(c.id));
   const doneText = [...done.head, ...stays.map((c) => (c.id === null ? c.lines.join('\n') : c.lines[0]))].join('\n');

@@ -784,7 +784,9 @@ if (cmd === 'card') {
     // pm/runs/costs.md as it lands, the same way for a fleet run and a normal build.
     // A card done on its check straight from Doing lands without a look, so its row is written then.
     // An approved card's wait for its merge (#384) is no build, so it has no reading either way.
-    if (argv[0] === 'move' && !r.waited && (r.column === 'Doing' || r.column === 'Needs your look' || (r.checked && r.from === 'Doing'))) {
+    // Nor has a held look let go (#385): it was built when it first came to its look.
+    const relook = r.from === 'Needs your look' && r.column === r.from;
+    if (argv[0] === 'move' && !r.waited && !relook && (r.column === 'Doing' || r.column === 'Needs your look' || (r.checked && r.from === 'Doing'))) {
       const id = Number(argv[1].replace('#', ''));
       const usage = await readUsage();
       if (r.column === 'Doing') await recordUsageStart(here, id, usage);

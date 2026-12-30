@@ -198,6 +198,7 @@ test('a parked look from before the to look: line can be let go again (#382, #38
 test('a held: note from the build does not hide the card when it comes to a look (#385)', () => {
   const b = run(['move', '7', 'look'], EYES.replace('  tested: 4 pass', '  tested: 4 pass\n  held: two retries')).board;
   assert.equal(isLater(looks(b).find((c) => c.id === 7), 'Needs your look', today), false);
+  assert.ok(card(b, 7).details.includes('note: held: two retries'), 'and the note is kept');
 });
 
 // ---- #384 ----
@@ -307,4 +308,52 @@ test('parallel finishes approved cards after their merge, and nothing-to-see car
 test("the game skill says the nothing-to-see rule is every project's (#381)", () => {
   assert.match(flat('game'), /every project/);
   assert.match(flat('game'), /soloagile set nothing-to-see off/);
+});
+
+// ---- From the code review of 1.40.0 ----
+
+test('nothing-to-see is refused when any "to look:" line gives something to look at, or the look is held (#381)', () => {
+  const move = ['move', '7', 'done', '--nothing-to-see', 'node --test'];
+  const why = (board, re) => assert.throws(() => run(move, board, true), (e) => e instanceof Refused && re.test(e.message));
+  const only = /gives something to look at/;
+  why(UNSEEN.replace('  to look: nothing', '  to look: press Greeting and listen\n  to look: nothing'), only);
+  why(UNSEEN.replace('nothing to see: a refactor', 'nothing to see here on the desktop; check the sound on the phone'), only);
+  const held = run(['move', '7', 'look'], UNSEEN).board.replace('  to look: nothing to see: a refactor', '  to look: nothing to see: a refactor\n  held: the next build');
+  why(held, /is held/);
+  assert.equal(run(move, UNSEEN, true).column, 'Done');
+});
+
+test('building an approved card again drops its yes, and every move that drops one says so (#384)', () => {
+  const again = run(['move', '7', 'doing', 'develop'], approved());
+  assert.ok(!again.board.includes(YES));
+  assert.match(again.said, /its yes no longer stands/);
+  assert.equal(again.waited, false, 'it is a build again');
+  refused(['move', '7', 'done', '--merged', 'node --test'], /has no yes waiting/, again.board);
+  assert.match(run(['move', '7', 'look'], approved()).said, /its yes no longer stands/);
+  assert.doesNotMatch(run(['move', '7', 'done', '--merged', 'x'], approved()).said, /no longer stands/);
+});
+
+test('letting go of a held look leaves its build cost as it was (#385)', () => {
+  const { repo, read } = project(EYES);
+  const home = mkdtempSync(join(tmpdir(), 'pm-looks-home-'));
+  writeFileSync(join(home, 'settings.json'), JSON.stringify({ usageUrl: 'data:application/json,{"used_pct":9}' }));
+  const card = (...args) => spawnSync(PM, ['card', ...args], { cwd: repo, encoding: 'utf8', env: { ...process.env, SOLOAGILE_DIR: home } }).stdout;
+  card('move', '7', 'doing', 'develop');
+  assert.match(card('move', '7', 'look'), /#7's cost is in/, 'the build is logged once');
+  const costs = read('runs/costs.md');
+  card('skip-look', '7');
+  card('skip-look', '7', 'the next build');
+  const again = card('move', '7', 'look');
+  assert.match(again, /#7 is in Needs your look/);
+  assert.doesNotMatch(again, /cost is in/);
+  assert.equal(read('runs/costs.md'), costs);
+});
+
+test('card add refuses --place and --tool, which it would have dropped (#383)', () => {
+  refused(['add', 'Measure it', '--milestone', 'M2', '--points', '1', '--done-when', 'known', '--place', 'Bench', '--tool', 'iron'], /soloagile card move <n> hands --place/);
+});
+
+test('saving and committing finish an approved card on its check, not with a second look (#384)', () => {
+  for (const name of ['save', 'commit']) assert.match(flat(name), /`approved <date>` line[^.]*soloagile card move <n(umber)?> done --merged/, name);
+  assert.match(skill('away'), /allowed-tools:.*Bash\(git merge:\*\)/);
 });

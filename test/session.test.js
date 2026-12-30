@@ -235,7 +235,8 @@ test('the session start names cards done on their check, without a look, in one 
   const checked = BOARD.replace('## Done\n', '## Done\n- #7 A refactor · M1 · checked 2026-10-01\n- #8 A check · M1 · checked 2026-10-01\n- #9 Looked at · M1 · 2026-10-01\n- #5 Long ago · M1 · checked 2026-09-20\n');
   const repo = pmProject(checked);
   const { message, context } = startSummary(repo, { today: '2026-10-02' });
-  assert.doesNotMatch(message, /#5/, 'past its 48 hours on Done, a checked card is no longer news');
+  assert.doesNotMatch(message, /#5/, 'past its days on Done, a checked card is no longer news');
+  assert.match(startSummary(repo, { today: '2026-10-05' }).message, /#7, #8/, 'a run on Friday is still told on Tuesday');
   assert.match(message, / · done without your look: #7, #8 · say "catch me up"/);
   assert.match(context, /Done on its check, without a look \(tell the user in one line at catchup\):\n- #7 A refactor\n- #8 A check\n/);
   assert.doesNotMatch(context, /#9 Looked at/);

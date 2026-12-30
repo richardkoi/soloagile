@@ -18,6 +18,9 @@ export const LANE_NAMES = Object.keys(LANES);
 const DOING_STAGES = ['design', 'develop', 'test', 'release'];
 const OPTION = /^[a-z]\) /;
 const HOLD = /^(held|not looked yet):/i;
+// The one shape of "to look:" line that says no look is needed: anything else on it may be
+// something to look at ("nothing to see here on the desktop; check the phone").
+const UNSEEN = /^to look:\s*nothing to see\s*([:;]|$)/i;
 const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s ?? '');
 
 // "- #12 Title · M1 · 3 pts · test · live 2026-10-02", as board.md writes a card.
@@ -83,7 +86,8 @@ function gone(archiveMd, id) {
 //   [--note "…"]… [--option "…"]… [--design]
 // `past` is the range from the project's finished cards (guess.js): a work card given no
 // --guess gets its middle and keeps the range (#208).
-export function addCard(boardMd, planMd, { title, milestone, points = null, guess = null, lane = 'next', doneWhen, notes = [], options = [], stillWorks = [], design = false, waitsOnRun = false, today, past = null }) {
+export function addCard(boardMd, planMd, { title, milestone, points = null, guess = null, lane = 'next', doneWhen, notes = [], options = [], stillWorks = [], design = false, waitsOnRun = false, place, tool, today, past = null }) {
+  if (place !== undefined || tool !== undefined) refuse('--place and --tool go with a move: add the card, then soloagile card move <n> hands --place Bench --tool calipers');
   const column = laneOf(lane);
   if (!title?.trim()) refuse('a card needs a title: soloagile card add "<title>" --milestone M3 --points 3');
   singleLine(title);
@@ -172,7 +176,9 @@ export function moveCard(boardMd, archiveMd, { id, lane, stage, design = false, 
   // Any move out of the look lane, or to it, ends a hold and its count (#385). Letting go of a
   // held look asks for no new lines: one parked from an old board may never have had them.
   const letGo = found.lane === 'Needs your look' && column === found.lane && details.some((d) => /^held:/i.test(d.trim()));
-  if (found.lane === 'Needs your look' || column === 'Needs your look') details = details.filter((d) => !HOLD.test(d.trim()));
+  if (found.lane === 'Needs your look') details = details.filter((d) => !HOLD.test(d.trim()));
+  // A note from the build that only starts like a hold is kept, but can't hold the look.
+  else if (column === 'Needs your look') details = details.map((d) => (HOLD.test(d.trim()) ? `  note: ${d.trim()}` : d));
   if (options.length && column !== 'Needs your decision') refuse(`--option is for a question or design going to decision: soloagile card move ${id} decision --option "…" --option "…"`);
   // Options given with the move are lettered on after any the card has already.
   const had = details.filter((d) => OPTION.test(d.trim())).length;
@@ -193,7 +199,11 @@ export function moveCard(boardMd, archiveMd, { id, lane, stage, design = false, 
     if (!['Doing', 'Needs your look'].includes(found.lane)) refuse(`#${id} is in ${found.lane}; --nothing-to-see is only a card built in Doing or waiting for a look`);
     if (!has((d) => d.startsWith('tested:'))) refuse(`#${id} has no "tested:" line; say what was checked first: soloagile card note ${id} "tested: …"`);
     if (has((d) => /needs your eyes/i.test(d))) refuse(`#${id} says it needs the user's eyes, so it waits for their look: soloagile card move ${id} look`);
-    if (!has((d) => /^to look:\s*nothing to see/i.test(d))) refuse(`#${id} has no "to look: nothing to see" line; when unsure, it needs the user's eyes: soloagile card move ${id} look`);
+    if (found.lane === 'Needs your look' && found.details.some((d) => /^held:/i.test(d.trim()))) refuse(`#${id} is held, so it isn't ready to be done; when what it waits for is ready: soloagile card move ${id} look`);
+    const toLook = details.map((d) => d.trim()).filter((d) => /^to look:/i.test(d));
+    const seen = toLook.find((d) => !UNSEEN.test(d));
+    if (seen) refuse(`#${id} gives something to look at ("${seen}"); a card with nothing to see says only "to look: nothing to see: <why>". When unsure, it needs the user's eyes: soloagile card move ${id} look`);
+    if (!toLook.length) refuse(`#${id} has no "to look: nothing to see" line; when unsure, it needs the user's eyes: soloagile card move ${id} look`);
   }
   const yes = found.lane === 'Doing' && details.map((d) => d.trim().match(APPROVED)?.[1]).find(Boolean);
   if (approved) {
@@ -206,8 +216,11 @@ export function moveCard(boardMd, archiveMd, { id, lane, stage, design = false, 
     if (!yes) refuse(`#${id} has no yes waiting for its merge; it goes to a look first: soloagile card move ${id} look`);
     if (!merged.trim()) refuse(`name the check that passed: soloagile card move ${id} done --merged "node --test"`);
   } else if (column === 'Done' && yes) refuse(`#${id} is approved and waits for its merge; once it is merged and checked: soloagile card move ${id} done --merged "<the check that passed>"`);
-  // The yes stands only while the card waits in Doing: anywhere else it is asked again.
-  if (column !== 'Doing' || approved) details = details.filter((d) => !APPROVED.test(d.trim()));
+  // The yes stands only while the card waits in Doing for its merge: anywhere else, or once
+  // it is being built again, it is asked again.
+  const rebuilt = Boolean(yes) && ['design', 'develop'].includes(stage);
+  const lost = Boolean(yes) && (rebuilt || !['Doing', 'Done'].includes(column));
+  if (column !== 'Doing' || approved || rebuilt) details = details.filter((d) => !APPROVED.test(d.trim()));
   if (approved) details = [...details, `  approved ${today}: waits for its merge and checks`];
   if ((place !== undefined || tool !== undefined) && column !== HANDS) refuse(`--place and --tool are for a job for the user's hands: soloagile card move ${id} hands --place Bench --tool calipers`);
   if (column === HANDS) {
@@ -261,9 +274,9 @@ export function moveCard(boardMd, archiveMd, { id, lane, stage, design = false, 
   if (placed) return { board: lines.join('\n'), column, said: `#${id} is ${top ? 'first' : before !== undefined ? `just before #${numberOf(String(before))}` : `just after #${numberOf(String(after))}`} in Up next` };
   const where = column === 'Doing' ? `Doing, at ${card.stage}` : card.date?.label ? `${column}, ${card.date.label} ${card.date.value}` : column;
   // A look nobody needs (#381): said, not refused, and only when the command it names would work.
-  const unseen = onCheck && column === 'Needs your look' && has((d) => /^to look:\s*nothing to see/i.test(d)) && !has((d) => /needs your eyes/i.test(d));
+  const unseen = onCheck && column === 'Needs your look' && has((d) => UNSEEN.test(d)) && !has((d) => /^to look:/i.test(d) && !UNSEEN.test(d)) && !has((d) => /needs your eyes/i.test(d));
   const hint = unseen ? `#${id} says there is nothing to see, so it needs no look: soloagile card move ${id} done --nothing-to-see "<the check that passed>"` : null;
-  return { board: lines.join('\n'), column, from: found.lane, checked: nothingToSee !== undefined, waited: approved || Boolean(yes), hint, said: `#${id} is in ${where}` };
+  return { board: lines.join('\n'), column, from: found.lane, checked: nothingToSee !== undefined, waited: approved || (Boolean(yes) && !rebuilt), hint, said: `#${id} is in ${where}${lost ? '; its yes no longer stands, so it needs a new look' : ''}` };
 }
 
 // Holds a look until what it waits for is ready (#385): it isn't asked again before that.

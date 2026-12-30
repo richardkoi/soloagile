@@ -155,3 +155,19 @@ test('soloagile usage prints the report when it is due, and the skills pass it o
   const skill = readFileSync(fileURLToPath(new URL('../skills/away/SKILL.md', import.meta.url)), 'utf8').replace(/\s+/g, ' ');
   assert.match(skill, /Every 30 minutes it also prints a short status report: say it in the chat/);
 });
+
+test('the strip and the report count cards done on their check, and pass over approved and held-back cards (#381, #384, #387)', () => {
+  const repo = project();
+  const approved = '- #8 Said yes · M1 · 1 pt · release\n  approved 2026-12-10: waits for its merge and checks\n';
+  const board = BOARD.replace('## Doing\n', `## Doing\n${approved}`).replace('- #12 Next one · M1 · 1 pt\n', '- #12 Next one · M1 · 1 pt\n  not before 2027-01-15\n');
+  const history = `${HISTORY}- 2026-12-10 09:35 · Done · #14 Unseen · M1 · 1 pt\n`;
+  writeFileSync(join(repo, 'pm', 'board.md'), board);
+  writeFileSync(join(repo, 'pm', 'history.md'), history);
+  const started = new Date('2026-12-10T09:00:00');
+  assert.match(awaySays({ started }, parseBoard(board), parseHistory(history), new Date('2026-12-10T09:40:00')), /#11 in hand · 2 done/);
+  startAway(repo, started);
+  const said = dueReport(repo, new Date('2026-12-10T09:40:00'));
+  assert.match(said, /Now: #11 In hand\n/);
+  assert.match(said, /Next: #13 Next two\n/);
+  assert.match(said, /Approved, to merge: #8 Said yes\n/);
+});

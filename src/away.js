@@ -4,10 +4,11 @@
 // likely finish. `soloagile away end` takes the file away, and the strip with it.
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { isLater, parseBoard } from './board.js';
+import { isApproved, isLater, parseBoard } from './board.js';
 import { batchGuess, byWhen, leftSays, readGuess } from './guess.js';
 import { localDate } from './init.js';
 import { alive, sessionPid } from './lock.js';
+import { heldBy } from './next.js';
 
 export const awayPath = (repo) => join(repo, 'pm', 'away.json');
 
@@ -49,13 +50,13 @@ const at = (s) => new Date(s.replace(' ', 'T')).getTime();
 const lane = (board, name) => (board.columns.find((c) => c.name === name)?.cards ?? []).filter((c) => c.points !== null);
 
 // "Away · #318 in hand · 4 done · likely 15:40". Done counts each card that reached Needs
-// your look since the run began; the finish is the likely guess for Up next and Doing.
+// your look, or Done on its check (#381), since the run began; the finish is the likely guess for Up next and Doing.
 export function awaySays(away, board, events, now = new Date()) {
   if (!away) return null;
   // The history keeps minutes; a card moved in the run's first minute still counts.
   const from = Math.floor(away.started.getTime() / 60000) * 60000;
-  const done = new Set(events.filter((e) => e.lane === 'Needs your look' && at(e.at) >= from).map((e) => e.id)).size;
-  const doing = lane(board, 'Doing');
+  const done = new Set(events.filter((e) => ['Needs your look', 'Done'].includes(e.lane) && at(e.at) >= from).map((e) => e.id)).size;
+  const doing = lane(board, 'Doing').filter((c) => !isApproved(c)); // an approved card only waits for its merge
   const left = lane(board, 'Up next').length + doing.length;
   const parts = ['Away', doing.length ? `#${doing[0].id} in hand` : 'between cards', `${done} done`];
   const g = left ? batchGuess(events, left) : null;
@@ -79,13 +80,15 @@ export function dueReport(repo, now = new Date()) {
   const names = (list) => list.map((c) => `#${c.id} ${c.title}`).join('; ');
   const from = Math.floor(away.started.getTime() / 60000) * 60000;
   const ready = [...new Set(events.filter((e) => ['Needs your look', 'Done'].includes(e.lane) && at(e.at) >= from).map((e) => `#${e.id}`))];
+  const approved = cards('Doing').filter(isApproved);
   const count = (n, word) => n && `${n} ${word}${n === 1 ? '' : 's'}`;
   const waiting = [count(cards('Needs your decision').length, 'decision'), count(cards('Needs your look').filter((c) => !isLater(c, 'Needs your look', localDate(now))).length, 'look')].filter(Boolean);
   writeFileSync(awayPath(repo), `${JSON.stringify({ ...JSON.parse(readFileSync(awayPath(repo), 'utf8')), reported: now.toISOString() })}\n`);
   return [
     `Status at ${byWhen(now, 0)}, ${Math.round((now - away.started) / 60000)} min in:`,
-    `- Now: ${names(cards('Doing')) || 'between cards'}`,
-    `- Next: ${names(cards('Up next').slice(0, 1)) || 'nothing queued'}`,
+    `- Now: ${names(cards('Doing').filter((c) => !isApproved(c))) || 'between cards'}`,
+    ...(approved.length ? [`- Approved, to merge: ${names(approved)}`] : []),
+    `- Next: ${names(cards('Up next').filter((c) => !heldBy(c, localDate(now))).slice(0, 1)) || 'nothing that can start'}`,
     `- Ready: ${ready.length ? `${ready.length} this run (${ready.join(', ')})` : 'none yet this run'}`,
     `- ${leftSays(events, board, now).replace("What's left:", 'Left:')}`,
     `- Waiting on the user: ${waiting.join(' and ') || 'nothing'}`,

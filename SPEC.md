@@ -113,10 +113,10 @@ Claude keeps it current as the work happens; the user reads it on a desktop or a
   passes, with `soloagile card move <n> done --nothing-to-see "<check>"`, which adds a
   `nothing to see: done when <check> passed, without a look` line and dates the card
   `checked <date>`. The move refuses with the habit off, to any lane but Done, from any lane
-  but Doing or Needs your look, without a `tested:` line or a `to look: nothing to see` line,
+  but Doing or Needs your look, without a `tested:` line, for a held look, unless every `to look:` line is `to look: nothing to see: …`,
   and for a card with "needs your eyes" anywhere on it. Like a look, it clears the card's
-  shots folders, and from Doing it writes the card's cost row. For their 48 hours on the
-  board's Done, the session start names them in one line ("done without your look: #12, #14").
+  shots folders, and from Doing it writes the card's cost row. For the
+  day they finish and four more on the board's Done, the session start names them in one line ("done without your look: #12, #14").
 - **The game habit (#373)** is off unless a project switches it on (`soloagile set game on`),
   and carries the `/soloagile:game` skill. Milestones are a week of work: `card move` warns when
   a card starts a milestone while another is in progress, and the 15-card warning is off.
@@ -662,12 +662,12 @@ stay as they are; the stage says how far round a card is.
   yet" (`not looked yet: once, <date>`). The second time it takes what the look waits for and
   writes `held: <that>`: the card shows as Later and isn't asked until `card move <n> look`.
 - **Old looks are asked by milestone (#382).** `soloagile card old-looks` lists looks over 14
-  days old; `card old-looks M3 approve|drop|park [numbers]` applies one answer to them, all or
+  days old; `card old-looks M3 approve|drop|park <numbers>` applies one answer to them, all or
   nothing, with `--why` for a drop and `--waits-for` for a park.
 - **A yes sticks until the merge (#384).** A card approved before it is merged waits in Doing
   with `approved <date>: waits for its merge and checks` (`card move <n> doing --approved`),
   and goes to Done with `card move <n> done --merged "<check>"`, with no second look. Any
-  other lane drops the yes.
+  other lane, or building it again (design or develop), drops the yes and says so.
 - **A long run reports by itself (#387).** During an away run, `soloagile usage` prints a short
   status report once 30 minutes have passed since the last one: now, next, ready, what's
   left and what waits on the user.

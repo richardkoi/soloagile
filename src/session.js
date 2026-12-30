@@ -17,7 +17,7 @@ import { handsCount, handsLine, laterWhy } from './next.js';
 import { batchGuess, batchText, readGuess } from './guess.js';
 import { habitOn, habitStates, habitsText } from './habits.js';
 import { weeklyCleanup } from './cleanup.js';
-import { doneCutoff } from './archive.js';
+import { checkedCutoff } from './archive.js';
 import { refreshHerdr } from './herdr.js';
 import { offerNewTools } from './toollist.js';
 import { momentsText } from './switch.js';
@@ -90,8 +90,8 @@ export function startSummary(repo, { url = pageUrl(repo), today = localDate(), e
     hands.length ? handsCount(hands.length) : '',
   ].filter(Boolean).join(' · ');
   // Cards that went to Done on their check, without a look (#381): the user hears of
-  // them in one line while they stay on the board's Done, its last 48 hours.
-  const checked = cardsIn(board, 'Done').filter((c) => c.date?.label === 'checked' && c.date.value >= doneCutoff(today));
+  // them in one line while they stay on the board's Done, the day it finished and four more.
+  const checked = cardsIn(board, 'Done').filter((c) => c.date?.label === 'checked' && c.date.value >= checkedCutoff(today));
   const told = checked.length ? ` · done without your look: ${checked.map((c) => `#${c.id}`).join(', ')}` : '';
   let behind = null;
   try {
