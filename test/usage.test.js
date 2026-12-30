@@ -45,7 +45,7 @@ test('usage that can\'t be read is flagged unread, soloagile usage exits 4, and 
   const own = mkdtempSync(join(process.env.TMPDIR, 'usage-'));
   // Port 9 on 127.0.0.1 answers with a refusal at once.
   writeFileSync(join(own, 'settings.json'), JSON.stringify({ usageUrl: 'http://127.0.0.1:9/budget' }));
-  const run = spawnSync(join(root, 'bin', 'soloagile'), ['usage'], { encoding: 'utf8', env: { ...process.env, SOLOAGILE_DIR: own } });
+  const run = spawnSync(join(root, 'bin', 'soloagile'), ['usage'], { cwd: own, encoding: 'utf8', env: { ...process.env, SOLOAGILE_DIR: own } });
   assert.equal(run.status, 4, run.stdout + run.stderr);
   assert.match(run.stdout, /couldn't read/);
   const away = readFileSync(join(root, 'skills', 'away', 'SKILL.md'), 'utf8');

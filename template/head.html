@@ -359,6 +359,8 @@ body:has(#settings:target) .tab-settings { display: block; }
      beside a pill, and how long a card has waited goes under its date. */
   .lanes:has(.lane-hands) .card-x { padding-inline: var(--space-sm); }
   .lanes:has(.lane-hands) .card-x > .card-top > .st ~ .tag-proj .i { display: none; }
+  /* A pictures tag as well is one too many for the row: the number goes under them. */
+  .lanes:has(.lane-hands) .card-x > .card-top:has(> .st):has(> .tag-pics) { flex-wrap: wrap; }
   .lanes:has(.lane-hands) .card-x > .card-meta, .lanes:has(.lane-hands) .card-x > .card-foot > .card-meta { flex-wrap: wrap; white-space: nowrap; }
   .lanes:has(.lane-hands) .card-x > .card-meta .age, .lanes:has(.lane-hands) .card-x > .card-foot > .card-meta .age { flex-basis: 100%; padding-left: calc(1.05em + 5px); }
   .lanes:has(.lane-hands) .card-x > .card-meta .age::before, .lanes:has(.lane-hands) .card-x > .card-foot > .card-meta .age::before { content: none; }

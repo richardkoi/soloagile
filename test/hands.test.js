@@ -225,7 +225,12 @@ test('six lanes in one row on a desktop, folded or not, each name in full at 140
 });
 
 test("six in a row, nothing on a card's face runs past its edge, and a milestone's number is never cut (#383)", noBrowser, async () => {
-  const { out } = project(boardMd({ look: '- #64 No false alarms · M10 · 3 pts · live 2026-12-08\n  tested: x', doing: '- #12 Built · M12 · 3 pts · ~40 min · release\n  done when: x\n  approved 2026-12-29: waits for its merge and checks' }));
+  const { repo, out } = project(boardMd({ decide: `${DECIDE}\n  b) no\n  c) later`, look: '- #64 No false alarms · M10 · 3 pts · live 2026-12-08\n  tested: x', doing: '- #12 Built · M12 · 3 pts · ~40 min · release\n  done when: x\n  approved 2026-12-29: waits for its merge and checks' }));
+  // geiger's own #73, a question with a picture of each option, ran its number over the edge.
+  const pic = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+  mkdirSync(join(repo, 'pm', 'designs'), { recursive: true });
+  for (const o of ['a', 'b', 'c']) writeFileSync(join(repo, 'pm', 'designs', `73-${o}.png`), pic);
+  buildProject(repo, builtAt);
   const over = `[...document.querySelectorAll('.lane-body > .card-x')].flatMap((card) => {
     const edge = card.getBoundingClientRect().right;
     const past = [...card.querySelectorAll(':scope > :not(dialog), :scope > :not(dialog) *')].filter((e) => e.getBoundingClientRect().right > edge).map((e) => e.className || e.tagName);
