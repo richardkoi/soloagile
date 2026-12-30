@@ -230,6 +230,7 @@ test("six in a row, nothing on a card's face runs past its edge, and a milestone
   const pic = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
   mkdirSync(join(repo, 'pm', 'designs'), { recursive: true });
   for (const o of ['a', 'b', 'c']) writeFileSync(join(repo, 'pm', 'designs', `73-${o}.png`), pic);
+  writeFileSync(join(repo, 'pm', 'plan.md'), PLAN.replace(/^### M11 .*$/m, '$&\nshort: Case review fixes'));
   buildProject(repo, builtAt);
   const over = `[...document.querySelectorAll('.lane-body > .card-x')].flatMap((card) => {
     const edge = card.getBoundingClientRect().right;
@@ -237,7 +238,12 @@ test("six in a row, nothing on a card's face runs past its edge, and a milestone
     const ms = card.querySelector('.card-top .tag-proj');
     return [...past, ...(ms.scrollWidth > ms.clientWidth ? ['cut ' + ms.textContent] : [])].map((w) => card.dataset.id + ' ' + w);
   }).join(', ')`;
-  for (const width of [1400, 1280]) assert.equal(await at(out, width, (run) => run(over)), '', `at ${width}px`);
+  // Its tags take two rows at most, not three, so the milestone's name gives way to its number.
+  const rows = `new Set([...document.querySelector('.lane-waiting [data-id="73"] .card-top').children].map((e) => Math.round(e.getBoundingClientRect().top / 12))).size`;
+  for (const width of [1400, 1280]) {
+    assert.equal(await at(out, width, (run) => run(over)), '', `at ${width}px`);
+    assert.ok(await at(out, width, (run) => run(rows)) <= 2, `two rows of tags at ${width}px`);
+  }
 });
 
 test("the milestone menu, Show all and search work around the lane's headings (#383)", noBrowser, async () => {
